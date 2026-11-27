@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import type { Player } from '../../api/types.ts';
 import { Button } from '../../components/ui/Button.tsx';
+import { Pagination } from '../../components/ui/Pagination.tsx';
 import { SectionHeader } from '../../components/ui/SectionHeader.tsx';
 import { matchesPlayer } from '../../features/groupStage/display.ts';
 import { PlayerBib } from '../../features/groupStage/PlayerBadges.tsx';
@@ -63,6 +64,8 @@ export function ParticipantsPage() {
   // 'competition': the competition shown; 'all': every player of the tournament.
   const [scope, setScope] = useState<'competition' | 'all'>('competition');
   const showAll = scope === 'all';
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
   const seeds = seedNumbers(players);
   const closeModal = () => {
     setOpenModal(null);
@@ -74,7 +77,12 @@ export function ParticipantsPage() {
       ?.name ?? null;
 
   const listed = showAll ? view.allPlayers.toSorted((a, b) => a.bib - b.bib) : players;
-  const visiblePlayers = listed.filter((player) => matchesPlayer(player, query));
+  const matching = listed.filter((player) => matchesPlayer(player, query));
+  // The page asked for, kept within the pages there are (e.g. after removing players).
+  const pages = Math.max(1, Math.ceil(matching.length / pageSize));
+  const currentPage = Math.min(page, pages);
+  const firstRow = (currentPage - 1) * pageSize;
+  const visiblePlayers = matching.slice(firstRow, firstRow + pageSize);
 
   const registered = players.length;
   // Registered after the group draw: they wait in "Sin grupo" until placed.
@@ -156,6 +164,7 @@ export function ParticipantsPage() {
               aria-pressed={scope === value}
               onClick={() => {
                 setScope(value);
+                setPage(1);
               }}
               className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
                 scope === value
@@ -180,6 +189,7 @@ export function ParticipantsPage() {
               value={query}
               onChange={(event) => {
                 setQuery(event.target.value);
+                setPage(1);
               }}
               className="h-10 w-full rounded-lg border border-neutral-800 bg-neutral-900 pr-3 pl-9 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-primary-500 focus:outline-none"
             />
@@ -241,7 +251,7 @@ export function ParticipantsPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-800">
-            {visiblePlayers.length === 0 && (
+            {matching.length === 0 && (
               <tr>
                 <td colSpan={7} className="px-5 py-8 text-center text-sm text-neutral-400">
                   {listed.length === 0
@@ -277,7 +287,7 @@ export function ParticipantsPage() {
                     <div className="flex items-center gap-3">
                       <span
                         className={`grid size-8 shrink-0 place-items-center rounded-full font-display text-xs font-semibold ${
-                          AVATAR_TONES[index % AVATAR_TONES.length] ?? ''
+                          AVATAR_TONES[(firstRow + index) % AVATAR_TONES.length] ?? ''
                         }`}
                         aria-hidden="true"
                       >
@@ -343,6 +353,18 @@ export function ParticipantsPage() {
             })}
           </tbody>
         </table>
+        {matching.length > 0 && (
+          <Pagination
+            page={currentPage}
+            pageSize={pageSize}
+            total={matching.length}
+            onPageChange={setPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setPage(1);
+            }}
+          />
+        )}
       </div>
 
       <p className="flex items-start gap-2 text-sm text-neutral-400">

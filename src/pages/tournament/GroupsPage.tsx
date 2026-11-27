@@ -1,4 +1,4 @@
-import { CalendarDays, Info, LoaderCircle, Pencil, Shuffle, Trophy } from 'lucide-react';
+import { CalendarDays, Info, LoaderCircle, Pencil, Printer, Shuffle, Trophy } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { ApiError } from '../../api/client.ts';
@@ -7,6 +7,7 @@ import { Badge } from '../../components/ui/Badge.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
 import { Card } from '../../components/ui/Card.tsx';
+import { Pagination } from '../../components/ui/Pagination.tsx';
 import { SectionHeader } from '../../components/ui/SectionHeader.tsx';
 import {
   groupMatchesQuery,
@@ -14,11 +15,15 @@ import {
   matchesPlayer,
 } from '../../features/groupStage/display.ts';
 import { GroupEditor } from '../../features/groupStage/GroupEditor.tsx';
+import { PrintGroupsModal } from '../../features/print/PrintGroupsModal.tsx';
 import { GroupFilterBar, type GroupFilter } from '../../features/groupStage/GroupFilterBar.tsx';
 import { GroupPosition, PlayerBib } from '../../features/groupStage/PlayerBadges.tsx';
 import { TieBreakPanel } from '../../features/groupStage/TieBreakPanel.tsx';
 import { TieOrderModal } from '../../features/groupStage/TieOrderModal.tsx';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
+
+/** Groups shown at a time. */
+const GROUPS_PER_PAGE = 6;
 
 /** "4 grupos de 4" or "5 grupos: 1 de 4 y 4 de 3". */
 function describeSizes(sizes: number[]): string {
@@ -565,6 +570,8 @@ export function GroupsPage() {
   const [query, setQuery] = useState('');
   // "Volver a sortear" goes back to the draw setup to choose the group size again.
   const [redrawing, setRedrawing] = useState(false);
+  const [printing, setPrinting] = useState(false);
+  const [page, setPage] = useState(1);
 
   if (!groupStage) {
     return <DrawSetup tournament={tournament} initialSize={settings.defaultGroupSize} />;
@@ -592,12 +599,19 @@ export function GroupsPage() {
     );
   }
 
-  const visibleGroups = groups
+  const matchingGroups = groups
     .map((group, groupIndex) => ({ group, groupIndex }))
     .filter(
       ({ group, groupIndex }) =>
         (filter === 'all' || filter === groupIndex) && groupMatchesQuery(group, query),
     );
+  // Up to GROUPS_PER_PAGE groups at a time; the page kept within the pages there are.
+  const pages = Math.max(1, Math.ceil(matchingGroups.length / GROUPS_PER_PAGE));
+  const currentPage = Math.min(page, pages);
+  const visibleGroups = matchingGroups.slice(
+    (currentPage - 1) * GROUPS_PER_PAGE,
+    currentPage * GROUPS_PER_PAGE,
+  );
   // Only highlight names for a player search, not for a group number search.
   const playerQuery = groupNumberFromQuery(query) === null ? query : '';
 
@@ -624,11 +638,31 @@ export function GroupsPage() {
           <Shuffle className="size-4" aria-hidden="true" />
           Volver a sortear
         </Button>
+        <Button
+          variant="outlined"
+          onClick={() => {
+            setPrinting(true);
+          }}
+        >
+          <Printer className="size-4" aria-hidden="true" />
+          Imprimir planilla
+        </Button>
         <ButtonLink to="../partidos" relative="path">
           <CalendarDays className="size-4" aria-hidden="true" />
           Ir a partidos
         </ButtonLink>
       </SectionHeader>
+
+      {printing && (
+        <PrintGroupsModal
+          competition={view.category}
+          groups={groups}
+          wholeGroupsOnly
+          onClose={() => {
+            setPrinting(false);
+          }}
+        />
+      )}
 
       <div className="flex flex-col gap-3 rounded-2xl border border-neutral-800 bg-neutral-900 px-5 py-4 sm:flex-row sm:items-center sm:gap-6">
         <div className="flex items-baseline gap-2">
@@ -653,9 +687,15 @@ export function GroupsPage() {
       <GroupFilterBar
         groups={groups}
         value={filter}
-        onChange={setFilter}
+        onChange={(value) => {
+          setFilter(value);
+          setPage(1);
+        }}
         query={query}
-        onQueryChange={setQuery}
+        onQueryChange={(value) => {
+          setQuery(value);
+          setPage(1);
+        }}
       />
 
       {visibleGroups.length === 0 ? (
@@ -691,6 +731,18 @@ export function GroupsPage() {
               }
             />
           ))}
+        </div>
+      )}
+
+      {matchingGroups.length > GROUPS_PER_PAGE && (
+        <div className="overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900 [&>nav]:border-t-0">
+          <Pagination
+            page={currentPage}
+            pageSize={GROUPS_PER_PAGE}
+            total={matchingGroups.length}
+            label="grupos"
+            onPageChange={setPage}
+          />
         </div>
       )}
 

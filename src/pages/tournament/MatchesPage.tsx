@@ -1,7 +1,9 @@
 import { ChevronDown, Info, Printer, Shuffle } from 'lucide-react';
 import { Button } from '../../components/ui/Button.tsx';
+import { Pagination } from '../../components/ui/Pagination.tsx';
 import { PrintGroupsModal } from '../../features/print/PrintGroupsModal.tsx';
 import { PrintLink } from '../../features/print/PrintLink.tsx';
+import { groupMatchNumber } from '../../features/print/printing.ts';
 import { useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
@@ -23,6 +25,9 @@ function matchTime(matchIndex: number): string {
   return `${String(Math.floor(minutes / 60))}:${String(minutes % 60).padStart(2, '0')}`;
 }
 
+/** Groups shown at a time, each with its matches (as in Grupos). */
+const GROUPS_PER_PAGE = 6;
+
 const KNOCKOUT_STARTED =
   'Las llaves ya tienen resultados: los partidos de grupo no se pueden cambiar.';
 
@@ -31,6 +36,8 @@ interface MatchCardProps {
   competition: string;
   group: GroupView;
   groupIndex: number;
+  /** Match ID: unique in the competition (group matches first, then the bracket's). */
+  matchId: number;
   match: MatchView;
   settings: Settings;
   locked: boolean;
@@ -43,6 +50,7 @@ function MatchCard({
   competition,
   group,
   groupIndex,
+  matchId,
   match,
   settings,
   locked,
@@ -56,6 +64,12 @@ function MatchCard({
     <ScoreCard
       header={
         <>
+          <span
+            className="rounded-md bg-neutral-800 px-2 py-0.5 font-display text-sm font-bold text-white tabular-nums"
+            title="Match ID"
+          >
+            #{matchId}
+          </span>
           <span className="rounded-md bg-primary-500/15 px-2 py-0.5 font-display text-sm font-bold text-primary-300">
             {first + 1}-{second + 1}
           </span>
@@ -66,7 +80,7 @@ function MatchCard({
             compact
             competition={competition}
             path={`grupo/${String(groupIndex)}/partido/${String(matchIndex)}`}
-            label={`Imprimir planilla del partido ${String(first + 1)}-${String(second + 1)} del grupo ${group.name}`}
+            label={`Imprimir planilla del partido #${String(matchId)} (${String(first + 1)}-${String(second + 1)} del grupo ${group.name})`}
           />
         </>
       }
@@ -97,6 +111,7 @@ export function MatchesPage() {
   const [filter, setFilter] = useState<GroupFilter>('all');
   const [query, setQuery] = useState('');
   const [printing, setPrinting] = useState(false);
+  const [page, setPage] = useState(1);
   // Groups opened or closed by hand; the others follow whether all their matches are played.
   const [opened, setOpened] = useState<Partial<Record<string, boolean>>>({});
   const groups = view.groupStage?.groups;
@@ -122,7 +137,7 @@ export function MatchesPage() {
   // Groups allowed by the buttons and the search. A group number search shows all of that
   // group's matches; a name search shows only the matches of the searched player.
   const groupNumber = groupNumberFromQuery(query);
-  const visibleGroups = groups
+  const matchingGroups = groups
     .map((group, groupIndex) => ({
       group,
       groupIndex,
@@ -138,6 +153,13 @@ export function MatchesPage() {
       ({ groupIndex, matches }) =>
         (filter === 'all' || filter === groupIndex) && matches.length > 0,
     );
+  // Up to GROUPS_PER_PAGE groups (with their matches) at a time.
+  const pages = Math.max(1, Math.ceil(matchingGroups.length / GROUPS_PER_PAGE));
+  const currentPage = Math.min(page, pages);
+  const visibleGroups = matchingGroups.slice(
+    (currentPage - 1) * GROUPS_PER_PAGE,
+    currentPage * GROUPS_PER_PAGE,
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -171,9 +193,15 @@ export function MatchesPage() {
       <GroupFilterBar
         groups={groups}
         value={filter}
-        onChange={setFilter}
+        onChange={(value) => {
+          setFilter(value);
+          setPage(1);
+        }}
         query={query}
-        onQueryChange={setQuery}
+        onQueryChange={(value) => {
+          setQuery(value);
+          setPage(1);
+        }}
       />
 
       {visibleGroups.length === 0 && (
@@ -233,6 +261,7 @@ export function MatchesPage() {
                       competition={view.category}
                       group={group}
                       groupIndex={groupIndex}
+                      matchId={groupMatchNumber(groups, groupIndex, match.index)}
                       match={match}
                       settings={view.settings}
                       locked={locked}
@@ -247,6 +276,22 @@ export function MatchesPage() {
           );
         })}
       </div>
+
+      {matchingGroups.length > GROUPS_PER_PAGE && (
+        <div className="overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900 [&>nav]:border-t-0">
+          <Pagination
+            page={currentPage}
+            pageSize={GROUPS_PER_PAGE}
+            total={matchingGroups.length}
+            label="grupos"
+            onPageChange={(next) => {
+              setPage(next);
+              // The pages are long (every match of six groups): start the new one at the top.
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        </div>
+      )}
 
       <p className="flex items-start gap-2 text-sm text-neutral-400">
         <Info className="mt-0.5 size-4 shrink-0 text-primary-300" aria-hidden="true" />
