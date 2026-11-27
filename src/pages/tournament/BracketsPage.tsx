@@ -483,7 +483,7 @@ export function BracketsPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-800 bg-neutral-900 px-4 py-2.5">
           <p className="text-sm text-neutral-400">
             {collapsed
-              ? `Cuadro de ${String(knockout.size)} y clasificados minimizados: los partidos de llaves quedan arriba.`
+              ? `Cuadro de ${String(knockout.size)} y clasificados ocultos: los partidos de llaves quedan arriba.`
               : `Cuadro de ${String(knockout.size)} y clasificados de cada grupo.`}
           </p>
           <Button
@@ -502,7 +502,7 @@ export function BracketsPage() {
             ) : (
               <>
                 <Minimize2 className="size-3.5" aria-hidden="true" />
-                Minimizar cuadro
+                Ocultar cuadro
               </>
             )}
           </Button>
