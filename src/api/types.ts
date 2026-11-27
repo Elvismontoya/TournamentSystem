@@ -239,6 +239,8 @@ export interface Settings {
   startDate: string | null;
   endDate: string | null;
   location: string;
+  /** Tables available to play on. */
+  tables: number;
   minGroupSize: number;
   maxGroupSize: number;
   defaultGroupSize: number;
@@ -277,6 +279,7 @@ export interface SettingsUpdate {
   startDate: string | null;
   endDate: string | null;
   location: string;
+  tables: number;
   defaultGroupSize: number;
   qualifiersPerGroup: number;
   seeded: boolean;

@@ -15,6 +15,7 @@ export interface SettingsFormValues {
   startDate: string;
   endDate: string;
   location: string;
+  tables: string;
   defaultGroupSize: string;
   qualifiersPerGroup: number;
   seeded: boolean;
@@ -76,6 +77,7 @@ export function newTournamentValues(): SettingsFormValues {
     startDate: todayIso(),
     endDate: '',
     location: '',
+    tables: '',
     defaultGroupSize: '4',
     qualifiersPerGroup: 2,
     seeded: true,
@@ -106,6 +108,7 @@ export function formValuesOf({
     startDate: settings.startDate ?? '',
     endDate: settings.endDate ?? '',
     location: settings.location,
+    tables: String(settings.tables),
     defaultGroupSize: String(settings.defaultGroupSize),
     qualifiersPerGroup: settings.qualifiersPerGroup,
     seeded: settings.seeded,
@@ -138,8 +141,12 @@ export function withCopiedRules(
     startDate: general.startDate,
     endDate: general.endDate,
     location: general.location,
+    tables: general.tables,
   };
 }
+
+/** Most tables a tournament can have (the server checks the same limit). */
+export const MAX_TABLES = 100;
 
 /** First problem with the general data (step 1), or null. The server checks it again. */
 export function generalError(values: SettingsFormValues): string | null {
@@ -152,6 +159,11 @@ export function generalError(values: SettingsFormValues): string | null {
   if (values.startDate === '') return 'Elige la fecha de inicio.';
   if (values.endDate !== '' && values.endDate < values.startDate) {
     return 'La fecha de fin no puede ser anterior a la de inicio.';
+  }
+  const tables = Number(values.tables);
+  if (values.tables.trim() === '') return 'Escribe la cantidad de mesas.';
+  if (!Number.isInteger(tables) || tables < 1 || tables > MAX_TABLES) {
+    return `La cantidad de mesas debe ser un número entero de 1 a ${String(MAX_TABLES)}.`;
   }
   return null;
 }
@@ -176,6 +188,7 @@ export function settingsUpdateOf(values: SettingsFormValues): SettingsUpdate {
     startDate: values.startDate || null,
     endDate: values.endDate || null,
     location: values.location,
+    tables: integer(values.tables, 'Cantidad de mesas'),
     defaultGroupSize: integer(values.defaultGroupSize, 'Participantes por grupo'),
     qualifiersPerGroup: values.qualifiersPerGroup,
     seeded: values.seeded,

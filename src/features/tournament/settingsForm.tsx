@@ -10,7 +10,12 @@ import {
   SPORTS,
   type CatalogItem,
 } from '../../constants/catalog.ts';
-import type { FormLimits, SetValue, SettingsFormValues } from './settingsFormValues.ts';
+import {
+  MAX_TABLES,
+  type FormLimits,
+  type SetValue,
+  type SettingsFormValues,
+} from './settingsFormValues.ts';
 import { BEST_OF_VALUES, bestOfLabel, tiebreakersFor } from './settingsText.ts';
 
 // Fields of the tournament's settings form, shared by the creation wizard (step 1: general,
@@ -219,15 +224,33 @@ export function GeneralFields({
           />
         </Field>
       </div>
-      <Field id={id('location')} label="Lugar">
-        <Input
-          id={id('location')}
-          type="text"
-          maxLength={100}
-          placeholder="Coliseo Central"
-          {...textProps(values, set, 'location')}
-        />
-      </Field>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field id={id('location')} label="Lugar">
+          <Input
+            id={id('location')}
+            type="text"
+            maxLength={100}
+            placeholder="Coliseo Central"
+            {...textProps(values, set, 'location')}
+          />
+        </Field>
+        <Field
+          id={id('tables')}
+          label="Cantidad de mesas"
+          required
+          hint="Mesas disponibles para jugar a la vez."
+        >
+          <Input
+            id={id('tables')}
+            type="number"
+            min={1}
+            max={MAX_TABLES}
+            placeholder="8"
+            aria-describedby={`${id('tables')}-hint`}
+            {...textProps(values, set, 'tables')}
+          />
+        </Field>
+      </div>
     </div>
   );
 }

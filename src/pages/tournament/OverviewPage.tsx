@@ -32,6 +32,7 @@ function detailsOf(settings: Settings): [string, string][] {
     ['Categorías', settings.categories.join(', ')],
     ['Fechas', dateRangeText(settings)],
     ['Lugar', settings.location],
+    ['Mesas', String(settings.tables)],
     ['Formato', settings.format],
     [
       'Grupos',
