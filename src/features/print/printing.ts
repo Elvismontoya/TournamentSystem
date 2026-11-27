@@ -1,10 +1,42 @@
 // Print pages: where they live and how knockout matches are numbered on paper.
 
-import type { Entrant, KnockoutMatchView, KnockoutView } from '../../api/types.ts';
+import type {
+  Entrant,
+  GroupView,
+  KnockoutMatchView,
+  KnockoutView,
+  MatchView,
+} from '../../api/types.ts';
 
 /** URL of a print page of a tournament's competition. */
 export function printUrl(slug: string, competition: string, path: string): string {
-  return `/torneos/${encodeURIComponent(slug)}/imprimir/${path}?competencia=${encodeURIComponent(competition)}`;
+  // The path may bring its own query (partidos?lista=…).
+  const separator = path.includes('?') ? '&' : '?';
+  return `/torneos/${encodeURIComponent(slug)}/imprimir/${path}${separator}competencia=${encodeURIComponent(competition)}`;
+}
+
+/**
+ * Match IDs typed by hand, without repeats and in the order typed: "5, 6", "1-10" or mixed
+ * ("1-5, 8 12"). A reversed range ("10-1") counts as 1-10.
+ */
+export function parseMatchIds(value: string): number[] {
+  const ids = value
+    .split(/[\s,;]+/)
+    .filter(Boolean)
+    .flatMap((part) => {
+      const range = /^(\d+)-(\d+)$/.exec(part);
+      if (!range) return [Number(part)];
+      const from = Math.min(Number(range[1]), Number(range[2]));
+      const to = Math.max(Number(range[1]), Number(range[2]));
+      // Capped so a typo ("1-99999") doesn't freeze the page.
+      return Array.from({ length: Math.min(to - from + 1, 500) }, (_, index) => from + index);
+    });
+  return [...new Set(ids)];
+}
+
+/** Print page of several match scoresheets (two per sheet), by key ("k1-3", "g0-5"). */
+export function matchSheetsPath(keys: string[]): string {
+  return `partidos?lista=${keys.join(',')}`;
 }
 
 const FRAME_ID = 'print-frame';
@@ -42,16 +74,82 @@ export function printInPage(url: string): void {
 }
 
 /**
- * Number of a knockout match on the printed bracket: the whole first round first
- * (1, 2, 3…), then the next round… as in the federation's spreadsheets. The match for 3rd
- * place goes last.
+ * Match ID of a knockout match: IDs are unique in the competition, the group matches first,
+ * so the bracket goes on after them. Inside the bracket, the whole first round first, then
+ * the next round… as in the federation's spreadsheets; the match for 3rd place goes last.
  */
 export function matchNumber(knockout: KnockoutView, round: number, index: number): number {
+  const offset = knockout.groupMatches;
   const before = knockout.rounds.slice(0, round).reduce((sum, matches) => sum + matches.length, 0);
   if (round === knockout.rounds.length - 1 && index === 1) {
-    return knockout.rounds.reduce((sum, matches) => sum + matches.length, 0) + 1;
+    return offset + knockout.rounds.reduce((sum, matches) => sum + matches.length, 0) + 1;
   }
-  return before + index + 1;
+  return offset + before + index + 1;
+}
+
+/**
+ * Match ID of a group match: round by round, as they are played (the 1st match of every
+ * group, G1, G2…, then the 2nd of every group…). The bracket's IDs go on after them.
+ */
+export function groupMatchNumber(
+  groups: Pick<GroupView, 'matches'>[],
+  groupIndex: number,
+  matchIndex: number,
+): number {
+  // Every group's matches of the earlier rounds, then this round's of the earlier groups.
+  const earlierRounds = groups.reduce(
+    (sum, group) => sum + Math.min(group.matches.length, matchIndex),
+    0,
+  );
+  const earlierGroups = groups
+    .slice(0, groupIndex)
+    .filter((group) => group.matches.length > matchIndex).length;
+  return earlierRounds + earlierGroups + 1;
+}
+
+const ROUND_ORDINALS = [
+  '1ra',
+  '2da',
+  '3ra',
+  '4ta',
+  '5ta',
+  '6ta',
+  '7ma',
+  '8va',
+  '9na',
+  '10ma',
+  '11va',
+  '12va',
+  '13va',
+  '14va',
+  '15va',
+];
+
+/** "6ta ronda" for a group's 6th match (matchIndex 5): each group plays one per round. */
+export function groupRoundText(matchIndex: number): string {
+  return `${ROUND_ORDINALS.at(matchIndex) ?? `${String(matchIndex + 1)}.ª`} ronda`;
+}
+
+/** A group match with its match ID, as listed for printing by number. */
+export interface NumberedGroupMatch {
+  id: number;
+  groupIndex: number;
+  match: MatchView;
+  group: GroupView;
+}
+
+/** Every group match with its match ID, in ID order. */
+export function numberedGroupMatches(groups: GroupView[]): NumberedGroupMatch[] {
+  return groups
+    .flatMap((group, groupIndex) =>
+      group.matches.map((match) => ({
+        id: groupMatchNumber(groups, groupIndex, match.index),
+        groupIndex,
+        match,
+        group,
+      })),
+    )
+    .sort((a, b) => a.id - b.id);
 }
 
 /**

@@ -79,7 +79,9 @@ export function Sheet({
 }) {
   return (
     <div
-      className={`sheet mx-auto mt-6 bg-white p-[10mm] font-sans text-[11px] leading-tight text-black shadow-lg print:mt-0 print:p-0 print:shadow-none ${
+      // On paper the page's own margins (@page) frame it: the sheet takes the printable width
+      // (190mm on A4), not the whole page's, or it would be cut on the right.
+      className={`sheet mx-auto mt-6 bg-white p-[10mm] font-sans text-[11px] leading-tight text-black shadow-lg print:mt-0 print:w-auto print:p-0 print:shadow-none ${
         landscape ? 'w-[297mm]' : 'w-[210mm]'
       }`}
     >

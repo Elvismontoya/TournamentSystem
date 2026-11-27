@@ -1,171 +1,188 @@
+import { useState } from 'react';
 import { useOutletContext, useParams } from 'react-router-dom';
-import type { GroupView, Player, TournamentView } from '../../api/types.ts';
+import type { GroupView, MatchView, TournamentView } from '../../api/types.ts';
+import { ScoreGrid } from '../../features/print/MatchScoreCard.tsx';
+import { competitionTitle } from '../../features/print/report.ts';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
 import { Sheet } from './PrintLayout.tsx';
 
-// Group scoresheet for the referee: one block per match (in order of play) with a row per
-// set, and the summary table with the cross results, points and position to fill in.
+// Group scoresheet for the referee, as the federation's: the tournament, the category,
+// group, time, date and table boxes; one block per match in order of play, the same as the
+// individual sheet's players and games (with the match ID instead of the coach's color),
+// then the players' table (cross results, points and position) with the umpire's name and
+// signature, and when it was printed.
 
 const cell = 'border border-black';
-/** Narrow columns of the ITTF sheet: service, yellow, yellow-red 1 and 2, time-out. */
-const MARKS = ['Serv', 'A', 'AR1', 'AR2', 'T.O'];
-
-function PlayerBox({ player, number }: { player: Player; number: number }) {
-  return (
-    <div className="flex h-full flex-col justify-between">
-      <div>
-        <p className="text-[9px]">
-          {number} · Nr. {player.bib}
-        </p>
-        <p className="font-semibold">{player.name}</p>
-        <p className="text-[9px] uppercase">{player.delegation}</p>
-      </div>
-      {/* Sets won, written by the referee. */}
-      <div className={`${cell} mt-1 h-[9mm] w-[22mm]`} />
-    </div>
-  );
-}
+/**
+ * Height of each match's games, whatever the best of: 5 rows of 5.1mm, 7 narrower ones, 3
+ * taller ones. So a group of 4 (six matches) always fits on a page.
+ */
+const GAMES_MM = 25.5;
 
 /** One group's sheet, or every group's (grupo/todos), each on its own page. */
 export function GroupSheetPage() {
   const { view } = useOutletContext<Tournament>();
   const { groupIndex = '0' } = useParams();
+  // When it was printed, at the foot of the sheet (as the federation's).
+  const [printedAt] = useState(() => new Date());
   const groups = view.groupStage?.groups ?? [];
-  const chosen = groupIndex === 'todos' ? groups : groups.slice(Number(groupIndex)).slice(0, 1);
+  const indexes = groupIndex === 'todos' ? groups.map((_, index) => index) : [Number(groupIndex)];
+  const chosen = indexes.flatMap((index) => groups.at(index) ?? []);
   if (chosen.length === 0) return <p className="py-24 text-center">Ese grupo no existe.</p>;
   return (
     <>
       {chosen.map((group) => (
-        <GroupSheet key={group.name} view={view} group={group} />
+        <GroupSheet key={group.name} view={view} group={group} printedAt={printedAt} />
       ))}
     </>
   );
 }
 
-function GroupSheet({ view, group }: { view: TournamentView; group: GroupView }) {
+/** A labelled box of the header: the label small on top, the value inside. */
+function HeaderBox({
+  label,
+  value,
+  className = '',
+}: {
+  label: string;
+  value?: string;
+  className?: string;
+}) {
+  return (
+    <div className={`flex flex-col items-center ${className}`}>
+      <span className="text-[7px] tracking-wide text-neutral-600 uppercase">{label}</span>
+      <span
+        className={`${cell} flex h-[5mm] w-full items-center justify-center px-1 text-[10px] font-semibold uppercase`}
+      >
+        {value}
+      </span>
+    </div>
+  );
+}
+
+function GroupSheet({
+  view,
+  group,
+  printedAt,
+}: {
+  view: TournamentView;
+  group: GroupView;
+  printedAt: Date;
+}) {
   const { settings } = view;
-  const sets = Array.from({ length: settings.setsPerMatch }, (_, index) => index + 1);
-  const byPoints = settings.scoring === 'points';
   const size = group.players.length;
 
   return (
     <Sheet>
-      <h1 className="text-center text-lg font-bold uppercase">{view.name}</h1>
-      <table className="mt-3 w-full border-collapse text-[10px]">
-        <tbody>
-          <tr>
-            <th className={`${cell} bg-neutral-200 px-2 py-1 text-left`}>Categoría</th>
-            <th className={`${cell} bg-neutral-200 px-2 py-1`}>Grupo</th>
-            <th className={`${cell} bg-neutral-200 px-2 py-1`}>Hora</th>
-            <th className={`${cell} bg-neutral-200 px-2 py-1`}>Fecha</th>
-            <th className={`${cell} bg-neutral-200 px-2 py-1`}>Mesa</th>
-          </tr>
-          <tr>
-            <td className={`${cell} px-2 py-1.5 font-semibold`}>{view.category} · Individual</td>
-            <td className={`${cell} px-2 py-1.5 text-center text-sm font-bold`}>{group.name}</td>
-            <td className={`${cell} w-[22mm]`} />
-            <td className={`${cell} w-[28mm]`} />
-            <td className={`${cell} w-[16mm]`} />
-          </tr>
-        </tbody>
-      </table>
+      <div className="flex flex-col text-[10px] leading-tight text-black">
+        <h1 className="text-center text-[17px] font-bold tracking-wide uppercase">{view.name}</h1>
 
-      {group.matches.map((match, order) => {
-        const [first, second] = match.players;
-        const home = group.players.at(first);
-        const away = group.players.at(second);
-        if (!home || !away) return null;
-        return (
-          <div key={match.index} className="mt-2.5 break-inside-avoid">
-            <p className="mb-0.5 text-[9px] font-semibold">
-              Partido {order + 1} · {first + 1} vs {second + 1}
-            </p>
-            <div className="grid grid-cols-[1fr_auto_1fr] gap-2">
-              <PlayerBox player={home} number={first + 1} />
-              <table className="border-collapse text-center text-[9px]">
-                <thead>
-                  <tr>
-                    {MARKS.map((mark) => (
-                      <th key={`l-${mark}`} className={`${cell} w-[6mm] font-normal`}>
-                        {mark}
-                      </th>
-                    ))}
-                    <th className={`${cell} w-[11mm]`} />
-                    <th className={`${cell} w-[9mm] bg-neutral-200 font-semibold`}>
-                      {byPoints ? 'Set' : 'Sets'}
-                    </th>
-                    <th className={`${cell} w-[11mm]`} />
-                    {MARKS.toReversed().map((mark) => (
-                      <th key={`r-${mark}`} className={`${cell} w-[6mm] font-normal`}>
-                        {mark}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {(byPoints ? sets : [1]).map((set) => (
-                    <tr key={set} className="h-[4.6mm]">
-                      {MARKS.map((mark) => (
-                        <td key={`l-${mark}`} className={cell} />
-                      ))}
-                      <td className={cell} />
-                      <td className={`${cell} bg-neutral-100`}>
-                        {byPoints ? `${String(set)}.º` : 'Final'}
-                      </td>
-                      <td className={cell} />
-                      {MARKS.map((mark) => (
-                        <td key={`r-${mark}`} className={cell} />
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <div className="flex justify-end text-right">
-                <PlayerBox player={away} number={second + 1} />
-              </div>
-            </div>
-          </div>
-        );
-      })}
+        {/* Category, group, time, date and table. */}
+        <div className="mt-[5mm] flex items-end gap-[4mm]">
+          <HeaderBox
+            label="Categoría"
+            value={competitionTitle(view.competition)}
+            className="flex-[3]"
+          />
+          <HeaderBox label="Grupo" value={group.name} className="flex-1" />
+          <HeaderBox label="Hora" className="flex-1" />
+          <HeaderBox label="Fecha" className="flex-[1.5]" />
+          <HeaderBox label="Mesa" className="flex-[0.8]" />
+        </div>
 
-      {/* Summary: cross results, points and position, filled in at the end. */}
-      <table className="mt-4 w-full break-inside-avoid border-collapse text-[10px]">
-        <thead>
-          <tr className="bg-neutral-200">
-            <th className={`${cell} w-[6mm]`}>#</th>
-            <th className={`${cell} w-[10mm]`}>Nr.</th>
-            <th className={`${cell} px-1 text-left`}>Nombre</th>
-            <th className={`${cell} px-1 text-left`}>Delegación</th>
-            {group.players.map((_, index) => (
-              <th key={index} className={`${cell} w-[10mm]`}>
-                {index + 1}
-              </th>
-            ))}
-            <th className={`${cell} w-[10mm]`}>Pts</th>
-            <th className={`${cell} w-[10mm]`}>Pos.</th>
-          </tr>
-        </thead>
-        <tbody>
-          {group.players.map((player, row) => (
-            <tr key={player.id} className="h-[6mm]">
-              <td className={`${cell} text-center`}>{row + 1}</td>
-              <td className={`${cell} text-center`}>{player.bib}</td>
-              <td className={`${cell} px-1 font-semibold`}>{player.name}</td>
-              <td className={`${cell} px-1 uppercase`}>{player.delegation}</td>
-              {Array.from({ length: size }, (_, column) => (
-                <td key={column} className={`${cell} ${column === row ? 'bg-neutral-400' : ''}`} />
-              ))}
-              <td className={cell} />
-              <td className={cell} />
-            </tr>
+        {/* The matches, in order of play. */}
+        {/* Well apart, so each match reads as its own block. */}
+        <div className="mt-[4mm] flex flex-col gap-[4.5mm]">
+          {group.matches.map((match) => (
+            <MatchFrame
+              key={match.index}
+              group={group}
+              match={match}
+              bestOf={settings.setsPerMatch}
+            />
           ))}
-        </tbody>
-      </table>
+        </div>
 
-      <div className="mt-6 grid grid-cols-2 gap-8 text-[10px]">
-        <p className="border-b border-black pb-4">Árbitro:</p>
-        <p className="border-b border-black pb-4">Firma:</p>
+        {/* The players' table, with the umpire's name and signature beside it. */}
+        <div className="mt-[5mm] flex break-inside-avoid items-end gap-[5mm]">
+          <table className="flex-[3] border-collapse text-[10px]">
+            <thead>
+              <tr className="h-[5mm] text-[8px]">
+                <th className="w-[5mm]" />
+                <th className={`${cell} w-[8mm] font-normal`}>Nr.</th>
+                <th className={`${cell} px-1 text-left font-normal`}>NOMBRE</th>
+                <th className={`${cell} w-[20mm] font-normal`}>DELEGACIÓN</th>
+                {group.players.map((_, index) => (
+                  <th key={index} className={`${cell} w-[8mm] font-normal`}>
+                    {index + 1}
+                  </th>
+                ))}
+                <th className={`${cell} w-[8mm] font-normal`}>Pts</th>
+                <th className={`${cell} w-[8mm] font-normal`}>Pos.</th>
+              </tr>
+            </thead>
+            <tbody>
+              {group.players.map((player, row) => (
+                <tr key={player.id} className="h-[6.5mm]">
+                  <td className="pr-1 text-right text-[8px]">{row + 1}</td>
+                  <td className={`${cell} text-center font-semibold`}>{player.bib}</td>
+                  <td className={`${cell} px-1 font-semibold`}>{player.name}</td>
+                  <td className={`${cell} text-center text-[8px] uppercase`}>
+                    {player.delegationCode ?? player.delegation}
+                  </td>
+                  {Array.from({ length: size }, (_, column) => (
+                    <td
+                      key={column}
+                      className={`${cell} ${column === row ? 'bg-neutral-400' : ''}`}
+                    />
+                  ))}
+                  <td className={cell} />
+                  <td className={cell} />
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="flex flex-[2] flex-col gap-[7mm] pb-1 text-[10px]">
+            <p className="flex items-end gap-2">
+              ÁRBITRO <span className="flex-1 border-b border-black" />
+            </p>
+            <p className="flex items-end gap-2">
+              FIRMA <span className="flex-1 border-b border-black" />
+            </p>
+          </div>
+        </div>
+
+        <p className="mt-[3mm] text-[8px] text-neutral-600">{printedAt.toLocaleString('es-CO')}</p>
       </div>
     </Sheet>
+  );
+}
+
+/** One match: the individual sheet's players and games, without the boxes over the players
+ * nor the crossed-out games beyond the best of (to fit the whole group on a page). */
+function MatchFrame({
+  group,
+  match,
+  bestOf,
+}: {
+  group: GroupView;
+  match: MatchView;
+  bestOf: number;
+}) {
+  const [first, second] = match.players;
+  const side = (position: number) => ({
+    player: group.players.at(position) ?? null,
+    from: `${String(position + 1)} del Grupo ${group.name}`,
+    position: position + 1,
+  });
+  return (
+    <ScoreGrid
+      sides={[side(first), side(second)]}
+      bestOf={bestOf}
+      minRows={1}
+      rowMm={GAMES_MM / Math.max(bestOf, 1)}
+      signatureMm={10}
+      compact
+    />
   );
 }

@@ -229,6 +229,8 @@ export interface KnockoutView extends KnockoutDraw {
   /** Matches with two players, and how many of them are finished. */
   playable: number;
   played: number;
+  /** Matches of the group stage: knockout match IDs go on after them (unique in the competition). */
+  groupMatches: number;
 }
 
 /** Results entered with the points of each set ("points": 11-8…) or only the final score ("sets": 3-1). */

@@ -4,23 +4,56 @@ import { useParams } from 'react-router-dom';
 import type { GroupView } from '../../api/types.ts';
 import { Modal } from '../../components/Modal.tsx';
 import { Button } from '../../components/ui/Button.tsx';
-import { printInPage, printUrl } from './printing.ts';
+import { Field, Input } from '../../components/ui/form.tsx';
+import {
+  matchSheetsPath,
+  numberedGroupMatches,
+  parseMatchIds,
+  printInPage,
+  printUrl,
+} from './printing.ts';
 
 const ALL = 'todos';
 
-/** Chooses which group's scoresheet to print (or all of them, one per page). */
+type Kind = 'group' | 'ids';
+
+/** Key of a group match's scoresheet on the print page. */
+const sheetKey = (groupIndex: number, matchIndex: number) =>
+  `g${String(groupIndex)}-${String(matchIndex)}`;
+
+/**
+ * Prints a group's sheet (or every group's, one per page), or the individual scoresheets of
+ * the matches whose ID is typed ("5, 6", "1-10"), two per page.
+ */
 export function PrintGroupsModal({
   competition,
   groups,
+  wholeGroupsOnly = false,
   onClose,
 }: {
   /** Competition key ("Sub 19 · Femenino"). */
   competition: string;
   groups: GroupView[];
+  /** Only the group's sheet (the Grupos section): no choice of individual scoresheets. */
+  wholeGroupsOnly?: boolean;
   onClose: () => void;
 }) {
   const { slug = '' } = useParams();
   const [chosen, setChosen] = useState('0');
+  // The group's sheet (table and every match), or individual scoresheets by match ID.
+  const [kind, setKind] = useState<Kind>('group');
+  const numbered = numberedGroupMatches(groups);
+  const [value, setValue] = useState(String(numbered.at(0)?.id ?? ''));
+
+  const ids = parseMatchIds(value);
+  const found = ids.flatMap((id) => numbered.filter((candidate) => candidate.id === id));
+  const missing = ids.filter((id) => !numbered.some((candidate) => candidate.id === id));
+  const ready = kind !== 'ids' || (found.length > 0 && missing.length === 0);
+
+  const path = () =>
+    kind === 'group'
+      ? `grupo/${chosen}`
+      : matchSheetsPath(found.map(({ groupIndex, match }) => sheetKey(groupIndex, match.index)));
 
   const options = [
     ...groups.map((group, index) => ({
@@ -28,29 +61,47 @@ export function PrintGroupsModal({
       label: `Grupo ${group.name}`,
       detail: `${String(group.players.length)} jugadores · ${String(group.total)} partidos`,
     })),
-    { value: ALL, label: 'Todos los grupos', detail: 'Una hoja por grupo' },
+    {
+      value: ALL,
+      label: 'Todos los grupos',
+      detail: 'Una hoja por grupo',
+    },
   ];
+  const kinds = [
+    { value: 'group', label: 'Planilla del grupo', detail: 'La tabla y todos sus partidos' },
+    {
+      value: 'ids',
+      label: 'Planillas por Match ID',
+      detail: 'Una por partido, 2 por hoja',
+    },
+  ] as const;
+  const first = numbered.at(0)?.id ?? 0;
+  const last = numbered.at(-1)?.id ?? 0;
 
   return (
     <Modal
       open
       onClose={onClose}
       title="Imprimir planilla"
-      description={`${competition}: elige el grupo. Se abre el diálogo de imprimir (también puedes guardar en PDF).`}
+      description={`${competition}: elige ${wholeGroupsOnly ? 'el grupo' : 'qué imprimir'}. Se abre el diálogo de imprimir (también puedes guardar en PDF).`}
     >
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          printInPage(printUrl(slug, competition, `grupo/${chosen}`));
+          if (!ready) return;
+          printInPage(printUrl(slug, competition, path()));
           onClose();
         }}
         className="space-y-5"
       >
+        {!wholeGroupsOnly && (
         <fieldset>
-          <legend className="sr-only">Grupo</legend>
+          <legend className="mb-2 font-display text-sm font-medium text-neutral-300">
+            Qué imprimir
+          </legend>
           <div className="grid gap-2 sm:grid-cols-2">
-            {options.map((option) => {
-              const checked = chosen === option.value;
+            {kinds.map((option) => {
+              const checked = kind === option.value;
               return (
                 <label
                   key={option.value}
@@ -58,16 +109,16 @@ export function PrintGroupsModal({
                     checked
                       ? 'border-primary-500/60 bg-primary-500/10'
                       : 'border-neutral-700 hover:border-neutral-500'
-                  } ${option.value === ALL ? 'sm:col-span-2' : ''}`}
+                  }`}
                 >
                   <input
                     type="radio"
-                    name="print-group"
+                    name="print-kind"
                     value={option.value}
                     checked={checked}
                     aria-label={option.label}
                     onChange={() => {
-                      setChosen(option.value);
+                      setKind(option.value);
                     }}
                     className="size-4 accent-primary-500"
                   />
@@ -80,13 +131,106 @@ export function PrintGroupsModal({
             })}
           </div>
         </fieldset>
+        )}
+
+        {kind === 'ids' ? (
+          <>
+            <Field
+              id="print-group-match-id"
+              label="Match ID de los partidos"
+              required
+              hint={`Del ${String(first)} al ${String(last)}. Varios: 5, 6 · una ronda o un bloque: ${String(first)}-${String(Math.min(first + groups.length - 1, last))}.`}
+            >
+              <Input
+                id="print-group-match-id"
+                type="text"
+                inputMode="numeric"
+                value={value}
+                aria-describedby="print-group-match-id-hint"
+                onChange={(event) => {
+                  setValue(event.target.value);
+                }}
+              />
+            </Field>
+            {missing.length > 0 && (
+              <p className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+                No hay {missing.length === 1 ? 'ningún partido con el ID' : 'partidos con los ID'}{' '}
+                {missing.join(', ')} en los grupos.
+              </p>
+            )}
+            {found.length > 0 ? (
+              <ul className="flex max-h-64 flex-col gap-2 overflow-y-auto">
+                {found.map(({ id, match, group }) => (
+                  <li key={id} className="rounded-xl border border-neutral-700 px-4 py-3 text-sm">
+                    <p className="font-display font-semibold text-white">
+                      #{id} · Grupo {group.name} · {match.players[0] + 1}-{match.players[1] + 1}
+                    </p>
+                    {match.players.map((position) => {
+                      const player = group.players.at(position);
+                      return (
+                        <p key={position} className="text-neutral-300">
+                          {player
+                            ? `${String(player.bib)} · ${player.name}`
+                            : `${String(position + 1)} del Grupo ${group.name}`}
+                        </p>
+                      );
+                    })}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              missing.length === 0 && (
+                <p className="rounded-xl border border-dashed border-neutral-700 px-4 py-3 text-sm text-neutral-400">
+                  Escribe un ID.
+                </p>
+              )
+            )}
+          </>
+        ) : (
+          <fieldset>
+            <legend className="mb-2 font-display text-sm font-medium text-neutral-300">Grupo</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {options.map((option) => {
+                const checked = chosen === option.value;
+                return (
+                  <label
+                    key={option.value}
+                    className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 text-sm transition-colors ${
+                      checked
+                        ? 'border-primary-500/60 bg-primary-500/10'
+                        : 'border-neutral-700 hover:border-neutral-500'
+                    } ${option.value === ALL ? 'sm:col-span-2' : ''}`}
+                  >
+                    <input
+                      type="radio"
+                      name="print-group"
+                      value={option.value}
+                      checked={checked}
+                      aria-label={option.label}
+                      onChange={() => {
+                        setChosen(option.value);
+                      }}
+                      className="size-4 accent-primary-500"
+                    />
+                    <span>
+                      <span className="block font-medium text-white">{option.label}</span>
+                      <span className="text-xs text-neutral-400">{option.detail}</span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+        )}
+
         <div className="flex justify-end gap-3">
           <Button variant="ghost" onClick={onClose}>
             Cancelar
           </Button>
-          <Button type="submit">
+          <Button type="submit" disabled={!ready}>
             <Printer className="size-4" aria-hidden="true" />
             Imprimir
+            {kind === 'ids' && found.length > 1 ? ` ${String(found.length)} planillas` : ''}
           </Button>
         </div>
       </form>
