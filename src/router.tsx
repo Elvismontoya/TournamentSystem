@@ -8,6 +8,7 @@ import { BracketHalfPage } from './pages/print/BracketHalfPage.tsx';
 import { GroupSheetPage } from './pages/print/GroupSheetPage.tsx';
 import { MatchSheetPage } from './pages/print/MatchSheetPage.tsx';
 import { PrintLayout } from './pages/print/PrintLayout.tsx';
+import { ReportPage } from './pages/print/ReportPage.tsx';
 import { BracketsPage } from './pages/tournament/BracketsPage.tsx';
 import { GroupsPage } from './pages/tournament/GroupsPage.tsx';
 import { MatchesPage } from './pages/tournament/MatchesPage.tsx';
@@ -48,6 +49,7 @@ export const router = createBrowserRouter([
       { path: 'grupo/:groupIndex', element: <GroupSheetPage /> },
       { path: 'partido/:round/:matchIndex', element: <MatchSheetPage /> },
       { path: 'llaves/:half', element: <BracketHalfPage /> },
+      { path: 'informe', element: <ReportPage /> },
     ],
   },
 ]);

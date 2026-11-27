@@ -4,6 +4,7 @@ import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { SectionHeader } from '../../components/ui/SectionHeader.tsx';
 import { FinalRanking } from '../../features/knockout/FinalRanking.tsx';
+import { PrintLink } from '../../features/print/PrintLink.tsx';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
 
 // Final ranking of the competition, computed by the server once it is over: the knockout,
@@ -38,7 +39,14 @@ export function RankingPage() {
               ? 'Puestos de todos los jugadores. El 3.º y el 4.º salen del partido por el 3.er puesto.'
               : 'Puestos de todos los jugadores. Sin partido por el 3.er puesto, los perdedores de semifinal comparten el 3.º.'
         }
-      />
+      >
+        {/* The whole tournament (every category), like the federation's book of results. */}
+        <PrintLink
+          competition={tournament.view.category}
+          path="informe"
+          label="Descargar informe"
+        />
+      </SectionHeader>
       {ranking ? (
         <>
           <FinalRanking ranking={ranking} />

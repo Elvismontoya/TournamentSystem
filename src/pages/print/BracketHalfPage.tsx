@@ -1,13 +1,14 @@
 import { useOutletContext, useParams } from 'react-router-dom';
 import type { KnockoutMatchView, KnockoutView, TournamentView } from '../../api/types.ts';
 import { entrantSource, entrantText, matchNumber } from '../../features/print/printing.ts';
+import { knockoutResultText } from '../../features/print/report.ts';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
 import { Sheet } from './PrintLayout.tsx';
 
-// The bracket on paper, matches numbered as on the federation's sheets, with blank boxes
-// for the result. A small bracket fits on one sheet (every round up to the champion); a
-// big one is split in two halves (top "parte alta", bottom "parte baja"), each on its own
-// page up to the semifinal: the winner of each half is a finalist.
+// The bracket on paper, matches numbered as on the federation's sheets. A small bracket fits
+// on one sheet (every round up to the champion); a big one is split in two halves (top "parte
+// alta", bottom "parte baja"), each on its own page up to the semifinal: the winner of each
+// half is a finalist. To fill in by hand (blank boxes) or, in the report, with the results.
 
 /** Biggest bracket printed whole on a single sheet (8 first-round matches). */
 const ONE_SHEET_MAX = 16;
@@ -18,29 +19,40 @@ function MatchBox({
   match,
   number,
   from,
+  withResults,
 }: {
   match: KnockoutMatchView;
   number: number;
   from: [string, string];
+  withResults: boolean;
 }) {
+  const { summary } = match;
+  const result = withResults ? knockoutResultText(match) : null;
   return (
-    <div className="flex items-stretch">
-      <span className="mr-1 grid w-[7mm] shrink-0 place-items-center border border-black bg-neutral-200 text-[9px] font-bold">
-        {number}
-      </span>
-      <div className="min-w-0 flex-1 border border-black">
-        {match.entrants.map((entrant, side) => (
-          <div
-            key={side}
-            className="flex h-[4.6mm] items-center border-b border-black text-[8.5px] last:border-b-0"
-          >
-            <span className="min-w-0 flex-1 truncate px-1">
-              {entrantText(entrant, from[side === 0 ? 0 : 1])}
-            </span>
-            <span className="h-full w-[6mm] shrink-0 border-l border-black" />
-          </div>
-        ))}
+    <div>
+      <div className="flex items-stretch">
+        <span className="mr-1 grid w-[7mm] shrink-0 place-items-center border border-black bg-neutral-200 text-[9px] font-bold">
+          {number}
+        </span>
+        <div className="min-w-0 flex-1 border border-black">
+          {match.entrants.map((entrant, side) => (
+            <div
+              key={side}
+              className={`flex h-[4.6mm] items-center border-b border-black text-[8.5px] last:border-b-0 ${
+                withResults && summary.finished && summary.winner === side ? 'font-bold' : ''
+              }`}
+            >
+              <span className="min-w-0 flex-1 truncate px-1">
+                {entrantText(entrant, from[side === 0 ? 0 : 1])}
+              </span>
+              <span className="grid h-full w-[6mm] shrink-0 place-items-center border-l border-black tabular-nums">
+                {withResults && summary.started && !summary.walkover ? summary.sets[side] : ''}
+              </span>
+            </div>
+          ))}
+        </div>
       </div>
+      {result && <p className="mt-0.5 pl-[8mm] text-[7.5px] text-neutral-700">{result}</p>}
     </div>
   );
 }
@@ -52,15 +64,19 @@ function sources(knockout: KnockoutView, match: KnockoutMatchView): [string, str
   ];
 }
 
-/**
- * llaves/alta or llaves/baja print that half; llaves/completa prints the whole bracket on
- * one sheet when it fits (up to 16) or both halves, one per page.
- */
-export function BracketHalfPage() {
-  const { view } = useOutletContext<Tournament>();
-  const { half = 'completa' } = useParams();
-  const { knockout } = view;
-  if (!knockout) return <p className="py-24 text-center">Todavía no hay llaves sorteadas.</p>;
+/** Sheets of a bracket: a part, or the whole (one sheet up to 16, else both halves). */
+export function BracketSheets({
+  view,
+  knockout,
+  half = 'completa',
+  withResults = false,
+}: {
+  view: Pick<TournamentView, 'name' | 'category'>;
+  knockout: KnockoutView;
+  half?: string;
+  /** Scores, set detail, finalists and champion (the report). */
+  withResults?: boolean;
+}) {
   const parts: Part[] =
     half === 'alta'
       ? ['alta']
@@ -72,20 +88,40 @@ export function BracketHalfPage() {
   return (
     <>
       {parts.map((part) => (
-        <BracketSheet key={part} view={view} knockout={knockout} part={part} />
+        <BracketSheet
+          key={part}
+          view={view}
+          knockout={knockout}
+          part={part}
+          withResults={withResults}
+        />
       ))}
     </>
   );
+}
+
+/**
+ * llaves/alta or llaves/baja print that half; llaves/completa prints the whole bracket on
+ * one sheet when it fits (up to 16) or both halves, one per page.
+ */
+export function BracketHalfPage() {
+  const { view } = useOutletContext<Tournament>();
+  const { half = 'completa' } = useParams();
+  const { knockout } = view;
+  if (!knockout) return <p className="py-24 text-center">Todavía no hay llaves sorteadas.</p>;
+  return <BracketSheets view={view} knockout={knockout} half={half} />;
 }
 
 function BracketSheet({
   view,
   knockout,
   part,
+  withResults,
 }: {
-  view: TournamentView;
+  view: Pick<TournamentView, 'name' | 'category'>;
   knockout: KnockoutView;
   part: Part;
+  withResults: boolean;
 }) {
   const last = knockout.rounds.length - 1;
   // A bracket of 2 is only the final: always whole.
@@ -104,15 +140,23 @@ function BracketSheet({
   });
   // The match for 3rd place, printed apart below the bracket.
   const thirdPlace = whole ? knockout.thirdPlace : null;
+  // Who goes on from the last column: the champion, or this half's finalist.
+  const semifinal = knockout.rounds.at(last - 1)?.at(part === 'baja' ? 1 : 0);
+  const advanced = whole
+    ? knockout.champion
+    : semifinal?.advances.kind === 'player'
+      ? semifinal.advances.player
+      : null;
+  const advancedName = withResults && advanced ? `${String(advanced.bib)} · ${advanced.name}` : '';
 
   return (
     <Sheet>
       <h1 className="text-center text-base font-bold uppercase">
-        Llave de {knockout.size}
+        {withResults ? view.category : `Llave de ${String(knockout.size)}`}
         {!whole && ` · parte ${part}`}
       </h1>
       <p className="text-center text-[10px]">
-        {view.name} · {view.category}
+        {withResults ? view.name : `${view.name} · ${view.category}`}
       </p>
 
       <div className={`mt-3 flex gap-2 ${thirdPlace ? 'h-[225mm]' : 'h-[245mm]'}`}>
@@ -126,6 +170,7 @@ function BracketSheet({
                   match={match}
                   number={matchNumber(knockout, match.round, match.index)}
                   from={sources(knockout, match)}
+                  withResults={withResults}
                 />
               ))}
             </div>
@@ -136,7 +181,9 @@ function BracketSheet({
             {whole ? 'Campeón' : 'Finalista'}
           </p>
           <div className="flex flex-1 flex-col justify-around">
-            <div className="h-[6mm] border border-black" />
+            <div className="flex h-[6mm] items-center border border-black px-1 text-[8.5px] font-bold">
+              <span className="truncate">{advancedName}</span>
+            </div>
           </div>
         </div>
       </div>
@@ -148,6 +195,7 @@ function BracketSheet({
             match={thirdPlace}
             number={matchNumber(knockout, last, 1)}
             from={sources(knockout, thirdPlace)}
+            withResults={withResults}
           />
         </div>
       )}

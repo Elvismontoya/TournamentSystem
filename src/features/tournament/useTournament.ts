@@ -24,6 +24,8 @@ import type {
  */
 export interface Tournament {
   view: TournamentView;
+  /** Everything the API returned: every competition (e.g. for the tournament report). */
+  data: TournamentData;
   /**
    * Competitions (a category in a division) with registered players, each with how many: each
    * one plays apart. While nobody is registered, all of them.
@@ -99,7 +101,7 @@ function playsIn(player: Player, competition: Pick<CategoryView, 'category' | 'd
 }
 
 /** The view the pages show: the tournament with one competition (category + division). */
-function viewOf(data: TournamentData, key: string): TournamentView {
+export function viewOf(data: TournamentData, key: string): TournamentView {
   const found = data.categories.find((entry) => entry.name === key);
   const competition = found ?? {
     ...EMPTY_CATEGORY,
@@ -322,6 +324,7 @@ export function useTournament(
     status: 'ready',
     tournament: {
       view: viewOf(data, category),
+      data,
       competitions: offered,
       selectCategory: setChosen,
       actionError,

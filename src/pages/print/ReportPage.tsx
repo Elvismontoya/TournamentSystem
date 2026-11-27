@@ -1,0 +1,314 @@
+import { Fragment } from 'react';
+import { useOutletContext } from 'react-router-dom';
+import type { CategoryView, GroupView, TieDetail, TournamentData } from '../../api/types.ts';
+import {
+  competitionTitle,
+  groupMatch,
+  leagueOf,
+  medalLabel,
+  podium,
+  positionLabels,
+  reportCategories,
+  reportLeagues,
+  scoreText,
+} from '../../features/print/report.ts';
+import { dateRangeText } from '../../features/tournament/settingsText.ts';
+import type { Tournament } from '../../features/tournament/useTournament.ts';
+import { BracketSheets } from './BracketHalfPage.tsx';
+import { Sheet } from './PrintLayout.tsx';
+
+// The tournament's report ("libro de resultados"), like the federation's: cover, leagues,
+// and for each category its medals and final positions, its groups (results and tables) and
+// its bracket with the results. Everything comes from the API's data; printed or saved as PDF.
+
+const cell = 'border border-black px-1';
+const head = `${cell} bg-neutral-200 font-semibold`;
+
+function Cover({ data }: { data: TournamentData }) {
+  const dates = dateRangeText(data.settings);
+  return (
+    <Sheet>
+      <div className="flex min-h-[250mm] flex-col items-center justify-center gap-6 text-center">
+        <p className="text-sm tracking-[0.3em] uppercase">{data.settings.sport}</p>
+        <h1 className="text-5xl leading-tight font-bold">
+          LIBRO DE
+          <br />
+          RESULTADOS
+        </h1>
+        <div className="mt-4 space-y-1">
+          <p className="text-2xl font-semibold">{data.name}</p>
+          {dates && <p className="text-base">{dates}</p>}
+          {data.settings.location && <p className="text-base">{data.settings.location}</p>}
+        </div>
+      </div>
+    </Sheet>
+  );
+}
+
+function Leagues({ data }: { data: TournamentData }) {
+  const leagues = reportLeagues(data.players);
+  return (
+    <Sheet>
+      <h2 className="mb-4 border border-black bg-neutral-200 py-1 text-center text-base font-bold">
+        LIGAS PARTICIPANTES
+      </h2>
+      <table className="mx-auto w-[120mm] border-collapse text-[12px]">
+        <thead>
+          <tr>
+            <th className={`${head} w-[10mm]`}>#</th>
+            <th className={`${head} text-left`}>LIGA</th>
+            <th className={`${head} w-[25mm]`}>CÓDIGO</th>
+          </tr>
+        </thead>
+        <tbody>
+          {leagues.map((league, index) => (
+            <tr key={league.name}>
+              <td className={`${cell} text-center`}>{index + 1}</td>
+              <td className={`${cell} font-semibold uppercase`}>{league.name}</td>
+              <td className={`${cell} text-center font-semibold`}>{league.code ?? '—'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Sheet>
+  );
+}
+
+/** Medals of one competition (a division), as in "MEDALLERÍA". */
+function Medals({ competition }: { competition: CategoryView }) {
+  const medals = podium(competition.ranking);
+  return (
+    <table className="w-full border-collapse text-[11px]">
+      <thead>
+        <tr>
+          <th colSpan={3} className={`${head} text-center uppercase italic`}>
+            {competition.division}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {medals.length === 0 ? (
+          <tr>
+            <td colSpan={3} className={`${cell} py-2 text-center text-neutral-600`}>
+              En curso: aún no hay medallas.
+            </td>
+          </tr>
+        ) : (
+          medals.map((entry) => (
+            <tr key={entry.player.id} className={entry.position === 1 ? 'font-bold' : ''}>
+              <td className={`${cell} w-[10mm] italic`}>
+                {medalLabel(entry.position, competition.division)}
+              </td>
+              <td className={cell}>{entry.player.name}</td>
+              <td className={`${cell} w-[16mm] text-center`}>{leagueOf(entry.player)}</td>
+            </tr>
+          ))
+        )}
+      </tbody>
+    </table>
+  );
+}
+
+/** Final positions of one competition ("5 a 8", "9 a 16"…). */
+function Positions({ competition }: { competition: CategoryView }) {
+  const labels = positionLabels(competition);
+  return (
+    <div>
+      <h3 className="mb-1 text-center text-[11px] font-bold uppercase">
+        {competitionTitle(competition)} · posiciones finales
+      </h3>
+      {competition.ranking ? (
+        <table className="w-full border-collapse text-[10px]">
+          <thead>
+            <tr>
+              <th className={`${head} w-[14mm]`}>Pos.</th>
+              <th className={`${head} w-[9mm]`}>Nr.</th>
+              <th className={`${head} text-left`}>Nombre</th>
+              <th className={`${head} w-[16mm]`}>Liga</th>
+            </tr>
+          </thead>
+          <tbody>
+            {competition.ranking.map((entry) => (
+              <tr key={entry.player.id}>
+                <td className={`${cell} text-center`}>{labels.get(entry.player.id)}</td>
+                <td className={`${cell} text-center`}>{entry.player.bib}</td>
+                <td className={cell}>{entry.player.name}</td>
+                <td className={`${cell} text-center`}>{leagueOf(entry.player)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <p className="border border-black py-2 text-center text-neutral-600">
+          La clasificación aparece al terminar la competencia.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** One category: its medals and final positions, one column per division. */
+function CategorySummary({
+  category,
+  competitions,
+}: {
+  category: string;
+  competitions: CategoryView[];
+}) {
+  const columns = competitions.length > 1 ? 'grid-cols-2' : 'grid-cols-1';
+  return (
+    <Sheet>
+      <h2 className="mb-1 text-center text-2xl font-bold uppercase">{category}</h2>
+      <h3 className="mb-3 border border-black py-0.5 text-center text-sm font-bold">MEDALLERÍA</h3>
+      <div className={`grid gap-6 ${columns}`}>
+        {competitions.map((competition) => (
+          <Medals key={competition.name} competition={competition} />
+        ))}
+      </div>
+      <div className={`mt-6 grid gap-6 ${columns}`}>
+        {competitions.map((competition) => (
+          <Positions key={competition.name} competition={competition} />
+        ))}
+      </div>
+    </Sheet>
+  );
+}
+
+const TIE_LABEL: Record<TieDetail['decidedBy'], string> = {
+  matchPoints: 'puntos entre los empatados',
+  sets: 'sets ganados/perdidos entre los empatados',
+  points: 'puntos ganados/perdidos entre los empatados',
+  unresolved: 'sin resolver (sorteo)',
+};
+
+/** How a tie was broken: "Empate a 5 pts · sets…: 51 (5/3), 52 (3/4)". */
+function tieText(tie: TieDetail): string {
+  const detail = tie.players
+    .map((stats) => {
+      const ratio =
+        tie.decidedBy === 'points'
+          ? `${String(stats.pointsWon)}/${String(stats.pointsLost)}`
+          : `${String(stats.setsWon)}/${String(stats.setsLost)}`;
+      return `${String(stats.row.player.bib)} (${ratio})`;
+    })
+    .join(', ');
+  return `Empate a ${String(tie.points)} pts · ${TIE_LABEL[tie.decidedBy]}: ${detail}`;
+}
+
+/** A group's results: every match from each player's side, points and positions. */
+function GroupResults({ title, group }: { title: string; group: GroupView }) {
+  const size = group.players.length;
+  const rowOf = (index: number) => group.table.rows.find((row) => row.number === index + 1);
+  return (
+    <div className="break-inside-avoid">
+      <table className="w-full border-collapse text-[9.5px]">
+        <thead>
+          <tr>
+            <th colSpan={4} className={`${head} text-left uppercase`}>
+              {title} - Grupo {group.name}
+            </th>
+            {group.players.map((player, index) => (
+              <th key={player.id} className={`${head} w-[16mm] text-center`}>
+                {index + 1}
+              </th>
+            ))}
+            <th className={`${head} w-[9mm] text-center`}>Pts.</th>
+            <th className={`${head} w-[9mm] text-center`}>Pos.</th>
+          </tr>
+        </thead>
+        <tbody>
+          {group.players.map((player, row) => {
+            const standing = rowOf(row);
+            return (
+              <tr key={player.id}>
+                <td className={`${cell} w-[5mm] text-center font-semibold`}>{row + 1}</td>
+                <td className={`${cell} w-[8mm] text-center`}>{player.bib}</td>
+                <td className={`${cell} font-semibold`}>{player.name}</td>
+                <td className={`${cell} w-[12mm] text-center`}>{leagueOf(player)}</td>
+                {Array.from({ length: size }, (_, column) => {
+                  if (column === row) {
+                    return <td key={column} className={`${cell} bg-neutral-300`} />;
+                  }
+                  const found = groupMatch(group.matches, row, column);
+                  const score = found ? scoreText(found.match, found.side) : '';
+                  const sets =
+                    found && !found.match.summary.walkover ? found.match.notation[found.side] : '';
+                  return (
+                    <td key={column} className={`${cell} text-center leading-none`}>
+                      <span className="block font-bold">{score}</span>
+                      {score && sets && (
+                        <span className="block text-[7px] text-neutral-700">{sets}</span>
+                      )}
+                    </td>
+                  );
+                })}
+                <td className={`${cell} text-center`}>
+                  {standing && standing.played > 0 ? standing.points : ''}
+                </td>
+                <td className={`${cell} text-center font-bold`}>
+                  {standing && group.complete ? standing.position : ''}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {group.table.ties.map((tie) => (
+        <p key={tie.points} className="mt-0.5 text-[7.5px] text-neutral-700">
+          {tieText(tie)}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+/** Every group of a competition, on as many pages as they need. */
+function Groups({ competition, qualifiers }: { competition: CategoryView; qualifiers: number }) {
+  const groups = competition.groupStage?.groups ?? [];
+  if (groups.length === 0) return null;
+  const title = competitionTitle(competition);
+  return (
+    <Sheet>
+      <h2 className="text-center text-base font-bold">{title}</h2>
+      <p className="mb-3 text-center text-[10px] uppercase">
+        {competition.singleGroup
+          ? 'Grupo único: la tabla es el resultado final'
+          : `Clasifican ${qualifiers === 1 ? 'uno (1)' : 'dos (2)'} de cada grupo`}
+      </p>
+      <div className="flex flex-col gap-4">
+        {groups.map((group) => (
+          <GroupResults key={group.name} title={title} group={group} />
+        ))}
+      </div>
+    </Sheet>
+  );
+}
+
+export function ReportPage() {
+  const { data } = useOutletContext<Tournament>();
+  const categories = reportCategories(data);
+  return (
+    <>
+      <Cover data={data} />
+      <Leagues data={data} />
+      {/* Fragments, not wrappers: every sheet stays a sibling, so each starts a new page. */}
+      {categories.map(({ category, competitions }) => (
+        <Fragment key={category}>
+          <CategorySummary category={category} competitions={competitions} />
+          {competitions.map((competition) => (
+            <Fragment key={competition.name}>
+              <Groups competition={competition} qualifiers={data.settings.qualifiersPerGroup} />
+              {competition.knockout && (
+                <BracketSheets
+                  view={{ name: data.name, category: competitionTitle(competition) }}
+                  knockout={competition.knockout}
+                  withResults
+                />
+              )}
+            </Fragment>
+          ))}
+        </Fragment>
+      ))}
+    </>
+  );
+}
