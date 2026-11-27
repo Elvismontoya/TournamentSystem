@@ -5,6 +5,7 @@ import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { SectionHeader } from '../../components/ui/SectionHeader.tsx';
 import { FinalRanking } from '../../features/knockout/FinalRanking.tsx';
 import { PrintLink } from '../../features/print/PrintLink.tsx';
+import { positionLabels } from '../../features/print/report.ts';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
 
 // Final ranking of the competition, computed by the server once it is over: the knockout,
@@ -49,11 +50,13 @@ export function RankingPage() {
       </SectionHeader>
       {ranking ? (
         <>
-          <FinalRanking ranking={ranking} />
+          <FinalRanking ranking={ranking} labels={positionLabels(tournament.view)} />
           {!singleGroup && (
             <p className="text-sm text-neutral-400">
-              Los que pierden en la misma ronda comparten puesto (por ejemplo, todos los de cuartos
-              quedan 5.º). Los eliminados en grupos van después, según su puesto en el grupo.
+              Como en los libros de la federación, los que pierden en la misma ronda comparten el
+              rango de puestos (los de cuartos, «5 a 8»; los de octavos, «9 a 16»). Los eliminados
+              en grupos van después del cuadro según su puesto en el grupo: con un cuadro de 16, los
+              3.º quedan «17 a 32» y los 4.º «33 a 64».
             </p>
           )}
         </>

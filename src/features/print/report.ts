@@ -83,7 +83,9 @@ export function podium(ranking: RankingEntry[] | null): RankingEntry[] {
  * the bracket by their place in the group: with a bracket of 16, every 3rd is "17 a 32" and
  * every 4th "33 a 64". A single group (no bracket) keeps its exact places.
  */
-export function positionLabels(competition: CategoryView): Map<string, string> {
+export function positionLabels(
+  competition: Pick<CategoryView, 'ranking' | 'knockout' | 'groupStage'>,
+): Map<string, string> {
   const labels = new Map<string, string>();
   const { ranking, knockout, groupStage } = competition;
   if (!ranking) return labels;

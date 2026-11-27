@@ -15,6 +15,7 @@ import { Card } from '../../components/ui/Card.tsx';
 import { PlayerBib } from '../../features/groupStage/PlayerBadges.tsx';
 import { FinalRanking } from '../../features/knockout/FinalRanking.tsx';
 import { PrintLink } from '../../features/print/PrintLink.tsx';
+import { positionLabels } from '../../features/print/report.ts';
 import { setupSteps, startStat, type SetupStep } from '../../features/tournament/progress.ts';
 import {
   bestOfLabel,
@@ -244,7 +245,12 @@ export function OverviewPage() {
               </h2>
               <ReportLink competition={view.category} />
             </div>
-            <FinalRanking ranking={view.ranking} limit={RANKING_LIMIT} fullTo="clasificacion" />
+            <FinalRanking
+              ranking={view.ranking}
+              limit={RANKING_LIMIT}
+              fullTo="clasificacion"
+              labels={positionLabels(view)}
+            />
           </section>
         )}
 

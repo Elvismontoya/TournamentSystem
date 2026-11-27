@@ -16,13 +16,21 @@ interface FinalRankingProps {
   limit?: number;
   /** Where the full ranking is (used with `limit`). */
   fullTo?: string;
+  /**
+   * Place of each player as the federation writes it ("1", "5 a 8", "17 a 32"…), by player
+   * id. Left out: the server's position.
+   */
+  labels?: Map<string, string>;
 }
 
+/** "1.º", or the range as it is ("5 a 8"). */
+const placeText = (label: string) => (label.includes(' a ') ? label : `${label}.º`);
+
 /**
- * Final ranking computed by the server: shared places (two 3rds, four 5ths…) show the same
- * number, as is usual when those matches aren't played.
+ * Final ranking computed by the server: shared places show the same label, as a range for
+ * each round ("5 a 8" for every quarterfinal loser), like the federation's books.
  */
-export function FinalRanking({ ranking, limit, fullTo }: FinalRankingProps) {
+export function FinalRanking({ ranking, limit, fullTo, labels }: FinalRankingProps) {
   const visible = limit === undefined ? ranking : ranking.slice(0, limit);
   const hidden = ranking.length - visible.length;
 
@@ -32,7 +40,7 @@ export function FinalRanking({ ranking, limit, fullTo }: FinalRankingProps) {
         <caption className="sr-only">Clasificación final del torneo</caption>
         <thead>
           <tr className="border-b border-neutral-800 text-left font-display text-xs tracking-wider text-neutral-500 uppercase">
-            <th scope="col" className="w-16 py-3 pr-1 pl-4 font-medium sm:pl-5">
+            <th scope="col" className="w-24 py-3 pr-1 pl-4 font-medium sm:pl-5">
               Puesto
             </th>
             <th scope="col" className="px-3 py-3 font-medium">
@@ -50,12 +58,12 @@ export function FinalRanking({ ranking, limit, fullTo }: FinalRankingProps) {
               <tr key={entry.player.id}>
                 <td className="py-3 pr-1 pl-4 sm:pl-5">
                   <span
-                    className={`inline-flex h-7 min-w-9 items-center justify-center gap-1 rounded-md px-1.5 font-display text-xs font-bold tabular-nums ${
+                    className={`inline-flex h-7 min-w-9 items-center justify-center gap-1 rounded-md px-1.5 font-display text-xs font-bold whitespace-nowrap tabular-nums ${
                       tone ?? 'text-neutral-400'
                     }`}
                   >
                     {tone && <Medal className="size-3.5" aria-hidden="true" />}
-                    {entry.position}.º
+                    {placeText(labels?.get(entry.player.id) ?? String(entry.position))}
                   </span>
                 </td>
                 <td className="px-3 py-3">
