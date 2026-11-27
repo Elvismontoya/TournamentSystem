@@ -163,7 +163,9 @@ const RULES = [
   'Los primeros de grupo son cabezas de serie: 1.º G1 arriba del todo, 1.º G2 abajo del todo, 1.º G3 y G4 al centro, y así sucesivamente.',
   'Los segundos se sortean en la mitad opuesta a su primero: si el 1.º del grupo va arriba, su 2.º va abajo. Solo pueden cruzarse en la final.',
   'Si los clasificados no llenan el cuadro, los mejores primeros pasan directo (bye).',
-  'En la primera ronda se evita que se crucen jugadores de la misma delegación (los independientes o sin delegación no cuentan). Para eso conviene sortear cuando los grupos ya terminaron: así se conocen los clasificados.',
+  'Los primeros de la misma delegación van lo más lejos posible: en mitades distintas y, si hay más, en cuartos distintos.',
+  'En la primera ronda se evita que se crucen jugadores de la misma delegación (los independientes o sin delegación no cuentan).',
+  'Se sortea cuando terminan todos los grupos: así se conocen los clasificados y sus delegaciones.',
 ];
 
 function QualifierList({
@@ -334,6 +336,14 @@ export function BracketsPage() {
 
   const decided = qualifiers.flat().filter((player) => player !== null).length;
   const total = groups.length * settings.qualifiersPerGroup;
+  // The bracket is drawn once every group is over and its qualifiers are decided: only then
+  // is it known who is 1.º and 2.º, and of which delegation (the server checks it too).
+  const pending = groups.find((group) => !group.complete || group.qualificationPending);
+  const notReady = pending
+    ? pending.complete
+      ? `El Grupo ${pending.name} tiene un empate sin resolver en los clasificados.`
+      : `Faltan partidos de grupo (Grupo ${pending.name}: ${String(pending.finished)} de ${String(pending.total)}).`
+    : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -367,7 +377,12 @@ export function BracketsPage() {
               <Pencil className="size-4" aria-hidden="true" />
               Editar manualmente
             </Button>
-            <Button variant="outlined" onClick={drawKnockout}>
+            <Button
+              variant="outlined"
+              onClick={drawKnockout}
+              disabled={notReady !== null}
+              title={notReady ?? undefined}
+            >
               <Shuffle className="size-4" aria-hidden="true" />
               Volver a sortear llaves
             </Button>
@@ -375,11 +390,20 @@ export function BracketsPage() {
         )}
         {!knockout && (
           <>
-            <Button variant="outlined" onClick={buildManually}>
+            <Button
+              variant="outlined"
+              onClick={buildManually}
+              disabled={notReady !== null}
+              title={notReady ?? undefined}
+            >
               <Pencil className="size-4" aria-hidden="true" />
               Armar manualmente
             </Button>
-            <Button onClick={drawKnockout}>
+            <Button
+              onClick={drawKnockout}
+              disabled={notReady !== null}
+              title={notReady ?? undefined}
+            >
               <Shuffle className="size-4" aria-hidden="true" />
               Sortear llaves
             </Button>
@@ -476,17 +500,26 @@ export function BracketsPage() {
               </li>
             ))}
           </ul>
-          <p className="text-sm text-neutral-400">
-            Puedes sortear ahora: el cuadro se arma con los puestos (1.º G1, 2.º G3…) y los nombres
-            aparecen solos cuando cada grupo termina. Si prefieres decidir tú cada posición, ármalo
-            manualmente.
-          </p>
+          {notReady ? (
+            <p className="flex items-start gap-2 rounded-xl border border-tertiary-500/40 bg-tertiary-500/10 px-4 py-3 text-sm text-tertiary-200">
+              <Lock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <span>
+                Las llaves se sortean cuando terminan todos los grupos: así se sabe quién es 1.º y
+                2.º de cada uno y se separan los de la misma delegación. {notReady}
+              </span>
+            </p>
+          ) : (
+            <p className="text-sm text-neutral-400">
+              Los grupos terminaron: ya puedes sortear las llaves. Si prefieres decidir tú cada
+              posición, ármalo manualmente.
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
-            <Button onClick={drawKnockout}>
+            <Button onClick={drawKnockout} disabled={notReady !== null}>
               <Shuffle className="size-4" aria-hidden="true" />
               Sortear llaves
             </Button>
-            <Button variant="outlined" onClick={buildManually}>
+            <Button variant="outlined" onClick={buildManually} disabled={notReady !== null}>
               <Pencil className="size-4" aria-hidden="true" />
               Armar manualmente
             </Button>
