@@ -1,0 +1,78 @@
+// Delegations ("ligas") and their codes as the forms check them before sending; the server
+// checks the same rules again. Also each player's seed in their competition.
+
+import type { Player } from '../../api/types.ts';
+
+/** Longest delegation code (same limit as the server). */
+export const MAX_CODE_LENGTH = 10;
+
+/** A code as stored: trimmed and uppercase; null when empty. */
+export function codeOf(text: string): string | null {
+  const code = text.trim().toLocaleUpperCase('es');
+  return code === '' ? null : code;
+}
+
+/** Delegation name compared ignoring case, accents and extra spaces. */
+function nameKey(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLocaleLowerCase('es')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** The code already used by a delegation in the tournament, or null. */
+export function knownCode(players: Player[], delegation: string): string | null {
+  const name = nameKey(delegation);
+  if (name === '') return null;
+  return (
+    players.find((player) => player.delegationCode !== null && nameKey(player.delegation) === name)
+      ?.delegationCode ?? null
+  );
+}
+
+/**
+ * What's wrong with a delegation code: invalid characters, used by another delegation, or the
+ * delegation already has another one. Null when it's fine (or empty).
+ */
+export function codeProblem(
+  players: Player[],
+  delegation: string,
+  text: string,
+  /** The player being edited (left out of the comparison). */
+  selfId?: string,
+): string | null {
+  const code = codeOf(text);
+  if (code === null) return null;
+  if (!/^[\p{L}\p{N}]+$/u.test(code) || code.length > MAX_CODE_LENGTH) {
+    return `Solo letras o números, hasta ${String(MAX_CODE_LENGTH)} (ej.: ANT).`;
+  }
+  const name = nameKey(delegation);
+  for (const other of players) {
+    if (other.id === selfId || other.delegationCode === null) continue;
+    const sameName = nameKey(other.delegation) === name;
+    if (other.delegationCode === code && !sameName) {
+      return `El código ${code} ya es de ${other.delegation}.`;
+    }
+    if (sameName && other.delegationCode !== code) {
+      return `${other.delegation} ya tiene el código ${other.delegationCode}.`;
+    }
+  }
+  return null;
+}
+
+/** "ANTIOQUIA (ANT)", or just the name when there's no code. */
+export function delegationLabel(player: Pick<Player, 'delegation' | 'delegationCode'>): string {
+  return player.delegationCode
+    ? `${player.delegation} (${player.delegationCode})`
+    : player.delegation;
+}
+
+/**
+ * Seed of each player in their competition: 1 for the best ranking, then in order (players
+ * without ranking last, in registration order). `players` come ordered by ranking.
+ */
+export function seedNumbers(players: Player[]): Map<string, number> {
+  return new Map(players.map((player, index) => [player.id, index + 1]));
+}

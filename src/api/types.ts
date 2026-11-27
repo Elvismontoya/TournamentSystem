@@ -24,6 +24,8 @@ export interface Player {
   name: string;
   /** Delegation, league, club or team the player represents. */
   delegation: string;
+  /** Short code of the delegation ("ANT"), the same for all of it; null if not given. */
+  delegationCode: string | null;
   ranking: number | null;
   gender: Gender | null;
   /** Age category ("Sub 13"…), or null if not given. */
@@ -35,6 +37,7 @@ export interface Player {
 export interface NewPlayer {
   name: string;
   delegation: string;
+  delegationCode: string | null;
   ranking: number | null;
   gender: Gender | null;
   /** One of the tournament's categories. */
@@ -47,6 +50,7 @@ export interface NewPlayer {
 export interface ImportedPlayer {
   name: string;
   delegation: string;
+  delegationCode?: string | null;
   ranking: number | null;
   bib?: number;
   gender: Gender | null;
@@ -58,6 +62,7 @@ export interface ImportedPlayer {
 export interface PlayerUpdate {
   name: string;
   delegation: string;
+  delegationCode: string | null;
   ranking: number | null;
   bib: number;
   gender: Gender | null;

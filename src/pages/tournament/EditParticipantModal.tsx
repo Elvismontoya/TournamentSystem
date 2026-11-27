@@ -7,6 +7,7 @@ import { useToast } from '../../components/toast/toastContext.ts';
 import { Button } from '../../components/ui/Button.tsx';
 import { Field, Input, Select } from '../../components/ui/form.tsx';
 import { GENDERS } from '../../constants/catalog.ts';
+import { codeOf, codeProblem, MAX_CODE_LENGTH } from '../../features/participants/delegations.ts';
 
 interface EditParticipantModalProps {
   player: Player;
@@ -19,7 +20,7 @@ interface EditParticipantModalProps {
   onSave: (playerId: string, entry: PlayerUpdate) => Promise<void>;
 }
 
-type FormField = 'name' | 'delegation' | 'bib' | 'ranking' | 'gender' | 'category';
+type FormField = 'name' | 'delegation' | 'code' | 'bib' | 'ranking' | 'gender' | 'category';
 type FormValues = Record<FormField, string>;
 type FormErrors = Partial<Record<FormField, string>>;
 
@@ -31,6 +32,8 @@ function validate(form: FormValues, player: Player, players: Player[]): FormErro
   if (form.delegation.trim() === '') {
     errors.delegation = 'Escribe la liga, delegación o club (o «Independiente»).';
   }
+  const code = codeProblem(players, form.delegation, form.code, player.id);
+  if (code) errors.code = code;
 
   const bib = Number(form.bib);
   if (form.bib.trim() === '') errors.bib = 'Escribe el número del jugador.';
@@ -65,6 +68,7 @@ export function EditParticipantModal({
   const [initial] = useState<FormValues>(() => ({
     name: player.name,
     delegation: player.delegation,
+    code: player.delegationCode ?? '',
     bib: String(player.bib),
     ranking: player.ranking === null ? '' : String(player.ranking),
     gender: GENDERS.find((option) => option.value === player.gender)?.label ?? '',
@@ -110,6 +114,7 @@ export function EditParticipantModal({
       await onSave(player.id, {
         name: form.name.trim(),
         delegation: form.delegation.trim(),
+        delegationCode: codeOf(form.code),
         bib: Number(form.bib),
         ranking: form.ranking.trim() === '' ? null : Number(form.ranking),
         gender,
@@ -169,6 +174,25 @@ export function EditParticipantModal({
               value={form.delegation}
               onChange={set('delegation')}
               {...invalid('delegation', 'edit-participant-delegation')}
+            />
+          </Field>
+          <Field
+            id="edit-participant-code"
+            label="Código de liga"
+            hint="Ej.: ANT. El mismo para todos los de esa liga."
+            error={errors.code}
+          >
+            <Input
+              id="edit-participant-code"
+              type="text"
+              autoComplete="off"
+              maxLength={MAX_CODE_LENGTH}
+              placeholder="ANT"
+              aria-describedby="edit-participant-code-hint"
+              value={form.code}
+              onChange={set('code')}
+              className="uppercase"
+              {...invalid('code', 'edit-participant-code')}
             />
           </Field>
           <Field id="edit-participant-bib" label="Número (Nr.)" required error={errors.bib}>

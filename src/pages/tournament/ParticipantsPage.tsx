@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/Button.tsx';
 import { SectionHeader } from '../../components/ui/SectionHeader.tsx';
 import { matchesPlayer } from '../../features/groupStage/display.ts';
 import { PlayerBib } from '../../features/groupStage/PlayerBadges.tsx';
+import { seedNumbers } from '../../features/participants/delegations.ts';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
 import { AddParticipantModal } from './AddParticipantModal.tsx';
 import { EditParticipantModal } from './EditParticipantModal.tsx';
@@ -13,8 +14,10 @@ import { ImportParticipantsModal } from './ImportParticipantsModal.tsx';
 import { RemoveAllParticipantsModal } from './RemoveAllParticipantsModal.tsx';
 import { RemoveParticipantModal } from './RemoveParticipantModal.tsx';
 
-// Registered players of the individual event (the only one for now), from the API, ordered
-// by ranking. Being registered means the player plays: there is no confirmation status.
+// Registered players of the individual event (the only one for now), from the API. Two lists:
+// the competition shown (ordered by ranking, with each player's seed in it) and every player
+// of the tournament (ordered by Nr., the number that identifies them in the whole tournament).
+// Being registered means the player plays: there is no confirmation status.
 
 const AVATAR_TONES = [
   'bg-primary-500/20 text-primary-200',
@@ -57,6 +60,10 @@ export function ParticipantsPage() {
   const SEEDS = seedIds.length;
   const [openModal, setOpenModal] = useState<OpenModal>(null);
   const [query, setQuery] = useState('');
+  // 'competition': the competition shown; 'all': every player of the tournament.
+  const [scope, setScope] = useState<'competition' | 'all'>('competition');
+  const showAll = scope === 'all';
+  const seeds = seedNumbers(players);
   const closeModal = () => {
     setOpenModal(null);
   };
@@ -66,7 +73,8 @@ export function ParticipantsPage() {
     groupStage?.groups.find((group) => group.players.some((member) => member.id === player.id))
       ?.name ?? null;
 
-  const visiblePlayers = players.filter((player) => matchesPlayer(player, query));
+  const listed = showAll ? view.allPlayers.toSorted((a, b) => a.bib - b.bib) : players;
+  const visiblePlayers = listed.filter((player) => matchesPlayer(player, query));
 
   const registered = players.length;
   // Registered after the group draw: they wait in "Sin grupo" until placed.
@@ -76,7 +84,11 @@ export function ParticipantsPage() {
     <div className="flex flex-col gap-6">
       <SectionHeader
         title="Participantes"
-        text={`${category} · individual · ${String(registered)} ${registered === 1 ? 'jugador inscrito' : 'jugadores inscritos'}.`}
+        text={
+          showAll
+            ? `Todo el torneo · ${String(view.allPlayers.length)} ${view.allPlayers.length === 1 ? 'jugador inscrito' : 'jugadores inscritos'}, por Nr.`
+            : `${category} · individual · ${String(registered)} ${registered === 1 ? 'jugador inscrito' : 'jugadores inscritos'}, por ranking.`
+        }
       >
         <button
           type="button"
@@ -127,7 +139,34 @@ export function ParticipantsPage() {
 
       {/* Filters */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-neutral-400">Ordenados por ranking</p>
+        <div
+          role="group"
+          aria-label="Qué jugadores ver"
+          className="flex rounded-lg border border-neutral-800 bg-neutral-900 p-1"
+        >
+          {(
+            [
+              ['competition', category],
+              ['all', 'Todos los inscritos'],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={scope === value}
+              onClick={() => {
+                setScope(value);
+              }}
+              className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                scope === value
+                  ? 'bg-primary-500/15 text-primary-200'
+                  : 'text-neutral-400 hover:text-white'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <div className="flex w-full flex-wrap gap-3 sm:w-auto">
           <label className="relative block w-full sm:w-72">
             <span className="sr-only">Buscar jugador</span>
@@ -151,14 +190,28 @@ export function ParticipantsPage() {
       {/* Players table */}
       <div className="overflow-x-auto rounded-2xl border border-neutral-800 bg-neutral-900">
         <table className="w-full text-sm">
-          <caption className="sr-only">Jugadores inscritos, ordenados por ranking</caption>
+          <caption className="sr-only">
+            {showAll
+              ? 'Todos los jugadores del torneo, por Nr.'
+              : 'Jugadores de la competencia, por ranking'}
+          </caption>
           <thead>
             <tr className="border-b border-neutral-800 text-left font-display text-xs tracking-wider text-neutral-500 uppercase">
-              <th scope="col" className="w-12 py-3 pr-1 pl-4 font-medium sm:w-20 sm:px-5">
-                <span className="hidden sm:inline">Siembra</span>
-                <span className="sm:hidden">#</span>
-              </th>
-              <th scope="col" className="w-14 px-2 py-3 font-medium">
+              {!showAll && (
+                <th scope="col" className="w-12 py-3 pr-1 pl-4 font-medium sm:w-20 sm:px-5">
+                  <abbr
+                    title="Siembra en la categoría (1 = mejor ranking)"
+                    className="no-underline"
+                  >
+                    <span className="hidden sm:inline">Siembra</span>
+                    <span className="sm:hidden">#</span>
+                  </abbr>
+                </th>
+              )}
+              <th
+                scope="col"
+                className={`w-14 py-3 font-medium ${showAll ? 'pr-2 pl-4 sm:pl-5' : 'px-2'}`}
+              >
                 <abbr title="Número del jugador" className="no-underline">
                   Nr.
                 </abbr>
@@ -174,6 +227,11 @@ export function ParticipantsPage() {
                   Gén.
                 </abbr>
               </th>
+              {showAll && (
+                <th scope="col" className="hidden px-3 py-3 font-medium sm:table-cell">
+                  Categoría
+                </th>
+              )}
               <th scope="col" className="px-3 py-3 text-right font-medium">
                 Ranking
               </th>
@@ -186,26 +244,33 @@ export function ParticipantsPage() {
             {visiblePlayers.length === 0 && (
               <tr>
                 <td colSpan={7} className="px-5 py-8 text-center text-sm text-neutral-400">
-                  {players.length === 0
+                  {listed.length === 0
                     ? 'Todavía no hay jugadores inscritos.'
                     : 'Ningún jugador coincide con la búsqueda.'}
                 </td>
               </tr>
             )}
             {visiblePlayers.map((player, index) => {
-              const seed = seedIds.indexOf(player.id) + 1;
+              const seed = seeds.get(player.id) ?? 0;
+              // The best seeds head one group each in the draw.
+              const headsGroup = seedIds.includes(player.id);
               return (
                 <tr key={player.id} className="transition-colors hover:bg-neutral-850">
-                  <td className="py-3 pr-1 pl-4 sm:px-5">
-                    {seed > 0 ? (
-                      <span className="inline-grid size-7 place-items-center rounded-md bg-tertiary-500/15 font-display text-xs font-bold text-tertiary-300">
+                  {!showAll && (
+                    <td className="py-3 pr-1 pl-4 sm:px-5">
+                      <span
+                        title={headsGroup ? 'Cabeza de serie: encabeza un grupo' : undefined}
+                        className={`inline-grid size-7 place-items-center rounded-md font-display text-xs font-bold tabular-nums ${
+                          headsGroup
+                            ? 'bg-tertiary-500/15 text-tertiary-300'
+                            : 'bg-neutral-800 text-neutral-300'
+                        }`}
+                      >
                         {seed}
                       </span>
-                    ) : (
-                      <span className="pl-2 text-neutral-600">—</span>
-                    )}
-                  </td>
-                  <td className="px-2 py-3">
+                    </td>
+                  )}
+                  <td className={`py-3 ${showAll ? 'pr-2 pl-4 sm:pl-5' : 'px-2'}`}>
                     <PlayerBib value={player.bib} />
                   </td>
                   <td className="px-3 py-3">
@@ -221,17 +286,29 @@ export function ParticipantsPage() {
                       <div className="min-w-0">
                         <p className="truncate font-medium text-white">{player.name}</p>
                         <p className="truncate text-xs text-neutral-500 md:hidden">
-                          {player.delegation}
+                          {player.delegationCode ?? player.delegation}
                         </p>
                       </div>
                     </div>
                   </td>
                   <td className="hidden px-3 py-3 text-neutral-300 md:table-cell">
-                    {player.delegation}
+                    <span className="flex items-center gap-2">
+                      {player.delegationCode && (
+                        <span className="rounded bg-neutral-800 px-1.5 py-0.5 font-display text-[11px] font-bold text-neutral-200">
+                          {player.delegationCode}
+                        </span>
+                      )}
+                      <span className="truncate">{player.delegation}</span>
+                    </span>
                   </td>
                   <td className="hidden px-3 py-3 text-neutral-300 sm:table-cell">
                     {player.gender ?? <span className="text-neutral-600">—</span>}
                   </td>
+                  {showAll && (
+                    <td className="hidden px-3 py-3 text-neutral-300 sm:table-cell">
+                      {player.category ?? <span className="text-neutral-600">—</span>}
+                    </td>
+                  )}
                   <td className="px-2 py-3 text-right font-display text-neutral-100 tabular-nums sm:px-3">
                     {player.ranking ?? <span className="text-neutral-600">—</span>}
                   </td>
@@ -270,8 +347,9 @@ export function ParticipantsPage() {
 
       <p className="flex items-start gap-2 text-sm text-neutral-400">
         <Info className="mt-0.5 size-4 shrink-0 text-primary-300" aria-hidden="true" />
-        Las cabezas de serie se asignan por ranking: los {SEEDS} mejores encabezan un grupo cada uno
-        y el resto se reparte en serpiente por ranking en el sorteo.
+        {showAll
+          ? 'El Nr. identifica al jugador en todo el torneo (por ejemplo, para cambiarlo de grupo). La siembra es por categoría: elige una competencia para verla.'
+          : `La siembra es el orden por ranking en la categoría. Las ${String(SEEDS)} primeras (en dorado) encabezan un grupo cada una y el resto se reparte en serpiente en el sorteo.`}
       </p>
 
       {/* Mounted only while open, so each time starts with an empty form. */}
@@ -288,6 +366,7 @@ export function ParticipantsPage() {
                 ? 'M'
                 : null
           }
+          players={view.allPlayers}
           onAdd={addPlayer}
         />
       )}

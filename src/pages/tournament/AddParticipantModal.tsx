@@ -7,6 +7,12 @@ import { useToast } from '../../components/toast/toastContext.ts';
 import { Button } from '../../components/ui/Button.tsx';
 import { Field, Input, Select } from '../../components/ui/form.tsx';
 import { GENDERS } from '../../constants/catalog.ts';
+import {
+  codeOf,
+  codeProblem,
+  knownCode,
+  MAX_CODE_LENGTH,
+} from '../../features/participants/delegations.ts';
 
 interface AddParticipantModalProps {
   open: boolean;
@@ -17,22 +23,26 @@ interface AddParticipantModalProps {
   defaultCategory: string;
   /** Gender chosen at first (from the division shown; null in a mixed one). */
   defaultGender: Gender | null;
+  /** Every registered player, to check and suggest delegation codes. */
+  players: Player[];
   /** Registers on the server (the Nr. is assigned there); rejects with ApiError. */
   onAdd: (entry: NewPlayer) => Promise<Player>;
 }
 
-type FormField = 'name' | 'delegation' | 'ranking' | 'gender' | 'category';
+type FormField = 'name' | 'delegation' | 'code' | 'ranking' | 'gender' | 'category';
 type FormValues = Record<FormField, string>;
 type FormErrors = Partial<Record<FormField, string>>;
 
 const DELEGATION_REQUIRED = 'Escribe la liga, delegación o club (o «Independiente»).';
 
 /** What's wrong with each field (empty when everything is valid). */
-function validate(form: FormValues): FormErrors {
+function validate(form: FormValues, players: Player[]): FormErrors {
   const errors: FormErrors = {};
   if (form.name.trim() === '') errors.name = 'Escribe el nombre del jugador.';
   else if (form.name.trim().length < 3) errors.name = 'El nombre es muy corto.';
   if (form.delegation.trim() === '') errors.delegation = DELEGATION_REQUIRED;
+  const code = codeProblem(players, form.delegation, form.code);
+  if (code) errors.code = code;
   if (!GENDERS.some((option) => option.label === form.gender)) errors.gender = 'Elige el género.';
   if (form.category === '') errors.category = 'Elige la categoría.';
   if (form.ranking.trim() !== '') {
@@ -51,12 +61,14 @@ export function AddParticipantModal({
   categories,
   defaultCategory,
   defaultGender,
+  players,
   onAdd,
 }: AddParticipantModalProps) {
   const toast = useToast();
   const empty: FormValues = {
     name: '',
     delegation: '',
+    code: '',
     ranking: '',
     gender: GENDERS.find((option) => option.value === defaultGender)?.label ?? '',
     category: defaultCategory,
@@ -72,6 +84,21 @@ export function AddParticipantModal({
     setErrors((current) => ({ ...current, [field]: undefined }));
   };
 
+  /** A league already registered with a code fills the code in (unless one was typed). */
+  const changeDelegation = (event: { target: { value: string } }) => {
+    const delegation = event.target.value;
+    setForm((current) => {
+      const previous = knownCode(players, current.delegation);
+      const typed = current.code.trim() !== '' && codeOf(current.code) !== previous;
+      return {
+        ...current,
+        delegation,
+        code: typed ? current.code : (knownCode(players, delegation) ?? ''),
+      };
+    });
+    setErrors((current) => ({ ...current, delegation: undefined, code: undefined }));
+  };
+
   /** Props that tie a control to its field's error message. */
   const invalid = (field: FormField, id: string) =>
     errors[field] ? { 'aria-invalid': true, 'aria-describedby': `${id}-error` } : {};
@@ -83,7 +110,7 @@ export function AddParticipantModal({
   };
 
   const submit = async (another: boolean) => {
-    const found = validate(form);
+    const found = validate(form, players);
     setErrors(found);
     if (Object.keys(found).length > 0) {
       toast.error('Revisa los datos', 'Hay campos con errores (marcados en rojo).');
@@ -95,6 +122,7 @@ export function AddParticipantModal({
       added = await onAdd({
         name: form.name.trim(),
         delegation: form.delegation.trim(),
+        delegationCode: codeOf(form.code),
         ranking: form.ranking.trim() === '' ? null : Number(form.ranking),
         gender: GENDERS.find((option) => option.label === form.gender)?.value ?? null,
         category: form.category,
@@ -165,11 +193,31 @@ export function AddParticipantModal({
               id="participant-delegation"
               name="delegation"
               type="text"
-              placeholder="Club Universitario"
+              placeholder="ANTIOQUIA"
               aria-describedby="participant-delegation-hint"
               value={form.delegation}
-              onChange={set('delegation')}
+              onChange={changeDelegation}
               {...invalid('delegation', 'participant-delegation')}
+            />
+          </Field>
+          <Field
+            id="participant-code"
+            label="Código de liga"
+            hint="Ej.: ANT. El mismo para todos los de esa liga; se usa en el informe."
+            error={errors.code}
+          >
+            <Input
+              id="participant-code"
+              name="code"
+              type="text"
+              autoComplete="off"
+              maxLength={MAX_CODE_LENGTH}
+              placeholder="ANT"
+              aria-describedby="participant-code-hint"
+              value={form.code}
+              onChange={set('code')}
+              className="uppercase"
+              {...invalid('code', 'participant-code')}
             />
           </Field>
           <Field id="participant-gender" label="Género" required error={errors.gender}>
