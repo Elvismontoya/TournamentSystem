@@ -411,6 +411,55 @@ export function BracketsPage() {
         )}
       </SectionHeader>
 
+      {knockout?.champion && (
+        <Card className="flex items-center gap-4 border-tertiary-500/40 bg-tertiary-500/5">
+          <Trophy className="size-8 shrink-0 text-tertiary-300" aria-hidden="true" />
+          <div>
+            <p className="text-sm text-neutral-400">Campeón</p>
+            <p className="flex items-center gap-2 font-display text-xl font-semibold text-white">
+              <PlayerBib value={knockout.champion.bib} />
+              {knockout.champion.name}
+            </p>
+            <p className="text-sm text-neutral-500">{knockout.champion.delegation}</p>
+            {!knockout.finished && (
+              <p className="mt-1 text-sm text-tertiary-200">
+                Falta el partido por el 3.er puesto para cerrar la clasificación.
+              </p>
+            )}
+          </div>
+          {knockout.finished && (
+            <ButtonLink
+              to="../clasificacion"
+              relative="path"
+              variant="soft"
+              className="ml-auto shrink-0"
+            >
+              Ver clasificación final
+            </ButtonLink>
+          )}
+        </Card>
+      )}
+
+      {/* Who qualified from each group and where they sit in the bracket. */}
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <QualifierList
+          title="Primeros de grupo"
+          place={1}
+          qualifiers={qualifiers}
+          positionOf={positionOf}
+          size={size}
+        />
+        {settings.qualifiersPerGroup === 2 && (
+          <QualifierList
+            title="Segundos de grupo"
+            place={2}
+            qualifiers={qualifiers}
+            positionOf={positionOf}
+            size={size}
+          />
+        )}
+      </div>
+
       {knockout && editing ? (
         <Card className="p-5">
           <ManualBracketEditor
@@ -427,34 +476,6 @@ export function BracketsPage() {
         </Card>
       ) : knockout ? (
         <>
-          {knockout.champion && (
-            <Card className="flex items-center gap-4 border-tertiary-500/40 bg-tertiary-500/5">
-              <Trophy className="size-8 shrink-0 text-tertiary-300" aria-hidden="true" />
-              <div>
-                <p className="text-sm text-neutral-400">Campeón</p>
-                <p className="flex items-center gap-2 font-display text-xl font-semibold text-white">
-                  <PlayerBib value={knockout.champion.bib} />
-                  {knockout.champion.name}
-                </p>
-                <p className="text-sm text-neutral-500">{knockout.champion.delegation}</p>
-                {!knockout.finished && (
-                  <p className="mt-1 text-sm text-tertiary-200">
-                    Falta el partido por el 3.er puesto para cerrar la clasificación.
-                  </p>
-                )}
-              </div>
-              {knockout.finished && (
-                <ButtonLink
-                  to="../clasificacion"
-                  relative="path"
-                  variant="soft"
-                  className="ml-auto shrink-0"
-                >
-                  Ver clasificación final
-                </ButtonLink>
-              )}
-            </Card>
-          )}
           <Card className="p-5">
             <BracketView draw={knockout} describe={describe} />
           </Card>
@@ -526,25 +547,6 @@ export function BracketsPage() {
           </div>
         </Card>
       )}
-
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <QualifierList
-          title="Primeros de grupo"
-          place={1}
-          qualifiers={qualifiers}
-          positionOf={positionOf}
-          size={size}
-        />
-        {settings.qualifiersPerGroup === 2 && (
-          <QualifierList
-            title="Segundos de grupo"
-            place={2}
-            qualifiers={qualifiers}
-            positionOf={positionOf}
-            size={size}
-          />
-        )}
-      </div>
     </div>
   );
 }
