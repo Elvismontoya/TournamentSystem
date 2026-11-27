@@ -196,66 +196,137 @@ function tieText(tie: TieDetail): string {
   return `Empate a ${String(tie.points)} pts · ${TIE_LABEL[tie.decidedBy]}: ${detail}`;
 }
 
-/** A group's results: every match from each player's side, points and positions. */
-function GroupResults({ title, group }: { title: string; group: GroupView }) {
+/** Header colors by division, as in the federation's books (women pink, men light blue). */
+function headerTone(division: CategoryView['division']): string {
+  if (division === 'Femenino') return 'bg-[#f2dcdb]';
+  if (division === 'Masculino') return 'bg-[#c5d9f1]';
+  return 'bg-neutral-200';
+}
+
+/** "1,67" (ratio with a comma, as on the sheets); "∞" when nothing was lost. */
+const ratioText = (won: number, lost: number) =>
+  lost === 0 ? '∞' : (won / lost).toFixed(2).replace('.', ',');
+
+/** Tie-break shown next to a tied player: what decided it, as "5/3" over "1,67". */
+function tieCell(group: GroupView, playerId: string): { top: string; bottom: string } | null {
+  for (const tie of group.table.ties) {
+    const stats = tie.players.find((entry) => entry.row.player.id === playerId);
+    if (!stats || tie.decidedBy === 'matchPoints') continue;
+    const byPoints = tie.decidedBy === 'points';
+    const won = byPoints ? stats.pointsWon : stats.setsWon;
+    const lost = byPoints ? stats.pointsLost : stats.setsLost;
+    return { top: `${String(won)}/${String(lost)}`, bottom: ratioText(won, lost) };
+  }
+  return null;
+}
+
+/**
+ * A group as on the federation's sheets: its matches in order of play (with day, time and
+ * table to fill in) and the table with every result from each player's side, the tie-break
+ * when there is one, points and positions.
+ */
+function GroupResults({ title, group, tone }: { title: string; group: GroupView; tone: string }) {
   const size = group.players.length;
   const rowOf = (index: number) => group.table.rows.find((row) => row.number === index + 1);
+  const ties = group.table.ties.filter(
+    (tie) => tie.decidedBy === 'draw' || tie.decidedBy === 'unresolved',
+  );
   return (
     <div className="break-inside-avoid">
-      <table className="w-full border-collapse text-[9.5px]">
-        <thead>
-          <tr>
-            <th colSpan={4} className={`${head} text-left uppercase`}>
-              {title} - Grupo {group.name}
-            </th>
-            {group.players.map((player, index) => (
-              <th key={player.id} className={`${head} w-[16mm] text-center`}>
-                {index + 1}
-              </th>
-            ))}
-            <th className={`${head} w-[9mm] text-center`}>Pts.</th>
-            <th className={`${head} w-[9mm] text-center`}>Pos.</th>
-          </tr>
-        </thead>
-        <tbody>
-          {group.players.map((player, row) => {
-            const standing = rowOf(row);
-            return (
-              <tr key={player.id}>
-                <td className={`${cell} w-[5mm] text-center font-semibold`}>{row + 1}</td>
-                <td className={`${cell} w-[8mm] text-center`}>{player.bib}</td>
-                <td className={`${cell} font-semibold`}>{player.name}</td>
-                <td className={`${cell} w-[12mm] text-center`}>{leagueOf(player)}</td>
-                {Array.from({ length: size }, (_, column) => {
-                  if (column === row) {
-                    return <td key={column} className={`${cell} bg-neutral-300`} />;
-                  }
-                  const found = groupMatch(group.matches, row, column);
-                  const score = found ? scoreText(found.match, found.side) : '';
-                  const sets =
-                    found && !found.match.summary.walkover ? found.match.notation[found.side] : '';
-                  return (
-                    <td key={column} className={`${cell} text-center leading-none`}>
-                      <span className="block font-bold">{score}</span>
-                      {score && sets && (
-                        <span className="block text-[7px] text-neutral-700">{sets}</span>
-                      )}
-                    </td>
-                  );
-                })}
-                <td className={`${cell} text-center`}>
-                  {standing && standing.played > 0 ? standing.points : ''}
+      <div className="flex items-start gap-1">
+        {/* Order of play, with day, time and table to fill in. */}
+        <table className="w-[38mm] shrink-0 border-collapse text-[8px]">
+          <thead>
+            <tr>
+              {['Partido', 'Día', 'Hora', 'Mesa'].map((label) => (
+                <th key={label} className={`${cell} ${tone} font-semibold`}>
+                  {label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {group.matches.map((match) => (
+              <tr key={match.index} className="h-[4.2mm]">
+                <td className={`${cell} text-center font-bold text-red-700`}>
+                  {match.players[0] + 1}-{match.players[1] + 1}
                 </td>
-                <td className={`${cell} text-center font-bold`}>
-                  {standing && group.complete ? standing.position : ''}
-                </td>
+                <td className={cell} />
+                <td className={cell} />
+                <td className={cell} />
               </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      {group.table.ties.map((tie) => (
-        <p key={tie.points} className="mt-0.5 text-[7.5px] text-neutral-700">
+            ))}
+          </tbody>
+        </table>
+
+        <table className="min-w-0 flex-1 border-collapse text-[9px]">
+          <thead>
+            <tr>
+              <th colSpan={4} className={`${cell} ${tone} text-center font-bold uppercase`}>
+                {title} - Grupo {group.name}
+              </th>
+              {group.players.map((player, index) => (
+                <th key={player.id} className={`${cell} ${tone} w-[15mm] text-center`}>
+                  {index + 1}
+                </th>
+              ))}
+              <th className={`${cell} ${tone} w-[10mm]`} />
+              <th className={`${cell} ${tone} w-[8mm] text-center`}>Pts.</th>
+              <th className={`${cell} ${tone} w-[8mm] text-center`}>Pos.</th>
+            </tr>
+          </thead>
+          <tbody>
+            {group.players.map((player, row) => {
+              const standing = rowOf(row);
+              const tie = tieCell(group, player.id);
+              return (
+                <tr key={player.id} className="h-[8mm]">
+                  <td className={`${cell} w-[4mm] text-center font-bold`}>{row + 1}</td>
+                  <td className={`${cell} w-[7mm] text-center font-bold text-blue-700`}>
+                    {player.bib}
+                  </td>
+                  <td className={`${cell} font-bold`}>{player.name}</td>
+                  <td className={`${cell} w-[10mm] text-center text-[8px]`}>{leagueOf(player)}</td>
+                  {Array.from({ length: size }, (_, column) => {
+                    if (column === row) {
+                      return <td key={column} className={`${cell} bg-neutral-300`} />;
+                    }
+                    const found = groupMatch(group.matches, row, column);
+                    const score = found ? scoreText(found.match, found.side) : '';
+                    const sets = found ? found.match.notation[found.side] : '';
+                    return (
+                      <td key={column} className={`${cell} text-center leading-none`}>
+                        <span className="block font-bold">{score}</span>
+                        {score && sets && (
+                          <span className="block text-[6.5px] text-red-700">
+                            {found?.match.summary.walkover ? '0, 0, 0' : sets}
+                          </span>
+                        )}
+                      </td>
+                    );
+                  })}
+                  <td className={`${cell} text-center leading-none`}>
+                    {tie && (
+                      <>
+                        <span className="block text-[8px] font-bold">{tie.top}</span>
+                        <span className="block text-[6.5px]">{tie.bottom}</span>
+                      </>
+                    )}
+                  </td>
+                  <td className={`${cell} text-center text-[11px]`}>
+                    {standing && standing.played > 0 ? standing.points : ''}
+                  </td>
+                  <td className={`${cell} text-center text-[11px] font-bold`}>
+                    {standing && group.complete ? standing.position : ''}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {ties.map((tie) => (
+        <p key={tie.points} className="mt-0.5 text-right text-[7.5px] text-neutral-700">
           {tieText(tie)}
         </p>
       ))}
@@ -268,6 +339,7 @@ function Groups({ competition, qualifiers }: { competition: CategoryView; qualif
   const groups = competition.groupStage?.groups ?? [];
   if (groups.length === 0) return null;
   const title = competitionTitle(competition);
+  const tone = headerTone(competition.division);
   return (
     <Sheet>
       <h2 className="text-center text-base font-bold">{title}</h2>
@@ -278,7 +350,7 @@ function Groups({ competition, qualifiers }: { competition: CategoryView; qualif
       </p>
       <div className="flex flex-col gap-4">
         {groups.map((group) => (
-          <GroupResults key={group.name} title={title} group={group} />
+          <GroupResults key={group.name} title={title} group={group} tone={tone} />
         ))}
       </div>
     </Sheet>
@@ -303,7 +375,6 @@ export function ReportPage() {
                 <BracketSheets
                   view={{ name: data.name, category: competitionTitle(competition) }}
                   knockout={competition.knockout}
-                  withResults
                 />
               )}
             </Fragment>

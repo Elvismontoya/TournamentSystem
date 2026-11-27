@@ -105,6 +105,9 @@
   /* Print pages (planillas, llaves): black on white, on screen and on paper. */
   .print-page {
     color-scheme: light;
+    /* Keep the sheets' fills (division colors, yellow match numbers) on paper. */
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
   .print-page h1,
   .print-page h2,
