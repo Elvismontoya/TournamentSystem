@@ -8,9 +8,9 @@ import { PlayerBib } from '../groupStage/PlayerBadges.tsx';
 // Winners and valid sets come from the server; this only shows them and sends changes.
 
 /** `winner` is the set winner as computed by the server (null = invalid or incomplete). */
-function setInputClass(set: SetScore, side: 0 | 1, winner: 0 | 1 | null): string {
-  const base =
-    'h-9 w-10 rounded-md border text-center font-display text-sm tabular-nums focus:border-primary-500 focus:ring-2 focus:ring-primary-500/30 focus:outline-none disabled:opacity-40';
+function setInputClass(set: SetScore, side: 0 | 1, winner: 0 | 1 | null, compact: boolean): string {
+  // Narrower boxes at best of 7, so the seven sets fit in the card.
+  const base = `h-9 ${compact ? 'w-8' : 'w-10'} rounded-md border text-center font-display text-sm tabular-nums focus:border-primary-500 focus:ring-2 focus:ring-primary-500/30 focus:outline-none disabled:opacity-40`;
   const complete = set[0] !== null && set[1] !== null;
   if (winner === side)
     return `${base} border-secondary-500/40 bg-secondary-500/15 font-bold text-white`;
@@ -75,6 +75,9 @@ export function ScoreCard({
   const score = match.result.score ?? [null, null];
   const locked = lockedReason !== undefined;
   const bySets = scoring === 'sets';
+  // More than 5 sets (best of 7): narrower boxes and name column, so the card doesn't scroll.
+  const compact = sets.length > 5;
+  const cellPadding = compact ? 'px-px' : 'px-0.5';
   // Both sides typed but the server doesn't count it (e.g. 2-1 at best of 5).
   const invalidScore =
     bySets && score[0] !== null && score[1] !== null && !summary.finished && !summary.walkover;
@@ -166,7 +169,7 @@ export function ScoreCard({
               </th>
               {!bySets &&
                 sets.map((_, setIndex) => (
-                  <th key={setIndex} scope="col" className="px-0.5 pb-1 font-medium">
+                  <th key={setIndex} scope="col" className={`${cellPadding} pb-1 font-medium`}>
                     S{setIndex + 1}
                   </th>
                 ))}
@@ -180,7 +183,10 @@ export function ScoreCard({
               const isWinner = summary.winner === side;
               return (
                 <tr key={player.id}>
-                  <th scope="row" className="w-full min-w-36 py-1 pr-2 text-left font-normal">
+                  <th
+                    scope="row"
+                    className={`w-full ${compact ? 'min-w-28' : 'min-w-36'} py-1 pr-2 text-left font-normal`}
+                  >
                     <span className="flex items-center gap-2">
                       {badge}
                       <PlayerBib value={player.bib} />
@@ -216,7 +222,7 @@ export function ScoreCard({
                         locked ||
                         (summary.finished && setIndex >= summary.decidedSets && set[side] === null);
                       return (
-                        <td key={setIndex} className="px-0.5 py-1 text-center">
+                        <td key={setIndex} className={`${cellPadding} py-1 text-center`}>
                           <input
                             type="text"
                             inputMode="numeric"
@@ -236,6 +242,7 @@ export function ScoreCard({
                               set,
                               side === 0 ? 0 : 1,
                               match.setWinners[setIndex] ?? null,
+                              compact,
                             )}
                           />
                         </td>

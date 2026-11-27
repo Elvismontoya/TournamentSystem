@@ -192,13 +192,16 @@ export function MatchesPage() {
         </p>
       )}
 
-      <GroupFilterBar
-        query={query}
-        onQueryChange={(value) => {
-          setQuery(value);
-          setPage(1);
-        }}
-      />
+      {/* The search stays under the top bar (h-16 + its border) while scrolling the matches. */}
+      <div className="sticky top-[65px] z-10 -my-3 bg-neutral-950 py-3">
+        <GroupFilterBar
+          query={query}
+          onQueryChange={(value) => {
+            setQuery(value);
+            setPage(1);
+          }}
+        />
+      </div>
 
       {visibleGroups.length === 0 && (
         <p className="rounded-2xl border border-dashed border-neutral-700 px-5 py-8 text-center text-sm text-neutral-400">
