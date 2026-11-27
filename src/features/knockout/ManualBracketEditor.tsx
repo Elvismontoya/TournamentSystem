@@ -1,18 +1,14 @@
-import { CircleCheck, TriangleAlert } from 'lucide-react';
+import { CircleCheck, Lock, TriangleAlert } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Button } from '../../components/ui/Button.tsx';
 import { CompactLayout, HalfArrow, type SlotInfo } from './BracketView.tsx';
 import type { BracketSlot, KnockoutDraw } from '../../api/types.ts';
-import { slotKey } from '../groupStage/display.ts';
 
 /** Result of looking up a player Nr.: the qualifier slot they occupy, or why not. */
 export type BibResolution = { slot: BracketSlot } | { error: string };
 
 interface ManualBracketEditorProps {
   draw: KnockoutDraw;
-  groupCount: number;
-  /** 1: only group winners are in the bracket; 2: winners and runners-up. */
-  qualifiersPerGroup: number;
   describe: (slot: BracketSlot) => SlotInfo;
   /** Finds which qualifier (1.º/2.º of a group) the player with this Nr. is. */
   resolveBib: (bib: number) => BibResolution;
@@ -20,28 +16,25 @@ interface ManualBracketEditorProps {
   onDone: () => void;
 }
 
-function slotFromKey(key: string): BracketSlot {
-  if (key === 'bye') return { kind: 'bye' };
-  const [place = 1, groupIndex = 0] = key.split('-').map(Number);
-  return { kind: 'qualifier', place: place === 1 ? 1 : 2, groupIndex };
-}
-
 type ByPosition = Partial<Record<number, string>>;
+
+/** Seeds 1 and 2 (winners of groups 1 and 2) stay at the top and the bottom. */
+const isFixedSeed = (slot: BracketSlot) =>
+  slot.kind === 'qualifier' && slot.place === 1 && slot.groupIndex <= 1;
+const FIXED_SEED = 'Es la siembra 1 o 2: su posición es fija (arriba o abajo del todo).';
 
 function without(record: ByPosition, key: number): ByPosition {
   return { ...record, [key]: undefined };
 }
 
 /**
- * Hand-made bracket. In each position you can type the player's Nr. (once their group is
- * finished) or pick the slot (1.º G1, 2.º G3… or Bye). Putting someone who sits elsewhere
- * swaps the two positions, so the bracket always keeps everyone exactly once.
+ * Hand-made bracket: in each position you type the player's Nr., and their place in the
+ * bracket (1.º G1, 2.º G3…) follows from it by itself. Putting someone who sits elsewhere
+ * swaps the two positions (a bye too), so the bracket always keeps everyone exactly once.
  * Rule warnings update live.
  */
 export function ManualBracketEditor({
   draw,
-  groupCount,
-  qualifiersPerGroup,
   describe,
   resolveBib,
   onMove,
@@ -49,17 +42,9 @@ export function ManualBracketEditor({
 }: ManualBracketEditorProps) {
   const idPrefix = useId();
   const { size, slots, warnings } = draw;
-  const hasByes = slots.some((slot) => slot.kind === 'bye');
   // Nr. being typed per position (applied on Enter or when leaving the box) and errors.
   const [drafts, setDrafts] = useState<ByPosition>({});
   const [errors, setErrors] = useState<ByPosition>({});
-
-  const options = Array.from({ length: groupCount }, (_, groupIndex) =>
-    (qualifiersPerGroup === 1 ? ([1] as const) : ([1, 2] as const)).map((place) => ({
-      key: `${String(place)}-${String(groupIndex)}`,
-      label: `${String(place)}.º Grupo ${String(groupIndex + 1)}`,
-    })),
-  ).flat();
 
   const commit = (position: number) => {
     const raw = drafts[position];
@@ -74,6 +59,10 @@ export function ManualBracketEditor({
       setErrors((current) => ({ ...current, [position]: resolution.error }));
       return;
     }
+    if (isFixedSeed(resolution.slot)) {
+      setErrors((current) => ({ ...current, [position]: FIXED_SEED }));
+      return;
+    }
     onMove(position, resolution.slot);
     setDrafts((current) => without(current, position));
     setErrors((current) => without(current, position));
@@ -83,8 +72,8 @@ export function ManualBracketEditor({
     const slot = slots[position - 1];
     const info = describe(slot);
     const bibId = `${idPrefix}-nr-${String(position)}`;
-    const selectId = `${idPrefix}-slot-${String(position)}`;
     const error = errors[position];
+    const fixed = position === 1 || position === size;
     const bibValue = drafts[position] ?? (info.player ? String(info.player.bib) : '');
 
     return (
@@ -94,60 +83,61 @@ export function ManualBracketEditor({
             {position}
           </span>
           <HalfArrow position={position} size={size} />
-          <label htmlFor={bibId} className="sr-only">
-            Nr. del jugador en la posición {position}
-          </label>
-          <input
-            id={bibId}
-            type="text"
-            inputMode="numeric"
-            maxLength={4}
-            placeholder="Nr."
-            value={bibValue}
-            aria-invalid={error !== undefined}
-            onChange={(event) => {
-              const digits = event.target.value.replace(/\D/g, '');
-              setDrafts((current) => ({ ...current, [position]: digits }));
-            }}
-            onBlur={() => {
-              commit(position);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault();
-                commit(position);
-              }
-            }}
-            className={`h-7 w-12 shrink-0 rounded-md border bg-neutral-850 text-center font-display text-sm font-bold text-primary-200 tabular-nums placeholder:text-xs placeholder:font-normal placeholder:text-neutral-600 focus:ring-2 focus:ring-primary-500/30 focus:outline-none ${
-              error ? 'border-red-500/60' : 'border-neutral-700 focus:border-primary-500'
-            }`}
-          />
-          <label htmlFor={selectId} className="sr-only">
-            Puesto en la posición {position}
-          </label>
-          <select
-            id={selectId}
-            value={slotKey(slot)}
-            onChange={(event) => {
-              onMove(position, slotFromKey(event.target.value));
-              setDrafts((current) => without(current, position));
-              setErrors((current) => without(current, position));
-            }}
-            className={`h-7 w-28 shrink-0 rounded-md border border-neutral-700 bg-neutral-850 px-1.5 font-display text-xs font-semibold focus:border-primary-500 focus:ring-2 focus:ring-primary-500/30 focus:outline-none ${
+          {fixed ? (
+            // Seed 1 or 2: its position can't change.
+            <span
+              title="Siembra fija: no se puede cambiar"
+              className="flex h-7 w-12 shrink-0 items-center justify-center gap-0.5 rounded-md border border-neutral-800 bg-neutral-900 font-display text-sm font-bold text-neutral-400 tabular-nums"
+            >
+              <Lock className="size-3" aria-hidden="true" />
+              {info.player?.bib ?? '—'}
+              <span className="sr-only">Siembra fija en la posición {position}</span>
+            </span>
+          ) : (
+            <>
+              <label htmlFor={bibId} className="sr-only">
+                Nr. del jugador en la posición {position}
+              </label>
+              <input
+                id={bibId}
+                type="text"
+                inputMode="numeric"
+                maxLength={4}
+                placeholder="Nr."
+                value={bibValue}
+                aria-invalid={error !== undefined}
+                onChange={(event) => {
+                  const digits = event.target.value.replace(/\D/g, '');
+                  setDrafts((current) => ({ ...current, [position]: digits }));
+                }}
+                onBlur={() => {
+                  commit(position);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    commit(position);
+                  }
+                }}
+                className={`h-7 w-12 shrink-0 rounded-md border bg-neutral-850 text-center font-display text-sm font-bold text-primary-200 tabular-nums placeholder:text-xs placeholder:font-normal placeholder:text-neutral-600 focus:ring-2 focus:ring-primary-500/30 focus:outline-none ${
+                  error ? 'border-red-500/60' : 'border-neutral-700 focus:border-primary-500'
+                }`}
+              />
+            </>
+          )}
+          {/* Where the player comes from: follows from the Nr., not chosen by hand. */}
+          <span
+            title="Se define solo con el Nr. del jugador"
+            className={`w-16 shrink-0 rounded-md px-1.5 py-1 text-center font-display text-xs font-semibold ${
               slot.kind === 'bye'
-                ? 'text-neutral-500'
+                ? 'bg-neutral-800 text-neutral-500'
                 : slot.place === 1
-                  ? 'text-primary-200'
-                  : 'text-neutral-200'
+                  ? 'bg-primary-500/20 text-primary-200'
+                  : 'bg-neutral-700 text-neutral-200'
             }`}
           >
-            {options.map((option) => (
-              <option key={option.key} value={option.key}>
-                {option.label}
-              </option>
-            ))}
-            {hasByes && <option value="bye">Bye (pasa directo)</option>}
-          </select>
+            {info.label}
+          </span>
           {info.player ? (
             <>
               <span
@@ -175,8 +165,9 @@ export function ManualBracketEditor({
     <div className="flex flex-col gap-5">
       <p className="text-sm text-neutral-400">
         Escribe el <strong className="text-neutral-200">Nr.</strong> del jugador en la posición
-        donde va (se aplica al pulsar Enter o salir de la casilla), o elige el puesto en la lista.
-        Si ese jugador ya estaba en otra posición, se intercambian.
+        donde va (se aplica al pulsar Enter o salir de la casilla); su puesto (1.º G1, 2.º G3…) se
+        define solo. Si ese jugador ya estaba en otra posición, se intercambian (también con un
+        bye). Las siembras 1 y 2 (arriba y abajo del todo) son fijas.
       </p>
 
       {warnings.length > 0 ? (

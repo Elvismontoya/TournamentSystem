@@ -464,8 +464,6 @@ export function BracketsPage() {
         <Card className="p-5">
           <ManualBracketEditor
             draw={knockout}
-            groupCount={groups.length}
-            qualifiersPerGroup={settings.qualifiersPerGroup}
             describe={describe}
             resolveBib={resolveBib}
             onMove={moveKnockoutSlot}
