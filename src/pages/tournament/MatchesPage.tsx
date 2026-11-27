@@ -1,6 +1,7 @@
 import { Info, Printer, Shuffle } from 'lucide-react';
 import { Button } from '../../components/ui/Button.tsx';
 import { PrintGroupsModal } from '../../features/print/PrintGroupsModal.tsx';
+import { PrintLink } from '../../features/print/PrintLink.tsx';
 import { useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
@@ -26,6 +27,8 @@ const KNOCKOUT_STARTED =
   'Las llaves ya tienen resultados: los partidos de grupo no se pueden cambiar.';
 
 interface MatchCardProps {
+  /** Competition key, for the print link. */
+  competition: string;
   group: GroupView;
   groupIndex: number;
   match: MatchView;
@@ -37,6 +40,7 @@ interface MatchCardProps {
 }
 
 function MatchCard({
+  competition,
   group,
   groupIndex,
   match,
@@ -58,6 +62,12 @@ function MatchCard({
           <span className="text-xs text-neutral-400">
             {MATCH_DAY} · {matchTime(matchIndex)}
           </span>
+          <PrintLink
+            compact
+            competition={competition}
+            path={`grupo/${String(groupIndex)}/partido/${String(matchIndex)}`}
+            label={`Imprimir planilla del partido ${String(first + 1)}-${String(second + 1)} del grupo ${group.name}`}
+          />
         </>
       }
       caption={`Partido ${String(first + 1)}-${String(second + 1)} del grupo ${group.name}`}
@@ -190,6 +200,7 @@ export function MatchesPage() {
               {matches.map((match) => (
                 <MatchCard
                   key={`${group.name}-${String(match.index)}`}
+                  competition={view.category}
                   group={group}
                   groupIndex={groupIndex}
                   match={match}

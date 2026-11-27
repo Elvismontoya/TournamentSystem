@@ -1,48 +1,63 @@
 import { useOutletContext, useParams } from 'react-router-dom';
-import type { Entrant } from '../../api/types.ts';
+import type { Player } from '../../api/types.ts';
 import { entrantSource, matchNumber } from '../../features/print/printing.ts';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
 import { Sheet } from './PrintLayout.tsx';
 
-// Individual match score sheet of a knockout match (ITTF style): match ID, event, stage,
-// date/time/table to fill in, a row per game, winner and signatures.
+// Individual match score sheet (ITTF style), for a knockout match or a single group match:
+// match ID, event, stage, date/time/table to fill in, a row per game, winner and signatures.
 
 const cell = 'border border-black';
 const MARKS = ['Serv', 'A', 'AR1', 'AR2', 'T.O'];
 
-function Side({ entrant, from, label }: { entrant: Entrant; from: string; label: string }) {
+/** One side of the sheet: the player, or where they come from while unknown. */
+export interface SheetSide {
+  player: Player | null;
+  /** Shown while the player isn't known ("1.º G3", "Ganador P5"). */
+  from: string;
+}
+
+function Side({ side, label }: { side: SheetSide; label: string }) {
+  const { player } = side;
   return (
     <div className="flex flex-col items-center justify-center gap-1 px-2 text-center">
       <p className="text-[9px] uppercase">{label}</p>
-      {entrant.kind === 'player' ? (
+      {player ? (
         <>
-          <p className="text-[10px]">Nr. {entrant.player.bib}</p>
-          <p className="text-sm font-semibold">{entrant.player.name}</p>
-          <p className="text-[9px] uppercase">{entrant.player.delegation}</p>
+          <p className="text-[10px]">Nr. {player.bib}</p>
+          <p className="text-sm font-semibold">{player.name}</p>
+          <p className="text-[9px] uppercase">{player.delegationCode ?? player.delegation}</p>
         </>
       ) : (
-        <p className="text-sm font-semibold text-neutral-600">{from}</p>
+        <p className="text-sm font-semibold text-neutral-600">{side.from}</p>
       )}
       <div className={`${cell} mt-2 h-[12mm] w-[28mm]`} />
     </div>
   );
 }
 
-export function MatchSheetPage() {
-  const { view } = useOutletContext<Tournament>();
-  const { round = '0', matchIndex = '0' } = useParams();
-  const { knockout, settings } = view;
-  const r = Number(round);
-  const i = Number(matchIndex);
-  const isThird = knockout !== null && r === knockout.rounds.length - 1 && i === 1;
-  const match = isThird ? knockout.thirdPlace : knockout?.rounds[r]?.[i];
-  if (!knockout || !match) return <p className="py-24 text-center">Ese partido no existe.</p>;
-
-  const games = Array.from({ length: settings.knockoutSetsPerMatch }, (_, index) => index + 1);
-  const byPoints = settings.scoring === 'points';
-  const [a, b] = match.entrants;
-  const stage = isThird ? 'Tercer puesto' : `${match.roundName} · ${String(i + 1)}`;
-
+/** The sheet of one match. */
+export function MatchSheet({
+  event,
+  matchId,
+  stage,
+  sides,
+  bestOf,
+  byPoints,
+}: {
+  /** "Open Nacional 2026 · Sub 19 · Femenino". */
+  event: string;
+  /** Number on the bracket (knockout) or "G1 · 1-3" (group). */
+  matchId: string;
+  /** "Cuartos de final · 2", "Grupo 1 · partido 1-3"… */
+  stage: string;
+  sides: [SheetSide, SheetSide];
+  /** Best of N sets: one row per game. */
+  bestOf: number;
+  /** Points of each game (otherwise only the final score in sets). */
+  byPoints: boolean;
+}) {
+  const games = Array.from({ length: bestOf }, (_, index) => index + 1);
   return (
     <Sheet>
       <table className="w-full border-collapse text-[11px]">
@@ -55,15 +70,11 @@ export function MatchSheetPage() {
               PLANILLA DE PARTIDO INDIVIDUAL
             </td>
             <td className={`${cell} bg-neutral-200 px-2 font-semibold`}>Match ID</td>
-            <td className={`${cell} px-2 text-center text-lg font-bold`}>
-              {matchNumber(knockout, r, i)}
-            </td>
+            <td className={`${cell} px-2 text-center text-lg font-bold`}>{matchId}</td>
           </tr>
           <tr>
             <td className={`${cell} bg-neutral-200 px-2 py-1 font-semibold`}>Evento</td>
-            <td className={`${cell} px-2 font-semibold`}>
-              {view.name} · {view.category}
-            </td>
+            <td className={`${cell} px-2 font-semibold`}>{event}</td>
             <td className={`${cell} bg-neutral-200 px-2 font-semibold`}>Ronda</td>
             <td className={`${cell} px-2 font-semibold`}>{stage}</td>
             <td className={`${cell} px-2`}>Fecha / hora:</td>
@@ -73,7 +84,7 @@ export function MatchSheetPage() {
       </table>
 
       <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-stretch">
-        <Side entrant={a} from={entrantSource(knockout, r, i, 0)} label="Jugador A" />
+        <Side side={sides[0]} label="Jugador A" />
         <table className="border-collapse text-center text-[10px]">
           <thead>
             <tr>
@@ -110,7 +121,7 @@ export function MatchSheetPage() {
             ))}
           </tbody>
         </table>
-        <Side entrant={b} from={entrantSource(knockout, r, i, 1)} label="Jugador X" />
+        <Side side={sides[1]} label="Jugador X" />
       </div>
 
       <table className="mt-4 w-full border-collapse text-[11px]">
@@ -131,5 +142,62 @@ export function MatchSheetPage() {
         )}
       </div>
     </Sheet>
+  );
+}
+
+/** Sheet of a knockout match: partido/:round/:matchIndex. */
+export function MatchSheetPage() {
+  const { view } = useOutletContext<Tournament>();
+  const { round = '0', matchIndex = '0' } = useParams();
+  const { knockout, settings } = view;
+  const r = Number(round);
+  const i = Number(matchIndex);
+  const isThird = knockout !== null && r === knockout.rounds.length - 1 && i === 1;
+  const match = isThird ? knockout.thirdPlace : knockout?.rounds[r]?.[i];
+  if (!knockout || !match) return <p className="py-24 text-center">Ese partido no existe.</p>;
+
+  const side = (index: 0 | 1): SheetSide => {
+    const entrant = match.entrants[index];
+    return {
+      player: entrant.kind === 'player' ? entrant.player : null,
+      from: entrantSource(knockout, r, i, index),
+    };
+  };
+  return (
+    <MatchSheet
+      event={`${view.name} · ${view.category}`}
+      matchId={String(matchNumber(knockout, r, i))}
+      stage={isThird ? 'Tercer puesto' : `${match.roundName} · ${String(i + 1)}`}
+      sides={[side(0), side(1)]}
+      bestOf={settings.knockoutSetsPerMatch}
+      byPoints={settings.scoring === 'points'}
+    />
+  );
+}
+
+/** Sheet of a single group match: grupo/:groupIndex/partido/:matchIndex. */
+export function GroupMatchSheetPage() {
+  const { view } = useOutletContext<Tournament>();
+  const { groupIndex = '0', matchIndex = '0' } = useParams();
+  const { settings } = view;
+  const group = view.groupStage?.groups[Number(groupIndex)];
+  const match = group?.matches.find((candidate) => candidate.index === Number(matchIndex));
+  if (!group || !match) return <p className="py-24 text-center">Ese partido no existe.</p>;
+
+  const [first, second] = match.players;
+  const pair = `${String(first + 1)}-${String(second + 1)}`;
+  const side = (position: number): SheetSide => ({
+    player: group.players[position] ?? null,
+    from: `${String(position + 1)} del Grupo ${group.name}`,
+  });
+  return (
+    <MatchSheet
+      event={`${view.name} · ${view.category}`}
+      matchId={`G${group.name} · ${pair}`}
+      stage={`Grupo ${group.name} · partido ${pair}`}
+      sides={[side(first), side(second)]}
+      bestOf={settings.setsPerMatch}
+      byPoints={settings.scoring === 'points'}
+    />
   );
 }
