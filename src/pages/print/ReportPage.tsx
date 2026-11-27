@@ -178,7 +178,8 @@ const TIE_LABEL: Record<TieDetail['decidedBy'], string> = {
   matchPoints: 'puntos entre los empatados',
   sets: 'sets ganados/perdidos entre los empatados',
   points: 'puntos ganados/perdidos entre los empatados',
-  unresolved: 'sin resolver (sorteo)',
+  draw: 'definido por sorteo',
+  unresolved: 'sin resolver (pendiente de sorteo)',
 };
 
 /** How a tie was broken: "Empate a 5 pts · sets…: 51 (5/3), 52 (3/4)". */

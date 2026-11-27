@@ -17,6 +17,7 @@ import { GroupEditor } from '../../features/groupStage/GroupEditor.tsx';
 import { GroupFilterBar, type GroupFilter } from '../../features/groupStage/GroupFilterBar.tsx';
 import { GroupPosition, PlayerBib } from '../../features/groupStage/PlayerBadges.tsx';
 import { TieBreakPanel } from '../../features/groupStage/TieBreakPanel.tsx';
+import { TieOrderModal } from '../../features/groupStage/TieOrderModal.tsx';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
 
 /** "4 grupos de 4" or "5 grupos: 1 de 4 y 4 de 3". */
@@ -279,6 +280,7 @@ function GroupMatrix({
   maxSize,
   query,
   onSavePlayers,
+  onSetTieOrder,
 }: {
   group: GroupView;
   groupIndex: number;
@@ -294,8 +296,11 @@ function GroupMatrix({
   /** Player search text; matching names are highlighted. */
   query: string;
   onSavePlayers: (playerIds: string[]) => Promise<void>;
+  /** Sets the order drawn for a tie nothing breaks; left out once it can't change. */
+  onSetTieOrder?: (playerIds: string[]) => Promise<void>;
 }) {
   const [editing, setEditing] = useState(false);
+  const [orderingTie, setOrderingTie] = useState(false);
   // Table, tie-breaks and qualification are computed by the server.
   const { rows: standings, ties } = group.table;
   const { finished, total, complete, qualificationPending } = group;
@@ -498,14 +503,36 @@ function GroupMatrix({
 
           {multiTie && (
             <div className="pt-3">
-              <TieBreakPanel tie={multiTie} scoring={scoring} />
+              <TieBreakPanel
+                tie={multiTie}
+                scoring={scoring}
+                onDefineOrder={
+                  onSetTieOrder
+                    ? () => {
+                        setOrderingTie(true);
+                      }
+                    : undefined
+                }
+              />
             </div>
+          )}
+          {orderingTie && multiTie && onSetTieOrder && (
+            <TieOrderModal
+              groupName={group.name}
+              tie={multiTie}
+              qualifiersPerGroup={qualifiersPerGroup}
+              onSave={onSetTieOrder}
+              onClose={() => {
+                setOrderingTie(false);
+              }}
+            />
           )}
 
           <footer className="flex items-center gap-2 px-5 py-3 text-sm">
             {qualificationPending ? (
               <span className="font-medium text-tertiary-300">
-                Clasificación pendiente: el empate decide quién pasa y debe definirse por sorteo.
+                Clasificación pendiente: el empate decide quién pasa. Define el orden del sorteo
+                arriba para que clasifiquen.
               </span>
             ) : complete ? (
               <>
@@ -531,8 +558,9 @@ function GroupMatrix({
 
 export function GroupsPage() {
   const tournament = useOutletContext<Tournament>();
-  const { view, setGroupPlayers } = tournament;
+  const { view, setGroupPlayers, setTieOrder } = tournament;
   const { players, seedIds, settings, groupStage } = view;
+  const knockoutStarted = view.knockout?.hasResults ?? false;
   const [filter, setFilter] = useState<GroupFilter>('all');
   const [query, setQuery] = useState('');
   // "Volver a sortear" goes back to the draw setup to choose the group size again.
@@ -657,6 +685,10 @@ export function GroupsPage() {
               maxSize={settings.maxGroupSize}
               query={playerQuery}
               onSavePlayers={(playerIds) => setGroupPlayers(groupIndex, playerIds)}
+              onSetTieOrder={
+                // Once the bracket has results, the group positions can't change.
+                knockoutStarted ? undefined : (playerIds) => setTieOrder(groupIndex, playerIds)
+              }
             />
           ))}
         </div>

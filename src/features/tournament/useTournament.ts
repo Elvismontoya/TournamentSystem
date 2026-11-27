@@ -54,6 +54,8 @@ export interface Tournament {
   previewDraw: (groupSize: number) => Promise<DrawPreview>;
   drawGroups: (groupSize: number) => Promise<void>;
   setGroupPlayers: (groupIndex: number, playerIds: string[]) => Promise<void>;
+  /** Order drawn for a tie nothing breaks (empty: remove it). Throws ApiError. */
+  setTieOrder: (groupIndex: number, playerIds: string[]) => Promise<void>;
   updateSet: (
     groupIndex: number,
     matchIndex: number,
@@ -356,6 +358,8 @@ export function useTournament(
       drawGroups: (groupSize) => mutate(() => tournamentsApi.drawGroups(id, category, groupSize)),
       setGroupPlayers: (groupIndex, playerIds) =>
         mutate(() => tournamentsApi.setGroupPlayers(id, category, groupIndex, playerIds)),
+      setTieOrder: (groupIndex, playerIds) =>
+        mutate(() => tournamentsApi.setTieOrder(id, category, groupIndex, playerIds)),
       updateSet: (groupIndex, matchIndex, setIndex, side, value) => {
         fire(
           mutate(

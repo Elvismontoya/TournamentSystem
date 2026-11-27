@@ -1,10 +1,11 @@
-import { TriangleAlert } from 'lucide-react';
+import { Shuffle, TriangleAlert } from 'lucide-react';
 import type { Scoring, TieCriterion, TieDetail } from '../../api/types.ts';
 
 const DECIDED_BY: Record<TieCriterion, string> = {
   matchPoints: 'Desempatado por los puntos de los partidos entre ellos.',
   sets: 'Desempatado por el cociente de sets entre ellos.',
   points: 'Desempatado por el cociente de puntos entre ellos.',
+  draw: 'Los criterios entre ellos daban igual: el orden se definió por sorteo.',
   unresolved:
     'Sin resolver: los criterios entre ellos dan igual. Hay que definir el orden por sorteo.',
 };
@@ -14,9 +15,22 @@ function ratio(won: number, lost: number): string {
   return lost === 0 ? '∞' : (won / lost).toFixed(3);
 }
 
-/** Explains how a tie of 3+ players was resolved, using only the matches between them. */
-export function TieBreakPanel({ tie, scoring }: { tie: TieDetail; scoring: Scoring }) {
+/**
+ * Explains how a tie of 3+ players was resolved, using only the matches between them. When
+ * nothing breaks it, the organizer sets the order of the draw (`onDefineOrder`).
+ */
+export function TieBreakPanel({
+  tie,
+  scoring,
+  onDefineOrder,
+}: {
+  tie: TieDetail;
+  scoring: Scoring;
+  /** Opens the order of the draw (left out when it can't change, e.g. knockout started). */
+  onDefineOrder?: () => void;
+}) {
   const unresolved = tie.decidedBy === 'unresolved';
+  const byDraw = unresolved || tie.decidedBy === 'draw';
   // Without set points (final score only) there is no point ratio.
   const withPoints = scoring === 'points';
   const title =
@@ -29,8 +43,9 @@ export function TieBreakPanel({ tie, scoring }: { tie: TieDetail; scoring: Scori
         {title} a {tie.points} pts
       </p>
       <p className="mt-1 text-xs text-neutral-400">
-        Se calcula solo con los partidos entre los empatados: puntos → cociente de sets (ganados ÷
-        perdidos){withPoints ? ' → cociente de puntos' : ''}.
+        Se calcula solo con los partidos entre los empatados (los partidos contra los demás del
+        grupo no cuentan): puntos → cociente de sets (ganados ÷ perdidos)
+        {withPoints ? ' → cociente de puntos' : ''}.
       </p>
 
       <div className="mt-3 overflow-x-auto">
@@ -102,11 +117,27 @@ export function TieBreakPanel({ tie, scoring }: { tie: TieDetail; scoring: Scori
         </table>
       </div>
 
-      <p
-        className={`mt-3 text-xs font-medium ${unresolved ? 'text-tertiary-300' : 'text-neutral-300'}`}
-      >
-        {DECIDED_BY[tie.decidedBy]}
-      </p>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+        <p
+          className={`text-xs font-medium ${unresolved ? 'text-tertiary-300' : 'text-neutral-300'}`}
+        >
+          {DECIDED_BY[tie.decidedBy]}
+        </p>
+        {byDraw && onDefineOrder && (
+          <button
+            type="button"
+            onClick={onDefineOrder}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-display text-xs font-semibold transition-colors ${
+              unresolved
+                ? 'bg-tertiary-500 text-neutral-950 hover:bg-tertiary-400'
+                : 'border border-tertiary-500/50 text-tertiary-200 hover:bg-tertiary-500/10'
+            }`}
+          >
+            <Shuffle className="size-3.5" aria-hidden="true" />
+            {unresolved ? 'Definir orden del sorteo' : 'Cambiar orden del sorteo'}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

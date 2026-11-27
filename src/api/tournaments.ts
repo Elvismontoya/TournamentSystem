@@ -82,6 +82,14 @@ export const tournamentsApi = {
       { playerIds },
     ),
 
+  /** Order (best first) drawn for a tie nothing breaks; an empty list removes it. */
+  setTieOrder: (id: string, category: string, groupIndex: number, playerIds: string[]) =>
+    request<TournamentData>(
+      'PUT',
+      `${stage(id, category)}/grupos/${String(groupIndex)}/desempate`,
+      { playerIds },
+    ),
+
   updateSet: (
     id: string,
     category: string,

@@ -124,8 +124,11 @@ export interface StandingRow {
   tieUnresolved: boolean;
 }
 
-/** Criterion that finally separated a tie. */
-export type TieCriterion = 'matchPoints' | 'sets' | 'points' | 'unresolved';
+/**
+ * Criterion that finally separated a tie: 'draw' when nothing did and the organizer set the
+ * order (by a draw); 'unresolved' while that order is missing.
+ */
+export type TieCriterion = 'matchPoints' | 'sets' | 'points' | 'draw' | 'unresolved';
 
 export interface TieStats {
   row: StandingRow;
