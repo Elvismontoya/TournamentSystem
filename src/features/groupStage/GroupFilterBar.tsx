@@ -5,12 +5,12 @@ interface GroupFilterBarProps {
   onQueryChange: (query: string) => void;
 }
 
-/** Search box of the groups and matches: a player name or a group number. */
+/** Search box of the groups and matches: a player's Nr., name or league, or a group. */
 export function GroupFilterBar({ query, onQueryChange }: GroupFilterBarProps) {
   return (
     <div className="flex justify-end">
       <label className="relative block w-full sm:w-72">
-        <span className="sr-only">Buscar jugador o número de grupo</span>
+        <span className="sr-only">Buscar por Nr. o nombre del jugador, o por grupo</span>
         <Search
           className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-neutral-500"
           aria-hidden="true"
@@ -21,7 +21,8 @@ export function GroupFilterBar({ query, onQueryChange }: GroupFilterBarProps) {
           onChange={(event) => {
             onQueryChange(event.target.value);
           }}
-          placeholder="Buscar jugador o n.º de grupo"
+          placeholder="Nr., nombre o grupo (g3)"
+          title="Nr. del jugador (12), nombre o liga, o grupo (g3). Un número solo busca el grupo y el Nr."
           className="h-10 w-full rounded-lg border border-neutral-800 bg-neutral-900 pr-9 pl-9 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-primary-500 focus:outline-none"
         />
         {query && (

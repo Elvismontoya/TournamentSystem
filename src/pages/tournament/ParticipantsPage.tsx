@@ -185,7 +185,7 @@ export function ParticipantsPage() {
             />
             <input
               type="search"
-              placeholder="Buscar por nombre o liga"
+              placeholder="Buscar por Nr., nombre o liga"
               value={query}
               onChange={(event) => {
                 setQuery(event.target.value);

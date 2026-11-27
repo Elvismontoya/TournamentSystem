@@ -8,29 +8,51 @@ function normalize(text: string): string {
   return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 }
 
-/** Group number typed in the search box ("3", "g3", "grupo 3"), or null if it's a name search. */
+// The search box takes a name or league ("mejia", "CUN"), a player's Nr. ("12", "nr 12",
+// "#12") or a group ("g3", "grupo 3"). A bare number ("3") is both: group 3 and Nr. 3.
+
+/** Group asked for explicitly ("g3", "grupo 3"), or null. */
 export function groupNumberFromQuery(query: string): string | null {
-  const match = /^(?:grupo|g)?\s*(\d+)$/.exec(normalize(query));
+  const match = /^(?:grupo|g)\s*(\d+)$/.exec(normalize(query));
   return match ? match[1] : null;
 }
 
+/** Bare number typed ("3"): a group number or a player's Nr. Null otherwise. */
+export function bareNumberFromQuery(query: string): string | null {
+  const match = /^(\d+)$/.exec(normalize(query));
+  return match ? match[1] : null;
+}
+
+/** Player's Nr. typed: "nr 12", "#12" or a bare "12". Null otherwise. */
+function bibFromQuery(query: string): number | null {
+  const match = /^(?:nr\.?|#)?\s*(\d+)$/.exec(normalize(query));
+  return match ? Number(match[1]) : null;
+}
+
 /**
- * True when the group passes the search: a group number search matches that group;
- * a name search matches groups with at least one matching player.
+ * True when the group passes the search: "g3" matches that group; a bare number, that group
+ * or the one with that Nr.; a name or Nr. search, groups with a matching player.
  */
 export function groupMatchesQuery(group: { name: string; players: Player[] }, query: string) {
   const groupNumber = groupNumberFromQuery(query);
   if (groupNumber !== null) return group.name === groupNumber;
+  if (group.name === bareNumberFromQuery(query)) return true;
   return group.players.some((player) => matchesPlayer(player, query));
 }
 
-/** True when the player's name or delegation contains the search text (empty = everyone). */
+/**
+ * True when the player passes the search (empty = everyone): their Nr. ("12", "nr 12",
+ * "#12"), or their name or league containing the text.
+ */
 export function matchesPlayer(player: Player, query: string): boolean {
   const needle = normalize(query);
+  if (needle === '') return true;
+  const bib = bibFromQuery(query);
+  if (bib !== null) return player.bib === bib;
   return (
-    needle === '' ||
     normalize(player.name).includes(needle) ||
-    normalize(player.delegation).includes(needle)
+    normalize(player.delegation).includes(needle) ||
+    normalize(player.delegationCode ?? '').includes(needle)
   );
 }
 

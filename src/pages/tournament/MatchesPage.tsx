@@ -10,7 +10,11 @@ import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import type { GroupView, MatchView, Settings } from '../../api/types.ts';
 import { SectionHeader } from '../../components/ui/SectionHeader.tsx';
-import { groupNumberFromQuery, matchesPlayer } from '../../features/groupStage/display.ts';
+import {
+  bareNumberFromQuery,
+  groupNumberFromQuery,
+  matchesPlayer,
+} from '../../features/groupStage/display.ts';
 import { GroupFilterBar } from '../../features/groupStage/GroupFilterBar.tsx';
 import { GroupPosition } from '../../features/groupStage/PlayerBadges.tsx';
 import { ScoreCard } from '../../features/matches/ScoreCard.tsx';
@@ -135,18 +139,20 @@ export function MatchesPage() {
 
   // Groups with matches found by the search. A group number search shows all of that
   // group's matches; a name search shows only the matches of the searched player.
+  // A bare number ("3") is group 3 (all its matches) as well as the player with Nr. 3.
   const groupNumber = groupNumberFromQuery(query);
+  const bareNumber = bareNumberFromQuery(query);
   const matchingGroups = groups
     .map((group, groupIndex) => ({
       group,
       groupIndex,
-      matches: group.matches.filter(({ players: [first, second] }) =>
-        groupNumber !== null
-          ? group.name === groupNumber
-          : [group.players[first], group.players[second]].some((player) =>
-              matchesPlayer(player, query),
-            ),
-      ),
+      matches: group.matches.filter(({ players: [first, second] }) => {
+        if (groupNumber !== null) return group.name === groupNumber;
+        if (group.name === bareNumber) return true;
+        return [group.players[first], group.players[second]].some((player) =>
+          matchesPlayer(player, query),
+        );
+      }),
     }))
     .filter(({ matches }) => matches.length > 0);
   // Up to GROUPS_PER_PAGE groups (with their matches) at a time.
