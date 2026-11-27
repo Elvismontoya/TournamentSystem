@@ -13,6 +13,8 @@ import type { Player, Settings, TournamentView } from '../../api/types.ts';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
 import { Card } from '../../components/ui/Card.tsx';
 import { PlayerBib } from '../../features/groupStage/PlayerBadges.tsx';
+import { FinalRanking } from '../../features/knockout/FinalRanking.tsx';
+import { PrintLink } from '../../features/print/PrintLink.tsx';
 import { setupSteps, startStat, type SetupStep } from '../../features/tournament/progress.ts';
 import {
   bestOfLabel,
@@ -22,8 +24,12 @@ import {
 } from '../../features/tournament/settingsText.ts';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
 
-// Tournament overview: progress from registration to the champion, key figures and the
-// settings. Everything comes from the API's view.
+// Tournament overview: progress from registration to the champion, the final result, key
+// figures and the settings. Everything comes from the API's view.
+
+/** How many lines of the final ranking to show (the full one is in Clasificación). */
+const RANKING_LIMIT = 8;
+
 /** Rows of "Detalles del torneo"; settings left empty are skipped. */
 function detailsOf(settings: Settings): [string, string][] {
   const rows: [string, string | null][] = [
@@ -104,6 +110,11 @@ function StepMarker({ state, index }: { state: SetupStep['state']; index: number
   );
 }
 
+/** The whole tournament's report (every category), like the federation's book of results. */
+function ReportLink({ competition }: { competition: string }) {
+  return <PrintLink competition={competition} path="informe" label="Descargar informe" />;
+}
+
 /** The tournament's winner, with a link to the full final ranking. */
 function ChampionCard({ champion }: { champion: Player }) {
   return (
@@ -153,9 +164,13 @@ export function OverviewPage() {
                 : 'Del registro de participantes al campeón. El paso resaltado es el siguiente.'}
             </p>
           </div>
-          <p className="font-display text-sm text-neutral-300">
-            {completed} de {steps.length} pasos
-          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="font-display text-sm text-neutral-300">
+              {completed} de {steps.length} pasos
+            </p>
+            {/* With a final result, the button goes in its box instead. */}
+            {!view.ranking && <ReportLink competition={view.category} />}
+          </div>
         </div>
 
         <div
@@ -219,28 +234,42 @@ export function OverviewPage() {
         ))}
       </section>
 
-      {/* Tournament details */}
-      <section aria-labelledby="details-heading" className="flex flex-col gap-3">
-        <div className="flex items-center justify-between">
-          <h2 id="details-heading" className="text-lg font-semibold">
-            Detalles del torneo
-          </h2>
-          <ButtonLink to="configuracion" variant="ghost" className="h-8 px-3 text-xs">
-            <Pencil className="size-3.5" aria-hidden="true" />
-            Editar
-          </ButtonLink>
-        </div>
-        <Card className="p-0">
-          <dl className="divide-y divide-neutral-800 text-sm">
-            {details.map(([term, description]) => (
-              <div key={term} className="grid grid-cols-[7.5rem_1fr] gap-3 px-5 py-3">
-                <dt className="text-neutral-500">{term}</dt>
-                <dd className="text-neutral-100">{description}</dd>
-              </div>
-            ))}
-          </dl>
-        </Card>
-      </section>
+      {/* Final result (top of the ranking) and the tournament's details, side by side. */}
+      <div className={view.ranking ? 'grid items-start gap-6 lg:grid-cols-2' : 'contents'}>
+        {view.ranking && (
+          <section aria-labelledby="result-heading" className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 id="result-heading" className="text-lg font-semibold">
+                Resultado final · {view.category}
+              </h2>
+              <ReportLink competition={view.category} />
+            </div>
+            <FinalRanking ranking={view.ranking} limit={RANKING_LIMIT} fullTo="clasificacion" />
+          </section>
+        )}
+
+        <section aria-labelledby="details-heading" className="flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <h2 id="details-heading" className="text-lg font-semibold">
+              Detalles del torneo
+            </h2>
+            <ButtonLink to="configuracion" variant="ghost" className="h-8 px-3 text-xs">
+              <Pencil className="size-3.5" aria-hidden="true" />
+              Editar
+            </ButtonLink>
+          </div>
+          <Card className="p-0">
+            <dl className="divide-y divide-neutral-800 text-sm">
+              {details.map(([term, description]) => (
+                <div key={term} className="grid grid-cols-[7.5rem_1fr] gap-3 px-5 py-3">
+                  <dt className="text-neutral-500">{term}</dt>
+                  <dd className="text-neutral-100">{description}</dd>
+                </div>
+              ))}
+            </dl>
+          </Card>
+        </section>
+      </div>
     </div>
   );
 }
