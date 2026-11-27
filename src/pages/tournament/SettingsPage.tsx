@@ -182,27 +182,31 @@ export function SettingsPage() {
         className="flex flex-col gap-6"
         noValidate
       >
-        <SectionHeader title="Configuración" text="Datos generales, formato y reglas del torneo.">
-          <div className="flex flex-wrap items-center gap-3">
-            {dirty && save.status !== 'saving' && (
-              <Button
-                variant="ghost"
-                onClick={() => {
-                  setValues(saved);
-                  setSave({ status: 'idle' });
-                }}
-              >
-                Descartar
-              </Button>
-            )}
-            <Button type="submit" disabled={!dirty || save.status === 'saving'}>
-              {save.status === 'saving' && (
-                <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+        {/* Fixed under the top bar (h-16 + its border) while scrolling: «Guardar cambios»
+            always at hand. */}
+        <div className="sticky top-[65px] z-10 -my-3 bg-neutral-950 py-3">
+          <SectionHeader title="Configuración" text="Datos generales, formato y reglas del torneo.">
+            <div className="flex flex-wrap items-center gap-3">
+              {dirty && save.status !== 'saving' && (
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setValues(saved);
+                    setSave({ status: 'idle' });
+                  }}
+                >
+                  Descartar
+                </Button>
               )}
-              Guardar cambios
-            </Button>
-          </div>
-        </SectionHeader>
+              <Button type="submit" disabled={!dirty || save.status === 'saving'}>
+                {save.status === 'saving' && (
+                  <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                )}
+                Guardar cambios
+              </Button>
+            </div>
+          </SectionHeader>
+        </div>
 
         <div aria-live="polite">
           {save.status === 'error' && (
