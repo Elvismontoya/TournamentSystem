@@ -1,4 +1,4 @@
-import { Info, Printer, Shuffle } from 'lucide-react';
+import { ChevronDown, Info, Printer, Shuffle } from 'lucide-react';
 import { Button } from '../../components/ui/Button.tsx';
 import { PrintGroupsModal } from '../../features/print/PrintGroupsModal.tsx';
 import { PrintLink } from '../../features/print/PrintLink.tsx';
@@ -97,6 +97,8 @@ export function MatchesPage() {
   const [filter, setFilter] = useState<GroupFilter>('all');
   const [query, setQuery] = useState('');
   const [printing, setPrinting] = useState(false);
+  // Groups opened or closed by hand; the others follow whether all their matches are played.
+  const [opened, setOpened] = useState<Partial<Record<string, boolean>>>({});
   const groups = view.groupStage?.groups;
   const locked = view.knockout?.hasResults ?? false;
 
@@ -182,38 +184,68 @@ export function MatchesPage() {
 
       {/* One group after another (Grupo 1 with its matches, then Grupo 2…); matches in two columns. */}
       <div className="flex flex-col gap-8">
-        {visibleGroups.map(({ group, groupIndex, matches }) => (
-          <section
-            key={group.name}
-            aria-labelledby={`matches-group-${group.name}`}
-            className="flex flex-col gap-3"
-          >
-            <div className="flex items-center justify-between gap-3">
-              <h3 id={`matches-group-${group.name}`} className="text-lg font-semibold">
-                Grupo {group.name}
-              </h3>
-              <span className="text-sm text-neutral-400 tabular-nums">
-                {group.finished} de {group.total} partidos
-              </span>
-            </div>
-            <ol className="grid gap-4 xl:grid-cols-2">
-              {matches.map((match) => (
-                <MatchCard
-                  key={`${group.name}-${String(match.index)}`}
-                  competition={view.category}
-                  group={group}
-                  groupIndex={groupIndex}
-                  match={match}
-                  settings={view.settings}
-                  locked={locked}
-                  onChange={updateSet}
-                  onScore={updateScore}
-                  onWalkover={setWalkover}
-                />
-              ))}
-            </ol>
-          </section>
-        ))}
+        {visibleGroups.map(({ group, groupIndex, matches }) => {
+          // A finished group starts minimized; a search always shows what it found.
+          const open = opened[group.name] ?? (!group.complete || query.trim() !== '');
+          return (
+            <section
+              key={group.name}
+              aria-labelledby={`matches-group-${group.name}`}
+              className="flex flex-col gap-3"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <h3
+                  id={`matches-group-${group.name}`}
+                  className="flex items-center gap-2 text-lg font-semibold"
+                >
+                  Grupo {group.name}
+                  {group.complete && (
+                    <span className="rounded-md bg-secondary-500/15 px-2 py-0.5 text-xs font-medium text-secondary-300">
+                      Terminado
+                    </span>
+                  )}
+                </h3>
+                <span className="ml-auto text-sm text-neutral-400 tabular-nums">
+                  {group.finished} de {group.total} partidos
+                </span>
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  onClick={() => {
+                    setOpened((current) => ({ ...current, [group.name]: !open }));
+                  }}
+                  className="flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-neutral-400 hover:bg-neutral-800 hover:text-white"
+                >
+                  <ChevronDown
+                    className={`size-3.5 transition-transform ${open ? 'rotate-180' : ''}`}
+                    aria-hidden="true"
+                  />
+                  {open
+                    ? 'Ocultar'
+                    : `Ver ${String(matches.length)} ${matches.length === 1 ? 'partido' : 'partidos'}`}
+                </button>
+              </div>
+              {open && (
+                <ol className="grid gap-4 xl:grid-cols-2">
+                  {matches.map((match) => (
+                    <MatchCard
+                      key={`${group.name}-${String(match.index)}`}
+                      competition={view.category}
+                      group={group}
+                      groupIndex={groupIndex}
+                      match={match}
+                      settings={view.settings}
+                      locked={locked}
+                      onChange={updateSet}
+                      onScore={updateScore}
+                      onWalkover={setWalkover}
+                    />
+                  ))}
+                </ol>
+              )}
+            </section>
+          );
+        })}
       </div>
 
       <p className="flex items-start gap-2 text-sm text-neutral-400">
