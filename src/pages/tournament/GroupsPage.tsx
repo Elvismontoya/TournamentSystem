@@ -16,7 +16,7 @@ import {
 } from '../../features/groupStage/display.ts';
 import { GroupEditor } from '../../features/groupStage/GroupEditor.tsx';
 import { PrintGroupsModal } from '../../features/print/PrintGroupsModal.tsx';
-import { GroupFilterBar, type GroupFilter } from '../../features/groupStage/GroupFilterBar.tsx';
+import { GroupFilterBar } from '../../features/groupStage/GroupFilterBar.tsx';
 import { GroupPosition, PlayerBib } from '../../features/groupStage/PlayerBadges.tsx';
 import { TieBreakPanel } from '../../features/groupStage/TieBreakPanel.tsx';
 import { TieOrderModal } from '../../features/groupStage/TieOrderModal.tsx';
@@ -566,7 +566,6 @@ export function GroupsPage() {
   const { view, setGroupPlayers, setTieOrder } = tournament;
   const { players, seedIds, settings, groupStage } = view;
   const knockoutStarted = view.knockout?.hasResults ?? false;
-  const [filter, setFilter] = useState<GroupFilter>('all');
   const [query, setQuery] = useState('');
   // "Volver a sortear" goes back to the draw setup to choose the group size again.
   const [redrawing, setRedrawing] = useState(false);
@@ -601,10 +600,7 @@ export function GroupsPage() {
 
   const matchingGroups = groups
     .map((group, groupIndex) => ({ group, groupIndex }))
-    .filter(
-      ({ group, groupIndex }) =>
-        (filter === 'all' || filter === groupIndex) && groupMatchesQuery(group, query),
-    );
+    .filter(({ group }) => groupMatchesQuery(group, query));
   // Up to GROUPS_PER_PAGE groups at a time; the page kept within the pages there are.
   const pages = Math.max(1, Math.ceil(matchingGroups.length / GROUPS_PER_PAGE));
   const currentPage = Math.min(page, pages);
@@ -685,12 +681,6 @@ export function GroupsPage() {
       </div>
 
       <GroupFilterBar
-        groups={groups}
-        value={filter}
-        onChange={(value) => {
-          setFilter(value);
-          setPage(1);
-        }}
         query={query}
         onQueryChange={(value) => {
           setQuery(value);
@@ -700,7 +690,7 @@ export function GroupsPage() {
 
       {visibleGroups.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-neutral-700 px-5 py-8 text-center text-sm text-neutral-400">
-          Ningún jugador coincide con «{query}» en este filtro.
+          Ningún jugador ni grupo coincide con «{query}».
         </p>
       ) : (
         <div

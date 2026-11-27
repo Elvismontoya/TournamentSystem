@@ -11,7 +11,7 @@ import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import type { GroupView, MatchView, Settings } from '../../api/types.ts';
 import { SectionHeader } from '../../components/ui/SectionHeader.tsx';
 import { groupNumberFromQuery, matchesPlayer } from '../../features/groupStage/display.ts';
-import { GroupFilterBar, type GroupFilter } from '../../features/groupStage/GroupFilterBar.tsx';
+import { GroupFilterBar } from '../../features/groupStage/GroupFilterBar.tsx';
 import { GroupPosition } from '../../features/groupStage/PlayerBadges.tsx';
 import { ScoreCard } from '../../features/matches/ScoreCard.tsx';
 import { bestOfLabel, setRuleText, walkoverText } from '../../features/tournament/settingsText.ts';
@@ -108,7 +108,6 @@ function MatchCard({
 
 export function MatchesPage() {
   const { view, updateSet, updateScore, setWalkover } = useOutletContext<Tournament>();
-  const [filter, setFilter] = useState<GroupFilter>('all');
   const [query, setQuery] = useState('');
   const [printing, setPrinting] = useState(false);
   const [page, setPage] = useState(1);
@@ -134,7 +133,7 @@ export function MatchesPage() {
     );
   }
 
-  // Groups allowed by the buttons and the search. A group number search shows all of that
+  // Groups with matches found by the search. A group number search shows all of that
   // group's matches; a name search shows only the matches of the searched player.
   const groupNumber = groupNumberFromQuery(query);
   const matchingGroups = groups
@@ -149,10 +148,7 @@ export function MatchesPage() {
             ),
       ),
     }))
-    .filter(
-      ({ groupIndex, matches }) =>
-        (filter === 'all' || filter === groupIndex) && matches.length > 0,
-    );
+    .filter(({ matches }) => matches.length > 0);
   // Up to GROUPS_PER_PAGE groups (with their matches) at a time.
   const pages = Math.max(1, Math.ceil(matchingGroups.length / GROUPS_PER_PAGE));
   const currentPage = Math.min(page, pages);
@@ -191,12 +187,6 @@ export function MatchesPage() {
       )}
 
       <GroupFilterBar
-        groups={groups}
-        value={filter}
-        onChange={(value) => {
-          setFilter(value);
-          setPage(1);
-        }}
         query={query}
         onQueryChange={(value) => {
           setQuery(value);
@@ -206,7 +196,7 @@ export function MatchesPage() {
 
       {visibleGroups.length === 0 && (
         <p className="rounded-2xl border border-dashed border-neutral-700 px-5 py-8 text-center text-sm text-neutral-400">
-          Ningún partido coincide con «{query}» en este filtro.
+          Ningún partido coincide con «{query}».
         </p>
       )}
 
