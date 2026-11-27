@@ -1,4 +1,16 @@
-import { Info, Lock, Network, Pencil, Printer, Shuffle, Trophy, TriangleAlert } from 'lucide-react';
+import {
+  ChevronDown,
+  Info,
+  Lock,
+  Maximize2,
+  Minimize2,
+  Network,
+  Pencil,
+  Printer,
+  Shuffle,
+  Trophy,
+  TriangleAlert,
+} from 'lucide-react';
 import { useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import type { BracketSlot, KnockoutView, Player, Settings } from '../../api/types.ts';
@@ -19,11 +31,7 @@ import { ScoreCard } from '../../features/matches/ScoreCard.tsx';
 import { PrintLink } from '../../features/print/PrintLink.tsx';
 import { PrintMatchModal } from '../../features/print/PrintMatchModal.tsx';
 import { matchNumber } from '../../features/print/printing.ts';
-import {
-  bestOfLabel,
-  knockoutWalkoverText,
-  setRuleText,
-} from '../../features/tournament/settingsText.ts';
+import { knockoutWalkoverText } from '../../features/tournament/settingsText.ts';
 
 const LOCKED_MATCH =
   'Ya hay resultados en el partido siguiente (o en el del 3.er puesto): bórralos primero para cambiar este.';
@@ -50,30 +58,30 @@ function KnockoutMatches({
   const sections = [...knockout.rounds];
   if (thirdPlace) sections.splice(-1, 0, [thirdPlace]);
   const rounds = sections
-    .map((matches) => ({
-      name: matches[0]?.roundName ?? '',
-      playable: matches.filter((match) => match.playable),
-      waiting: matches.filter(
+    .map((matches) => {
+      const playable = matches.filter((match) => match.playable);
+      const waiting = matches.filter(
         (match) => match.entrants.every((entrant) => entrant.kind !== 'bye') && !match.playable,
-      ).length,
-    }))
+      ).length;
+      return {
+        name: matches[0]?.roundName ?? '',
+        playable,
+        waiting,
+        // Every match of the round played: it starts minimized.
+        complete:
+          waiting === 0 && playable.length > 0 && playable.every((match) => match.summary.finished),
+      };
+    })
     .filter((round) => round.playable.length > 0 || round.waiting > 0);
+  // Rounds opened or closed by hand; the others follow whether they are complete.
+  const [opened, setOpened] = useState<Partial<Record<string, boolean>>>({});
 
   return (
     <section aria-labelledby="knockout-matches" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h3 id="knockout-matches" className="text-lg font-semibold">
-            Partidos de llaves
-          </h3>
-          <p className="text-sm text-neutral-400">
-            Carga cada partido: el ganador pasa solo a la ronda siguiente. {setRuleText(settings)} ·{' '}
-            {bestOfLabel(settings.knockoutSetsPerMatch).toLowerCase()}.{' '}
-            {thirdPlace
-              ? 'Los perdedores de semifinal juegan por el 3.er puesto.'
-              : 'Sin partido por el 3.er puesto: los perdedores de semifinal comparten el 3.º.'}
-          </p>
-        </div>
+        <h3 id="knockout-matches" className="text-lg font-semibold">
+          Partidos de llaves
+        </h3>
         <span className="text-sm text-neutral-400 tabular-nums">
           {knockout.played} de {knockout.playable} jugados
         </span>
@@ -86,75 +94,103 @@ function KnockoutMatches({
         </p>
       )}
 
-      {rounds.map((round) => (
-        <div key={round.name} className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-3">
-            <h4 className="font-display font-semibold text-neutral-200">{round.name}</h4>
-            {round.waiting > 0 && (
-              <span className="text-xs text-neutral-500">
-                {round.waiting} {round.waiting === 1 ? 'partido espera' : 'partidos esperan'} a sus
-                jugadores
-              </span>
+      {rounds.map((round) => {
+        const open = opened[round.name] ?? !round.complete;
+        return (
+          <div key={round.name} className="flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-3">
+              <h4 className="flex items-center gap-2 font-display font-semibold text-neutral-200">
+                {round.name}
+                {round.complete && (
+                  <span className="rounded-md bg-secondary-500/15 px-2 py-0.5 text-xs font-medium text-secondary-300">
+                    Terminada
+                  </span>
+                )}
+              </h4>
+              {round.waiting > 0 && (
+                <span className="text-xs text-neutral-500">
+                  {round.waiting} {round.waiting === 1 ? 'partido espera' : 'partidos esperan'} a
+                  sus jugadores
+                </span>
+              )}
+              {round.playable.length > 0 && (
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  onClick={() => {
+                    setOpened((current) => ({ ...current, [round.name]: !open }));
+                  }}
+                  className="flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-neutral-400 hover:bg-neutral-800 hover:text-white"
+                >
+                  <ChevronDown
+                    className={`size-3.5 transition-transform ${open ? 'rotate-180' : ''}`}
+                    aria-hidden="true"
+                  />
+                  {open
+                    ? 'Ocultar'
+                    : `Ver ${String(round.playable.length)} ${round.playable.length === 1 ? 'partido' : 'partidos'}`}
+                </button>
+              )}
+            </div>
+            {open && round.playable.length > 0 && (
+              <ol className="grid gap-4 xl:grid-cols-2">
+                {round.playable.map((match) => {
+                  const [a, b] = match.entrants;
+                  if (a.kind !== 'player' || b.kind !== 'player') return null;
+                  const label =
+                    match === thirdPlace
+                      ? match.roundName
+                      : `${match.roundName} · ${String(match.index + 1)}`;
+                  const id = matchNumber(knockout, match.round, match.index);
+                  return (
+                    <ScoreCard
+                      key={`${String(match.round)}-${String(match.index)}`}
+                      header={
+                        <>
+                          <span
+                            title={`ID del partido: ${String(id)}`}
+                            className="rounded-md bg-neutral-800 px-2 py-0.5 font-display text-sm font-bold text-white tabular-nums"
+                          >
+                            #{id}
+                          </span>
+                          <span className="rounded-md bg-primary-500/15 px-2 py-0.5 font-display text-sm font-bold text-primary-300">
+                            {label}
+                          </span>
+                          <PrintLink
+                            compact
+                            competition={competition}
+                            path={`partido/${String(match.round)}/${String(match.index)}`}
+                            label={`Imprimir planilla del partido #${String(id)}`}
+                          />
+                        </>
+                      }
+                      caption={
+                        match === thirdPlace
+                          ? 'Partido por el 3.er puesto'
+                          : `${match.roundName}, partido ${String(match.index + 1)}`
+                      }
+                      sides={[{ player: a.player }, { player: b.player }]}
+                      match={match}
+                      walkoverText={knockoutWalkoverText(settings)}
+                      lockedReason={match.locked ? LOCKED_MATCH : undefined}
+                      scoring={settings.scoring}
+                      onSet={(setIndex, side, value) => {
+                        onSet(match.round, match.index, setIndex, side, value);
+                      }}
+                      onScore={(side, value) => {
+                        onScore(match.round, match.index, side, value);
+                      }}
+                      onWalkover={(absent) => {
+                        onWalkover(match.round, match.index, absent);
+                      }}
+                    />
+                  );
+                })}
+              </ol>
             )}
           </div>
-          {round.playable.length > 0 && (
-            <ol className="grid gap-4 xl:grid-cols-2">
-              {round.playable.map((match) => {
-                const [a, b] = match.entrants;
-                if (a.kind !== 'player' || b.kind !== 'player') return null;
-                const label =
-                  match === thirdPlace
-                    ? match.roundName
-                    : `${match.roundName} · ${String(match.index + 1)}`;
-                const id = matchNumber(knockout, match.round, match.index);
-                return (
-                  <ScoreCard
-                    key={`${String(match.round)}-${String(match.index)}`}
-                    header={
-                      <>
-                        <span
-                          title={`ID del partido: ${String(id)}`}
-                          className="rounded-md bg-neutral-800 px-2 py-0.5 font-display text-sm font-bold text-white tabular-nums"
-                        >
-                          #{id}
-                        </span>
-                        <span className="rounded-md bg-primary-500/15 px-2 py-0.5 font-display text-sm font-bold text-primary-300">
-                          {label}
-                        </span>
-                        <PrintLink
-                          compact
-                          competition={competition}
-                          path={`partido/${String(match.round)}/${String(match.index)}`}
-                          label={`Imprimir planilla del partido #${String(id)}`}
-                        />
-                      </>
-                    }
-                    caption={
-                      match === thirdPlace
-                        ? 'Partido por el 3.er puesto'
-                        : `${match.roundName}, partido ${String(match.index + 1)}`
-                    }
-                    sides={[{ player: a.player }, { player: b.player }]}
-                    match={match}
-                    walkoverText={knockoutWalkoverText(settings)}
-                    lockedReason={match.locked ? LOCKED_MATCH : undefined}
-                    scoring={settings.scoring}
-                    onSet={(setIndex, side, value) => {
-                      onSet(match.round, match.index, setIndex, side, value);
-                    }}
-                    onScore={(side, value) => {
-                      onScore(match.round, match.index, side, value);
-                    }}
-                    onWalkover={(absent) => {
-                      onWalkover(match.round, match.index, absent);
-                    }}
-                  />
-                );
-              })}
-            </ol>
-          )}
-        </div>
-      ))}
+        );
+      })}
     </section>
   );
 }
@@ -240,10 +276,16 @@ export function BracketsPage() {
   const groups = view.groupStage?.groups;
   const [editing, setEditing] = useState(false);
   const [printingMatch, setPrintingMatch] = useState(false);
+  // Bracket and qualifiers minimized: only when asked (open after each draw).
+  const [collapsed, setCollapsed] = useState(false);
+  const draw = () => {
+    setCollapsed(false);
+    drawKnockout();
+  };
 
   // Manual bracket: start from a seeded draw and adjust positions by hand.
   const buildManually = () => {
-    if (!knockout) drawKnockout();
+    if (!knockout) draw();
     setEditing(true);
   };
 
@@ -379,7 +421,7 @@ export function BracketsPage() {
             </Button>
             <Button
               variant="outlined"
-              onClick={drawKnockout}
+              onClick={draw}
               disabled={notReady !== null}
               title={notReady ?? undefined}
             >
@@ -399,11 +441,7 @@ export function BracketsPage() {
               <Pencil className="size-4" aria-hidden="true" />
               Armar manualmente
             </Button>
-            <Button
-              onClick={drawKnockout}
-              disabled={notReady !== null}
-              title={notReady ?? undefined}
-            >
+            <Button onClick={draw} disabled={notReady !== null} title={notReady ?? undefined}>
               <Shuffle className="size-4" aria-hidden="true" />
               Sortear llaves
             </Button>
@@ -440,25 +478,58 @@ export function BracketsPage() {
         </Card>
       )}
 
+      {/* Once drawn, the bracket and the qualifiers can be minimized to put the matches first. */}
+      {knockout && !editing && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-800 bg-neutral-900 px-4 py-2.5">
+          <p className="text-sm text-neutral-400">
+            {collapsed
+              ? `Cuadro de ${String(knockout.size)} y clasificados minimizados: los partidos de llaves quedan arriba.`
+              : `Cuadro de ${String(knockout.size)} y clasificados de cada grupo.`}
+          </p>
+          <Button
+            variant="ghost"
+            className="h-8 px-3 text-xs"
+            aria-expanded={!collapsed}
+            onClick={() => {
+              setCollapsed(!collapsed);
+            }}
+          >
+            {collapsed ? (
+              <>
+                <Maximize2 className="size-3.5" aria-hidden="true" />
+                Mostrar cuadro
+              </>
+            ) : (
+              <>
+                <Minimize2 className="size-3.5" aria-hidden="true" />
+                Minimizar cuadro
+              </>
+            )}
+          </Button>
+        </div>
+      )}
+
       {/* Who qualified from each group and where they sit in the bracket. */}
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <QualifierList
-          title="Primeros de grupo"
-          place={1}
-          qualifiers={qualifiers}
-          positionOf={positionOf}
-          size={size}
-        />
-        {settings.qualifiersPerGroup === 2 && (
+      {!(knockout && collapsed && !editing) && (
+        <div className="grid items-start gap-4 lg:grid-cols-2">
           <QualifierList
-            title="Segundos de grupo"
-            place={2}
+            title="Primeros de grupo"
+            place={1}
             qualifiers={qualifiers}
             positionOf={positionOf}
             size={size}
           />
-        )}
-      </div>
+          {settings.qualifiersPerGroup === 2 && (
+            <QualifierList
+              title="Segundos de grupo"
+              place={2}
+              qualifiers={qualifiers}
+              positionOf={positionOf}
+              size={size}
+            />
+          )}
+        </div>
+      )}
 
       {knockout && editing ? (
         <Card className="p-5">
@@ -474,9 +545,11 @@ export function BracketsPage() {
         </Card>
       ) : knockout ? (
         <>
-          <Card className="p-5">
-            <BracketView draw={knockout} describe={describe} />
-          </Card>
+          {!collapsed && (
+            <Card className="p-5">
+              <BracketView draw={knockout} describe={describe} />
+            </Card>
+          )}
           {knockout.warnings.length > 0 && (
             <ul className="flex flex-col gap-1 rounded-xl border border-tertiary-500/40 bg-tertiary-500/10 px-4 py-3 text-sm text-tertiary-200">
               {knockout.warnings.map((warning) => (
@@ -534,7 +607,7 @@ export function BracketsPage() {
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <Button onClick={drawKnockout} disabled={notReady !== null}>
+            <Button onClick={draw} disabled={notReady !== null}>
               <Shuffle className="size-4" aria-hidden="true" />
               Sortear llaves
             </Button>
