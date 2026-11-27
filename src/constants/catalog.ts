@@ -52,8 +52,8 @@ export const GENDERS: { value: Gender; label: string }[] = [
 export const CATEGORIES: CatalogItem[] = [
   { id: 'sub-11', name: 'Sub 11', available: true },
   { id: 'sub-13', name: 'Sub 13', available: true },
-  { id: 'sub-16', name: 'Sub 16', available: true },
+  { id: 'sub-15', name: 'Sub 15', available: true },
   { id: 'sub-19', name: 'Sub 19', available: true },
-  { id: 'mayores', name: 'Mayores (Libre)', available: true },
-  { id: 'senior', name: 'Senior', available: true },
+  { id: 'sub-21', name: 'Sub 21', available: true },
+  { id: 'mayores', name: 'Mayores', available: true },
 ];

@@ -40,7 +40,7 @@ async function downloadTemplate() {
   XLSX.writeFile(book, 'plantilla-jugadores.xlsx');
 }
 
-/** "Sub 19: 30 · Sub 16: 12" (players to import, by tournament category). */
+/** "Sub 19: 30 · Sub 15: 12" (players to import, by tournament category). */
 function categoriesOf({ players }: ImportPreview): string {
   const counts = new Map<string, number>();
   for (const player of players) {
