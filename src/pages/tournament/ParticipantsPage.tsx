@@ -1,5 +1,18 @@
-import { Info, Pencil, Search, Trash2, Upload, UserPlus } from 'lucide-react';
-import { useState } from 'react';
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronDown,
+  Filter,
+  Info,
+  Pencil,
+  Search,
+  Trash2,
+  Upload,
+  UserPlus,
+  Users,
+  X,
+} from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import type { Player } from '../../api/types.ts';
 import { Button } from '../../components/ui/Button.tsx';
@@ -38,6 +51,283 @@ function initials(name: string): string {
 const iconButtonClass =
   'grid size-8 place-items-center rounded-lg text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-white';
 
+type SortKey = 'seed' | 'bib' | 'name' | 'delegation' | 'gender' | 'category' | 'ranking';
+interface Sort {
+  key: SortKey;
+  direction: 'asc' | 'desc';
+}
+
+/** Name of each column, as said in "Ordenado por …". */
+const SORT_NAMES: Record<SortKey, string> = {
+  seed: 'siembra',
+  bib: 'Nr.',
+  name: 'nombre',
+  delegation: 'liga',
+  gender: 'género',
+  category: 'categoría',
+  ranking: 'ranking',
+};
+
+/** "de menor a mayor", "de la A a la Z"… for a column and a direction. */
+function directionText(key: SortKey, direction: Sort['direction']): string {
+  const text = key === 'name' || key === 'delegation' || key === 'category' || key === 'gender';
+  if (text) return direction === 'asc' ? 'de la A a la Z' : 'de la Z a la A';
+  return direction === 'asc' ? 'de menor a mayor' : 'de mayor a menor';
+}
+
+/** The players sorted by a column; empty values (no ranking, no gender…) always last. */
+function sortPlayers(players: Player[], sort: Sort | null, seeds: Map<string, number>): Player[] {
+  if (!sort) return players;
+  const valueOf = (player: Player): string | number | null => {
+    switch (sort.key) {
+      case 'seed':
+        return seeds.get(player.id) ?? null;
+      case 'bib':
+        return player.bib;
+      case 'name':
+        return player.name;
+      case 'delegation':
+        return player.delegationCode ?? player.delegation;
+      case 'gender':
+        return player.gender;
+      case 'category':
+        return player.category;
+      case 'ranking':
+        return player.ranking;
+    }
+  };
+  const sign = sort.direction === 'asc' ? 1 : -1;
+  return players.toSorted((a, b) => {
+    const [first, second] = [valueOf(a), valueOf(b)];
+    if (first === null || first === '') return second === null || second === '' ? 0 : 1;
+    if (second === null || second === '') return -1;
+    const order =
+      typeof first === 'number' && typeof second === 'number'
+        ? first - second
+        : String(first).localeCompare(String(second), 'es', { sensitivity: 'base' });
+    // Ties by Nr., so the order is always the same.
+    return order === 0 ? a.bib - b.bib : order * sign;
+  });
+}
+
+/** A choice of a column's menu. */
+interface MenuItem {
+  label: string;
+  icon: typeof ArrowUp;
+  /** Highlighted: it's what the column has now. */
+  current: boolean;
+  onSelect: () => void;
+  /** Shown apart, at the end ("Quitar orden"). */
+  secondary?: boolean;
+}
+
+/**
+ * A column title with a small menu button, like a spreadsheet's. The button shows `icon` and
+ * stands out while the column is sorted or filtered (`active`).
+ */
+function ColumnMenu({
+  label,
+  name,
+  active,
+  icon: Icon,
+  items,
+  align = 'left',
+}: {
+  label: ReactNode;
+  /** "Ordenar por Nr.", "Filtrar por género": the button's name. */
+  name: string;
+  active: boolean;
+  icon: typeof ArrowUp;
+  items: MenuItem[];
+  align?: 'left' | 'right';
+}) {
+  // Where the menu opens (fixed, so the table's scroll box doesn't cut it), or null.
+  const [menuAt, setMenuAt] = useState<{ top: number; left?: number; right?: number } | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  // Closes on a click outside, Escape or scrolling.
+  useEffect(() => {
+    if (!menuAt) return;
+    const close = (event: Event) => {
+      if (event instanceof MouseEvent && menuRef.current?.contains(event.target as Node)) return;
+      if (event instanceof KeyboardEvent && event.key !== 'Escape') return;
+      setMenuAt(null);
+    };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', close);
+    window.addEventListener('scroll', close, true);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', close);
+      window.removeEventListener('scroll', close, true);
+    };
+  }, [menuAt]);
+
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 ${align === 'right' ? 'flex-row-reverse' : ''} ${
+        active ? 'text-primary-300' : ''
+      }`}
+    >
+      {label}
+      <button
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={menuAt !== null}
+        aria-label={name}
+        title={name}
+        onClick={(event) => {
+          if (menuAt) {
+            setMenuAt(null);
+            return;
+          }
+          const box = event.currentTarget.getBoundingClientRect();
+          // Under the button; a right-aligned column opens it towards the left.
+          setMenuAt(
+            align === 'right'
+              ? { top: box.bottom + 4, right: window.innerWidth - box.right }
+              : { top: box.bottom + 4, left: box.left },
+          );
+        }}
+        className={`grid size-5 place-items-center rounded border transition-colors ${
+          active
+            ? 'border-primary-500/60 bg-primary-500/15 text-primary-200'
+            : 'border-neutral-700 text-neutral-400 hover:border-neutral-500 hover:text-white'
+        }`}
+      >
+        <Icon className="size-3" aria-hidden="true" />
+      </button>
+      {menuAt && (
+        <div
+          ref={menuRef}
+          role="menu"
+          style={menuAt}
+          className="fixed z-30 w-max rounded-xl border border-neutral-700 bg-neutral-900 p-1 font-sans text-sm tracking-normal whitespace-nowrap normal-case shadow-xl"
+        >
+          {items.map((item) => (
+            <button
+              key={item.label}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                item.onSelect();
+                setMenuAt(null);
+              }}
+              className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left ${
+                item.secondary ? 'mt-1 border-t border-neutral-800' : ''
+              } ${
+                item.current
+                  ? 'bg-primary-500/15 text-primary-200'
+                  : item.secondary
+                    ? 'text-neutral-400 hover:bg-neutral-800 hover:text-white'
+                    : 'text-neutral-200 hover:bg-neutral-800'
+              }`}
+            >
+              <item.icon className="size-4 shrink-0" aria-hidden="true" />
+              {item.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </span>
+  );
+}
+
+/** A column that sorts the table: ascending, descending, or back to the list's own order. */
+function SortHeader({
+  label,
+  sortKey,
+  sort,
+  onSort,
+  align = 'left',
+}: {
+  label: ReactNode;
+  sortKey: SortKey;
+  sort: Sort | null;
+  onSort: (sort: Sort | null) => void;
+  align?: 'left' | 'right';
+}) {
+  const active = sort?.key === sortKey;
+  const items: MenuItem[] = (['asc', 'desc'] as const).map((direction) => ({
+    label: `Ordenar ${directionText(sortKey, direction)}`,
+    icon: direction === 'asc' ? ArrowUp : ArrowDown,
+    current: active && sort.direction === direction,
+    onSelect: () => {
+      onSort({ key: sortKey, direction });
+    },
+  }));
+  if (active) {
+    items.push({
+      label: 'Quitar orden',
+      icon: X,
+      current: false,
+      secondary: true,
+      onSelect: () => {
+        onSort(null);
+      },
+    });
+  }
+  return (
+    <ColumnMenu
+      label={label}
+      name={`Ordenar por ${SORT_NAMES[sortKey]}`}
+      active={active}
+      icon={!active ? ChevronDown : sort.direction === 'asc' ? ArrowUp : ArrowDown}
+      items={items}
+      align={align}
+    />
+  );
+}
+
+/** No filter on a column: everyone is shown. */
+const ALL = 'all';
+
+/** Players shown by gender: everyone, women or men. */
+type GenderFilter = typeof ALL | 'F' | 'M';
+
+/**
+ * A column that filters the table (gender, category), not an order: the first choice shows
+ * everyone (`ALL`), the others only the players with that value.
+ */
+function FilterHeader<Value extends string>({
+  label,
+  name,
+  value,
+  choices,
+  onChange,
+}: {
+  label: ReactNode;
+  /** "Filtrar por género". */
+  name: string;
+  value: Value;
+  /** The first one is "everyone" (value ALL). */
+  choices: { value: Value; label: string }[];
+  onChange: (value: Value) => void;
+}) {
+  return (
+    <ColumnMenu
+      label={label}
+      name={name}
+      active={value !== ALL}
+      icon={value === ALL ? ChevronDown : Filter}
+      items={choices.map((choice) => ({
+        label: choice.label,
+        icon: choice.value === ALL ? Users : Filter,
+        current: value === choice.value,
+        onSelect: () => {
+          onChange(choice.value);
+        },
+      }))}
+    />
+  );
+}
+
+/** aria-sort of a column header. */
+function ariaSort(sort: Sort | null, key: SortKey): 'ascending' | 'descending' | undefined {
+  if (sort?.key !== key) return undefined;
+  return sort.direction === 'asc' ? 'ascending' : 'descending';
+}
+
 type OpenModal =
   | 'add'
   | 'import'
@@ -66,6 +356,10 @@ export function ParticipantsPage() {
   const showAll = scope === 'all';
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
+  const [sort, setSort] = useState<Sort | null>(null);
+  const [gender, setGender] = useState<GenderFilter>(ALL);
+  // Category shown in "Todos los inscritos" (ALL = every category).
+  const [categoryFilter, setCategoryFilter] = useState<string>(ALL);
   const seeds = seedNumbers(players);
   const closeModal = () => {
     setOpenModal(null);
@@ -77,7 +371,23 @@ export function ParticipantsPage() {
       ?.name ?? null;
 
   const listed = showAll ? view.allPlayers.toSorted((a, b) => a.bib - b.bib) : players;
-  const matching = listed.filter((player) => matchesPlayer(player, query));
+  // Sorted by the column chosen (none: the list's own order, by ranking or by Nr.).
+  const matching = sortPlayers(
+    listed.filter(
+      (player) =>
+        matchesPlayer(player, query) &&
+        (gender === ALL || player.gender === gender) &&
+        // Only "Todos los inscritos" has the category column (a competition is one category).
+        (!showAll || categoryFilter === ALL || player.category === categoryFilter),
+    ),
+    sort,
+    seeds,
+  );
+  const sortBy = (next: Sort | null) => {
+    setSort(next);
+    setPage(1);
+  };
+  const headerProps = (key: SortKey) => ({ sortKey: key, sort, onSort: sortBy });
   // The page asked for, kept within the pages there are (e.g. after removing players).
   const pages = Math.max(1, Math.ceil(matching.length / pageSize));
   const currentPage = Math.min(page, pages);
@@ -165,6 +475,8 @@ export function ParticipantsPage() {
               onClick={() => {
                 setScope(value);
                 setPage(1);
+                // Each list starts in its own order (the seed column only exists in one).
+                setSort(null);
               }}
               className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
                 scope === value
@@ -208,42 +520,92 @@ export function ParticipantsPage() {
           <thead>
             <tr className="border-b border-neutral-800 text-left font-display text-xs tracking-wider text-neutral-500 uppercase">
               {!showAll && (
-                <th scope="col" className="w-12 py-3 pr-1 pl-4 font-medium sm:w-20 sm:px-5">
-                  <abbr
-                    title="Siembra en la categoría (1 = mejor ranking)"
-                    className="no-underline"
-                  >
-                    <span className="hidden sm:inline">Siembra</span>
-                    <span className="sm:hidden">#</span>
-                  </abbr>
+                <th
+                  scope="col"
+                  aria-sort={ariaSort(sort, 'seed')}
+                  className="w-12 py-3 pr-1 pl-4 font-medium sm:w-24 sm:px-5"
+                >
+                  <SortHeader
+                    {...headerProps('seed')}
+                    label={
+                      <abbr
+                        title="Siembra en la categoría (1 = mejor ranking)"
+                        className="no-underline"
+                      >
+                        <span className="hidden sm:inline">Siembra</span>
+                        <span className="sm:hidden">#</span>
+                      </abbr>
+                    }
+                  />
                 </th>
               )}
               <th
                 scope="col"
-                className={`w-14 py-3 font-medium ${showAll ? 'pr-2 pl-4 sm:pl-5' : 'px-2'}`}
+                aria-sort={ariaSort(sort, 'bib')}
+                className={`w-16 py-3 font-medium ${showAll ? 'pr-2 pl-4 sm:pl-5' : 'px-2'}`}
               >
-                <abbr title="Número del jugador" className="no-underline">
-                  Nr.
-                </abbr>
+                <SortHeader
+                  {...headerProps('bib')}
+                  label={
+                    <abbr title="Número del jugador" className="no-underline">
+                      Nr.
+                    </abbr>
+                  }
+                />
               </th>
-              <th scope="col" className="px-3 py-3 font-medium">
-                Jugador
+              <th scope="col" aria-sort={ariaSort(sort, 'name')} className="px-3 py-3 font-medium">
+                <SortHeader {...headerProps('name')} label="Jugador" />
               </th>
-              <th scope="col" className="hidden px-3 py-3 font-medium md:table-cell">
-                Liga
+              <th
+                scope="col"
+                aria-sort={ariaSort(sort, 'delegation')}
+                className="hidden px-3 py-3 font-medium md:table-cell"
+              >
+                <SortHeader {...headerProps('delegation')} label="Liga" />
               </th>
               <th scope="col" className="hidden px-3 py-3 font-medium sm:table-cell">
-                <abbr title="Género" className="no-underline">
-                  Gén.
-                </abbr>
+                <FilterHeader<GenderFilter>
+                  name="Filtrar por género"
+                  value={gender}
+                  choices={[
+                    { value: ALL, label: 'Todos' },
+                    { value: 'F', label: 'Solo femenino' },
+                    { value: 'M', label: 'Solo masculino' },
+                  ]}
+                  onChange={(value) => {
+                    setGender(value);
+                    setPage(1);
+                  }}
+                  label={
+                    <abbr title="Género" className="no-underline">
+                      Gén.
+                    </abbr>
+                  }
+                />
               </th>
               {showAll && (
                 <th scope="col" className="hidden px-3 py-3 font-medium sm:table-cell">
-                  Categoría
+                  <FilterHeader<string>
+                    label="Categoría"
+                    name="Filtrar por categoría"
+                    value={categoryFilter}
+                    choices={[
+                      { value: ALL, label: 'Todas' },
+                      ...settings.categories.map((name) => ({ value: name, label: name })),
+                    ]}
+                    onChange={(value) => {
+                      setCategoryFilter(value);
+                      setPage(1);
+                    }}
+                  />
                 </th>
               )}
-              <th scope="col" className="px-3 py-3 text-right font-medium">
-                Ranking
+              <th
+                scope="col"
+                aria-sort={ariaSort(sort, 'ranking')}
+                className="px-3 py-3 text-right font-medium"
+              >
+                <SortHeader {...headerProps('ranking')} label="Ranking" align="right" />
               </th>
               <th scope="col" className="py-3 pr-4 sm:px-5">
                 <span className="sr-only">Acciones</span>
@@ -256,7 +618,9 @@ export function ParticipantsPage() {
                 <td colSpan={7} className="px-5 py-8 text-center text-sm text-neutral-400">
                   {listed.length === 0
                     ? 'Todavía no hay jugadores inscritos.'
-                    : 'Ningún jugador coincide con la búsqueda.'}
+                    : gender === ALL && (!showAll || categoryFilter === ALL)
+                      ? 'Ningún jugador coincide con la búsqueda.'
+                      : 'Ningún jugador coincide con los filtros: cambia el de género o el de categoría.'}
                 </td>
               </tr>
             )}
