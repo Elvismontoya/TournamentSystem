@@ -35,7 +35,7 @@ function ToastItem({ toast, onClose }: { toast: Toast; onClose: (id: number) => 
   return (
     <li
       role={toast.tone === 'error' ? 'alert' : 'status'}
-      className={`flex items-start gap-3 rounded-xl border bg-neutral-900 px-4 py-3 text-sm shadow-2xl shadow-black/50 ${style}`}
+      className={`flex animate-slide-in items-start gap-3 rounded-xl border bg-neutral-900 px-4 py-3 text-sm shadow-2xl shadow-black/50 ${style}`}
     >
       <Icon className={`mt-0.5 size-5 shrink-0 ${iconStyle}`} aria-hidden="true" />
       <div className="min-w-0 flex-1">

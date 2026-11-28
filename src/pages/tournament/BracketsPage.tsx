@@ -133,7 +133,7 @@ function KnockoutMatches({
               )}
             </div>
             {open && round.playable.length > 0 && (
-              <ol className="grid gap-4 xl:grid-cols-2">
+              <ol className="grid animate-unfold grid-cols-1 gap-4 xl:grid-cols-2">
                 {round.playable.map((match) => {
                   const [a, b] = match.entrants;
                   if (a.kind !== 'player' || b.kind !== 'player') return null;
@@ -511,7 +511,7 @@ export function BracketsPage() {
 
       {/* Who qualified from each group and where they sit in the bracket. */}
       {!(knockout && collapsed && !editing) && (
-        <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
           <QualifierList
             title="Primeros de grupo"
             place={1}
@@ -546,7 +546,7 @@ export function BracketsPage() {
       ) : knockout ? (
         <>
           {!collapsed && (
-            <Card className="p-5">
+            <Card className="animate-unfold p-5">
               <BracketView draw={knockout} describe={describe} />
             </Card>
           )}

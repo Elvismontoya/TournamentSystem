@@ -28,7 +28,18 @@ export function AppLayout() {
   };
 
   return (
-    <div className="flex min-h-svh flex-col">
+    <div className="relative isolate flex min-h-svh flex-col">
+      {/* The app's background on every page: a cobalt glow at the top and lights drifting
+          slowly (index.css, app-light). Fixed, behind everything, never in the way. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 -z-10 overflow-hidden no-print"
+      >
+        <div className="absolute inset-x-0 top-0 h-[28rem] bg-linear-to-b from-primary-950/60 to-transparent" />
+        <div className="app-light app-light-a" />
+        <div className="app-light app-light-b" />
+        <div className="app-light app-light-c" />
+      </div>
       <TopBar onLogout={context.openLogin} />
 
       <main className="flex-1">

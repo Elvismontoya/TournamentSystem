@@ -15,7 +15,7 @@ export function PlayerBib({ value }: { value: number }) {
   return (
     <span
       title="Número del jugador (Nr.)"
-      className="inline-grid h-5 min-w-7 shrink-0 place-items-center rounded bg-primary-500/15 px-1 font-display text-[11px] font-bold text-primary-200 tabular-nums"
+      className="inline-grid h-5 min-w-7 shrink-0 place-items-center rounded bg-primary-500/15 px-1 font-mono text-[11px] font-medium text-primary-200 tabular-nums"
     >
       {value}
     </span>

@@ -1,22 +1,24 @@
 @import 'tailwindcss';
 
 /*
- * Design system
- * Primary #4F46E5 · Secondary #22C55E · Tertiary #F97316 · Neutral #0B0E14
- * Headline / Label: Outfit · Body: Hanken Grotesk
+ * Design system (tasteskill deal for software: palette "cool-grey-cobalt", type "host").
+ * Primary cobalt #1F2DE6 · Secondary #22C55E (finished, qualified) · Tertiary #F97316 (seeds,
+ * warnings) · Neutral #0B0E14. Green, the first palette dealt, already means "finished" here,
+ * so the cobalt one is used. No violet.
+ * Type: Host Grotesk (headlines 500, text 400) · JetBrains Mono (numbers).
  */
 @theme {
-  --color-primary-50: #eef2ff;
-  --color-primary-100: #e0e7ff;
-  --color-primary-200: #c7d2fe;
-  --color-primary-300: #a5b4fc;
-  --color-primary-400: #818cf8;
-  --color-primary-500: #6366f1;
-  --color-primary-600: #4f46e5;
-  --color-primary-700: #4338ca;
-  --color-primary-800: #3730a3;
-  --color-primary-900: #312e81;
-  --color-primary-950: #1e1b4b;
+  --color-primary-50: #eef1ff;
+  --color-primary-100: #dde3ff;
+  --color-primary-200: #bcc7ff;
+  --color-primary-300: #93a3fb;
+  --color-primary-400: #6478f5;
+  --color-primary-500: #3d4ff0;
+  --color-primary-600: #1f2de6;
+  --color-primary-700: #1923bd;
+  --color-primary-800: #182096;
+  --color-primary-900: #191f74;
+  --color-primary-950: #0f1345;
 
   --color-secondary-50: #f0fdf4;
   --color-secondary-100: #dcfce7;
@@ -42,21 +44,188 @@
   --color-tertiary-900: #7c2d12;
   --color-tertiary-950: #431407;
 
-  --color-neutral-50: #f4f5f7;
-  --color-neutral-100: #e6e8ec;
-  --color-neutral-200: #c9ccd4;
-  --color-neutral-300: #a4a9b5;
-  --color-neutral-400: #7c8191;
-  --color-neutral-500: #5c6170;
-  --color-neutral-600: #434754;
-  --color-neutral-700: #31343e;
-  --color-neutral-800: #23262e;
-  --color-neutral-850: #1b1d24;
-  --color-neutral-900: #14161c;
-  --color-neutral-950: #0b0e14;
+  /* Slate greys with a touch of the cobalt, so cards and tables sit in the blue background. */
+  --color-neutral-50: #f3f5f9;
+  --color-neutral-100: #e4e8f0;
+  --color-neutral-200: #c8cedb;
+  --color-neutral-300: #a3abbd;
+  --color-neutral-400: #7d869b;
+  --color-neutral-500: #5c6479;
+  --color-neutral-600: #434a5e;
+  --color-neutral-700: #30364b;
+  --color-neutral-800: #22283a;
+  --color-neutral-850: #1a1f30;
+  --color-neutral-900: #141828;
+  --color-neutral-950: #0a0d18;
 
-  --font-sans: 'Hanken Grotesk', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Outfit', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Host Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Host Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Motion: short and calm (hover steps, presses, lifts). */
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /*
+   * Entrances: once, under 300ms (a section, a modal, a toast, a block opened). Fill mode
+   * "backwards", never "both": once over, the animation must leave no transform behind, or the
+   * element becomes the containing block of its fixed descendants (the column menus would
+   * open in the wrong place).
+   */
+  --animate-enter: enter 280ms var(--ease-out-soft) backwards;
+  --animate-pop: pop 200ms var(--ease-out-soft) backwards;
+  --animate-slide-in: slide-in 260ms var(--ease-out-soft) backwards;
+  --animate-unfold: unfold 220ms var(--ease-out-soft) backwards;
+
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: translateY(6px) scale(0.97);
+    }
+  }
+  @keyframes slide-in {
+    from {
+      opacity: 0;
+      transform: translateX(24px);
+    }
+  }
+  @keyframes unfold {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+}
+
+/* Under reduced motion everything appears at once. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-enter,
+  .animate-pop,
+  .animate-slide-in,
+  .animate-unfold {
+    animation: none;
+  }
+}
+
+/* ---------- Home page ---------- */
+
+/*
+ * The app's background (every page): the cobalt glow at the top and lights drifting slowly
+ * behind everything. Soft radial gradients, not blur filters, so moving them stays cheap.
+ */
+@keyframes drift-a {
+  to {
+    transform: translate(10vw, 14vh) scale(1.15);
+  }
+}
+@keyframes drift-b {
+  to {
+    transform: translate(-12vw, -10vh) scale(0.9);
+  }
+}
+@keyframes drift-c {
+  to {
+    transform: translate(8vw, -12vh) scale(1.1);
+  }
+}
+.app-light {
+  position: absolute;
+  border-radius: 9999px;
+  will-change: transform;
+}
+.app-light-a {
+  top: -18rem;
+  left: -12rem;
+  width: 52rem;
+  height: 52rem;
+  background: radial-gradient(closest-side, rgb(31 45 230 / 0.28), transparent);
+  animation: drift-a 18s ease-in-out infinite alternate;
+}
+.app-light-b {
+  top: 8rem;
+  right: -16rem;
+  width: 44rem;
+  height: 44rem;
+  background: radial-gradient(closest-side, rgb(34 197 94 / 0.12), transparent);
+  animation: drift-b 22s ease-in-out infinite alternate;
+}
+.app-light-c {
+  bottom: -20rem;
+  left: 30%;
+  width: 48rem;
+  height: 48rem;
+  background: radial-gradient(closest-side, rgb(61 79 240 / 0.16), transparent);
+  animation: drift-c 26s ease-in-out infinite alternate;
+}
+
+/* A point scored in the live preview: the number pops and glows. */
+@keyframes point {
+  0% {
+    transform: scale(1.35);
+    color: var(--color-secondary-300);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.point-pop {
+  display: inline-block;
+  animation: point 380ms var(--ease-out-soft);
+}
+
+/* The steps' line draws once when the section comes into view (the page's moment). */
+@keyframes draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+.draw-line {
+  transform-origin: left;
+  animation: draw 1.2s var(--ease-out-soft) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-light,
+  .point-pop,
+  .draw-line {
+    animation: none;
+  }
+}
+
+/* The modal's backdrop fades in with it. */
+dialog[open]::backdrop {
+  animation: backdrop-in 200ms ease-out both;
+}
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A linked card lifts 2px on hover (the tasteskill hover layer); rests under reduced motion. */
+@utility lift {
+  transition:
+    transform 180ms var(--ease-out-soft),
+    border-color 180ms var(--ease-out-soft),
+    box-shadow 180ms var(--ease-out-soft);
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 32px -16px rgb(31 45 230 / 0.45);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+
+    &:hover {
+      transform: none;
+    }
+  }
 }
 
 /* Page container: uses most of the screen, with gutters that grow with it. */
@@ -100,6 +269,18 @@
   h2,
   h3 {
     @apply font-display text-neutral-50;
+    letter-spacing: -0.02em;
+  }
+
+  /* Every control shows a clear ring when reached with the keyboard. */
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-primary-400);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: rgb(61 79 240 / 0.45);
+    color: white;
   }
 
   /* Print pages (planillas, llaves): black on white, on screen and on paper. */

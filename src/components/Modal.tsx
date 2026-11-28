@@ -37,7 +37,7 @@ export function Modal({ open, onClose, title, description, size = 'md', children
         // Only the backdrop area has the <dialog> itself as target.
         if (event.target === event.currentTarget) onClose();
       }}
-      className={`m-auto w-[calc(100%-2rem)] ${size === 'lg' ? 'max-w-3xl' : 'max-w-xl'} max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-neutral-800 bg-neutral-900 p-0 text-neutral-200 shadow-2xl backdrop:bg-black/70`}
+      className={`m-auto w-[calc(100%-2rem)] ${size === 'lg' ? 'max-w-3xl' : 'max-w-xl'} max-h-[calc(100dvh-2rem)] animate-pop overflow-y-auto rounded-2xl border border-neutral-800 bg-neutral-900 p-0 text-neutral-200 shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-sm`}
     >
       <div className="p-6">
         <div className="flex items-start justify-between gap-4">

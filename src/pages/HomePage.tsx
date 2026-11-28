@@ -18,6 +18,7 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { LiveBadge } from '../components/LiveBadge.tsx';
 import { Button } from '../components/ui/Button.tsx';
@@ -141,12 +142,73 @@ const GROUP = [
   { player: 'Diego Rojas', won: 0, sets: '1-9', pts: 3, dot: 'bg-neutral-400' },
 ];
 
+/** The first three games of the live match (Carlos Silva 2-1); the 4th is played live. */
 const LIVE_GAMES = [
   ['11', '8'],
   ['9', '11'],
   ['11', '6'],
-  ['7', '5'],
 ];
+
+/** Who wins each point of the 4th game (A: Carlos Silva, B: Marcos Ruiz): 11-9 for A. */
+const POINTS = 'ABAABABBAABABABAABBA';
+const POINT_MS = 320;
+/** Time the result stays before the game is played again. */
+const HOLD_MS = 1800;
+
+/** True when the visitor asked for less motion. */
+function prefersReducedMotion(): boolean {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/**
+ * The live game of the preview: point after point to 11-9, the result held a moment, and again.
+ * With reduced motion it stays on the result.
+ */
+function useLiveGame(): { a: number; b: number; over: boolean } {
+  const [still] = useState(prefersReducedMotion);
+  const [played, setPlayed] = useState(() => (still ? POINTS.length : 6));
+  useEffect(() => {
+    if (still) return;
+    const over = played >= POINTS.length;
+    const timer = setTimeout(
+      () => {
+        setPlayed(over ? 0 : played + 1);
+      },
+      over ? HOLD_MS : POINT_MS,
+    );
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [still, played]);
+  const scored = POINTS.slice(0, played);
+  // Plain ASCII letters: counting them by removing the other one is safe.
+  const a = scored.replaceAll('B', '').length;
+  return { a, b: scored.length - a, over: played >= POINTS.length };
+}
+
+/** True once the element has come into view (it stays true). */
+function useSeen<T extends Element>(): [React.RefObject<T | null>, boolean] {
+  const ref = useRef<T>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || seen) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) setSeen(true);
+      },
+      { threshold: 0.4 },
+    );
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+    };
+  }, [seen]);
+  return [ref, seen];
+}
+
+/** Delay of each hero part's entrance (staggered, once on load). */
+const delay = (ms: number) => ({ animationDelay: `${String(ms)}ms` });
 
 function SectionHeading({
   eyebrow,
@@ -168,12 +230,14 @@ function SectionHeading({
   );
 }
 
-/** Decorative product preview for the hero: a group table and a live match. */
+/** Decorative product preview for the hero: a group table and a match played live, point by point. */
 function HeroPreview() {
+  const live = useLiveGame();
+  const sets = live.over ? ['3', '1'] : ['2', '1'];
   return (
     <div className="relative" aria-hidden="true">
       <div className="absolute -inset-6 rounded-[2rem] bg-primary-600/20 blur-3xl" />
-      <Card className="relative flex flex-col gap-4 p-0">
+      <Card className="relative flex flex-col gap-4 bg-neutral-900/80 p-0 backdrop-blur-md">
         <div className="flex items-center justify-between border-b border-neutral-800 px-5 py-4">
           <div>
             <p className="font-display font-semibold text-white">Open Nacional 2026</p>
@@ -216,26 +280,39 @@ function HeroPreview() {
               <ListOrdered className="size-3.5" />
               Grupo 3
             </span>
-            <span className="text-secondary-400">4.º juego</span>
+            <span className={live.over ? 'font-medium text-secondary-300' : 'text-secondary-400'}>
+              {live.over ? 'Ganó Carlos Silva 3-1' : '4.º juego'}
+            </span>
           </div>
           <div className="mt-2 grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 text-sm">
             <span className="text-white">Carlos Silva</span>
-            <span className="flex gap-3 font-display tabular-nums">
+            <span className="flex gap-3 font-mono tabular-nums">
               {LIVE_GAMES.map(([home], i) => (
                 <span key={i} className="w-5 text-center text-neutral-200">
                   {home}
                 </span>
               ))}
-              <span className="w-5 text-center font-bold text-white">2</span>
+              {/* The game being played: each point pops. */}
+              <span className="w-5 text-center text-secondary-300">
+                <span key={live.a} className="point-pop">
+                  {live.a}
+                </span>
+              </span>
+              <span className="w-5 text-center font-bold text-white">{sets[0]}</span>
             </span>
             <span className="text-neutral-300">Marcos Ruiz</span>
-            <span className="flex gap-3 font-display tabular-nums">
+            <span className="flex gap-3 font-mono tabular-nums">
               {LIVE_GAMES.map(([, away], i) => (
                 <span key={i} className="w-5 text-center text-neutral-400">
                   {away}
                 </span>
               ))}
-              <span className="w-5 text-center font-bold text-neutral-400">1</span>
+              <span className="w-5 text-center text-neutral-300">
+                <span key={live.b} className="point-pop">
+                  {live.b}
+                </span>
+              </span>
+              <span className="w-5 text-center font-bold text-neutral-400">{sets[1]}</span>
             </span>
           </div>
         </div>
@@ -246,28 +323,31 @@ function HeroPreview() {
 
 export function HomePage() {
   const { openCreateTournament } = useOutletContext<AppLayoutContext>();
+  const [stepsRef, stepsSeen] = useSeen<HTMLOListElement>();
 
   return (
     <>
-      {/* Hero */}
-      <section className="relative overflow-hidden border-b border-neutral-800">
-        <div className="absolute inset-x-0 top-0 h-96 bg-linear-to-b from-primary-950/70 to-transparent" />
+      {/* Hero (the lights behind it are the whole app's background, AppLayout). */}
+      <section className="relative border-b border-neutral-800/70">
         <div className="page-container relative grid items-center gap-12 py-16 lg:grid-cols-2 lg:py-24 2xl:gap-20">
           <div>
-            <p className="inline-flex items-center gap-2 rounded-full border border-neutral-800 bg-neutral-900 px-3 py-1 text-xs text-neutral-300">
+            <p className="inline-flex animate-enter items-center gap-2 rounded-full border border-neutral-800 bg-neutral-900 px-3 py-1 text-xs text-neutral-300">
               <span className="size-1.5 rounded-full bg-secondary-500" aria-hidden="true" />
               Tenis de mesa · Fútbol · Baloncesto · Voleibol y más
             </p>
-            <h1 className="mt-5 text-4xl leading-tight font-bold sm:text-5xl 2xl:text-6xl">
+            <h1
+              style={delay(90)}
+              className="mt-5 animate-enter text-4xl leading-tight font-medium sm:text-5xl 2xl:text-6xl"
+            >
               Organiza tu torneo: <span className="text-primary-300">grupos</span>, llaves y{' '}
               <span className="text-secondary-400">resultados en vivo</span>
             </h1>
-            <p className="mt-5 max-w-xl text-lg text-neutral-400">
+            <p style={delay(180)} className="mt-5 max-w-xl animate-enter text-lg text-neutral-400">
               Del sorteo a la final en un solo lugar, para cualquier deporte. Inscribe a los
               participantes, sortea los grupos y las llaves, carga resultados desde el celular y
               comparte todo con un enlace.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div style={delay(270)} className="mt-8 flex animate-enter flex-wrap gap-3">
               <Button onClick={openCreateTournament} className="h-11 px-5 text-base">
                 Crear mi torneo
                 <ArrowRight className="size-4" aria-hidden="true" />
@@ -279,12 +359,14 @@ export function HomePage() {
                 Ver mis torneos
               </Link>
             </div>
-            <p className="mt-6 text-sm text-neutral-500">
+            <p style={delay(340)} className="mt-6 animate-enter text-sm text-neutral-500">
               Para clubes, ligas, colegios, federaciones y torneos abiertos.
             </p>
           </div>
 
-          <HeroPreview />
+          <div style={delay(220)} className="animate-pop">
+            <HeroPreview />
+          </div>
         </div>
       </section>
 
@@ -336,8 +418,14 @@ export function HomePage() {
         />
         <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {FEATURES.map(({ title, text, icon: Icon, tone }) => (
-            <Card key={title} className="flex flex-col gap-3">
-              <span className={`grid size-10 place-items-center rounded-xl ${tone}`}>
+            <Card
+              key={title}
+              className="group flex flex-col gap-3 transition-colors duration-200 hover:border-neutral-700"
+            >
+              {/* The icon answers the pointer: it grows a little and lights up. */}
+              <span
+                className={`grid size-10 place-items-center rounded-xl transition-transform duration-200 ease-out group-hover:scale-110 motion-reduce:transform-none ${tone}`}
+              >
                 <Icon className="size-5" aria-hidden="true" />
               </span>
               <h3 className="font-semibold">{title}</h3>
@@ -351,10 +439,26 @@ export function HomePage() {
       <section className="border-y border-neutral-800 bg-neutral-900/50">
         <div className="page-container py-20">
           <SectionHeading eyebrow="Cómo funciona" title="Tu torneo listo en tres pasos" />
-          <ol className="mt-12 grid gap-6 md:grid-cols-3">
+          {/* The page's moment: when the steps come into view, a line runs through them and
+              their numbers light up one after another (once). */}
+          <ol ref={stepsRef} className="relative mt-12 grid gap-6 md:grid-cols-3">
+            {/* From the 1st number's centre to the 3rd's (3 columns, 24px apart): it only joins
+                the numbers, never crosses the text below them. */}
+            <span
+              aria-hidden="true"
+              style={{ left: '20px', right: 'calc((100% - 48px) / 3 - 20px)' }}
+              className={`absolute top-5 hidden h-px bg-linear-to-r from-primary-500 via-primary-400/60 to-secondary-500/60 md:block ${
+                stepsSeen ? 'draw-line' : 'scale-x-0'
+              }`}
+            />
             {STEPS.map((step, index) => (
-              <li key={step.title} className="flex gap-4">
-                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-600 font-display font-bold text-white">
+              <li key={step.title} className="relative flex gap-4 md:flex-col">
+                <span
+                  style={stepsSeen ? delay(200 + index * 350) : undefined}
+                  className={`grid size-10 shrink-0 place-items-center rounded-full bg-primary-600 font-display font-bold text-white shadow-lg shadow-primary-600/30 ring-4 ring-neutral-950 ${
+                    stepsSeen ? 'animate-pop' : ''
+                  }`}
+                >
                   {index + 1}
                 </span>
                 <div>

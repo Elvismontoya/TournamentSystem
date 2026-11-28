@@ -192,8 +192,9 @@ export function MatchesPage() {
         </p>
       )}
 
-      {/* The search stays under the top bar (h-16 + its border) while scrolling the matches. */}
-      <div className="sticky top-[65px] z-10 -my-3 bg-neutral-950 py-3">
+      {/* The search stays under the top bar (h-16 + its border) while scrolling the matches.
+          Only the box floats: the strip around it is see-through and lets clicks pass. */}
+      <div className="pointer-events-none sticky top-[65px] z-10 -my-3 py-3 [&_input]:shadow-lg [&_input]:shadow-black/40 [&_label]:pointer-events-auto">
         <GroupFilterBar
           query={query}
           onQueryChange={(value) => {
@@ -253,7 +254,7 @@ export function MatchesPage() {
                 </button>
               </div>
               {open && (
-                <ol className="grid gap-4 xl:grid-cols-2">
+                <ol className="grid animate-unfold grid-cols-1 gap-4 xl:grid-cols-2">
                   {matches.map((match) => (
                     <MatchCard
                       key={`${group.name}-${String(match.index)}`}

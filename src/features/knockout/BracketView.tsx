@@ -137,7 +137,7 @@ export function BracketView({ draw, describe }: BracketViewProps) {
               }}
               className={`rounded-lg px-3 py-1.5 font-display text-sm font-medium transition-colors ${
                 part === option.id
-                  ? 'bg-primary-200 text-primary-950'
+                  ? 'bg-primary-600 text-white'
                   : 'bg-neutral-850 text-neutral-400 hover:text-white'
               }`}
             >

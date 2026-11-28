@@ -21,7 +21,7 @@ function TournamentCard({ tournament }: { tournament: TournamentSummary }) {
   return (
     <Link
       to={`/torneos/${encodeURIComponent(id)}`}
-      className="group flex h-full flex-col gap-4 rounded-2xl border border-neutral-800 bg-neutral-900 p-5 transition-colors hover:border-primary-500/50"
+      className="group lift flex h-full animate-enter flex-col gap-4 rounded-2xl border border-neutral-800 bg-neutral-900 p-5 hover:border-primary-500/50"
     >
       <div className="flex items-start justify-between gap-3">
         <span className="grid size-10 place-items-center rounded-xl bg-primary-500/15 text-primary-300">

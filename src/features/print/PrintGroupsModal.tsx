@@ -59,7 +59,7 @@ export function PrintGroupsModal({
     ...groups.map((group, index) => ({
       value: String(index),
       label: `Grupo ${group.name}`,
-      detail: `${String(group.players.length)} jugadores · ${String(group.total)} partidos`,
+      detail: `${String(group.players.length)} jug. · ${String(group.total)} part.`,
     })),
     {
       value: ALL,
@@ -82,6 +82,7 @@ export function PrintGroupsModal({
     <Modal
       open
       onClose={onClose}
+      size="lg"
       title="Imprimir planilla"
       description={`${competition}: elige ${wholeGroupsOnly ? 'el grupo' : 'qué imprimir'}. Se abre el diálogo de imprimir (también puedes guardar en PDF).`}
     >
@@ -191,17 +192,18 @@ export function PrintGroupsModal({
             <legend className="mb-2 font-display text-sm font-medium text-neutral-300">
               Grupo
             </legend>
-            <div className="grid gap-2 sm:grid-cols-2">
+            {/* Up to 4 groups a row, so a tournament with many groups doesn't get a long list. */}
+            <div className="grid max-h-[50dvh] grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-4">
               {options.map((option) => {
                 const checked = chosen === option.value;
                 return (
                   <label
                     key={option.value}
-                    className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 text-sm transition-colors ${
+                    className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 text-sm transition-colors ${
                       checked
                         ? 'border-primary-500/60 bg-primary-500/10'
                         : 'border-neutral-700 hover:border-neutral-500'
-                    } ${option.value === ALL ? 'sm:col-span-2' : ''}`}
+                    } ${option.value === ALL ? 'col-span-2 sm:col-span-4' : ''}`}
                   >
                     <input
                       type="radio"

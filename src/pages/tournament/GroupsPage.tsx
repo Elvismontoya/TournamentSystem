@@ -119,7 +119,7 @@ function DrawSetup({
                 }}
                 className={`min-w-12 rounded-lg px-4 py-2 font-display text-sm font-semibold ${
                   groupSize === size
-                    ? 'bg-primary-200 text-primary-950'
+                    ? 'bg-primary-600 text-white'
                     : 'bg-neutral-850 text-neutral-300 hover:text-white'
                 }`}
               >
@@ -693,34 +693,38 @@ export function GroupsPage() {
           Ningún jugador ni grupo coincide con «{query}».
         </p>
       ) : (
-        <div
-          className={`grid items-start gap-4 ${
-            // Groups of 5-6 need more columns: two per row only on very wide screens.
-            Math.max(...groups.map((group) => group.players.length)) <= 4
-              ? 'min-[85rem]:grid-cols-2'
-              : 'min-[110rem]:grid-cols-2'
-          }`}
-        >
-          {visibleGroups.map(({ group, groupIndex }) => (
-            <GroupMatrix
-              key={group.name}
-              group={group}
-              groupIndex={groupIndex}
-              groups={groups}
-              players={players}
-              seedIds={seedIds}
-              qualifiersPerGroup={settings.qualifiersPerGroup}
-              scoring={settings.scoring}
-              minSize={settings.minGroupSize}
-              maxSize={settings.maxGroupSize}
-              query={playerQuery}
-              onSavePlayers={(playerIds) => setGroupPlayers(groupIndex, playerIds)}
-              onSetTieOrder={
-                // Once the bracket has results, the group positions can't change.
-                knockoutStarted ? undefined : (playerIds) => setTieOrder(groupIndex, playerIds)
-              }
-            />
-          ))}
+        // Two groups a row only when each table fits whole: measured on the content area (a
+        // container query), not the screen, since the sidebar takes part of it. Groups of 5-6
+        // have more columns and need more room.
+        <div className="@container">
+          <div
+            className={`grid grid-cols-1 items-start gap-4 ${
+              Math.max(...groups.map((group) => group.players.length)) <= 4
+                ? '@min-[76rem]:grid-cols-2'
+                : '@min-[96rem]:grid-cols-2'
+            }`}
+          >
+            {visibleGroups.map(({ group, groupIndex }) => (
+              <GroupMatrix
+                key={group.name}
+                group={group}
+                groupIndex={groupIndex}
+                groups={groups}
+                players={players}
+                seedIds={seedIds}
+                qualifiersPerGroup={settings.qualifiersPerGroup}
+                scoring={settings.scoring}
+                minSize={settings.minGroupSize}
+                maxSize={settings.maxGroupSize}
+                query={playerQuery}
+                onSavePlayers={(playerIds) => setGroupPlayers(groupIndex, playerIds)}
+                onSetTieOrder={
+                  // Once the bracket has results, the group positions can't change.
+                  knockoutStarted ? undefined : (playerIds) => setTieOrder(groupIndex, playerIds)
+                }
+              />
+            ))}
+          </div>
         </div>
       )}
 
