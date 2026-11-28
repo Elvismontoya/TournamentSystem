@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/Button.tsx';
 import { Field, Input } from '../../components/ui/form.tsx';
 import {
   matchSheetsPath,
+  nextPendingId,
   numberedGroupMatches,
   parseMatchIds,
   printInPage,
@@ -43,7 +44,8 @@ export function PrintGroupsModal({
   // The group's sheet (table and every match), or individual scoresheets by match ID.
   const [kind, setKind] = useState<Kind>('group');
   const numbered = numberedGroupMatches(groups);
-  const [value, setValue] = useState(String(numbered.at(0)?.id ?? ''));
+  // Starts on the next match still to play.
+  const [value, setValue] = useState(() => nextPendingId(numbered));
 
   const ids = parseMatchIds(value);
   const found = ids.flatMap((id) => numbered.filter((candidate) => candidate.id === id));

@@ -9,6 +9,7 @@ import {
   entrantSource,
   entrantText,
   matchSheetsPath,
+  nextPendingId,
   numberedMatches,
   parseMatchIds,
   printInPage,
@@ -31,7 +32,8 @@ export function PrintMatchModal({
 }) {
   const { slug = '' } = useParams();
   const matches = numberedMatches(knockout);
-  const [value, setValue] = useState(String(matches.at(0)?.id ?? ''));
+  // Starts on the next match still to play (with both players known).
+  const [value, setValue] = useState(() => nextPendingId(matches));
   const first = matches.at(0)?.id ?? 0;
   const last = matches.at(-1)?.id ?? 0;
 

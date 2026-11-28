@@ -130,6 +130,23 @@ export function groupRoundText(matchIndex: number): string {
   return `${ROUND_ORDINALS.at(matchIndex) ?? `${String(matchIndex + 1)}.ª`} ronda`;
 }
 
+/**
+ * Match ID to suggest when printing by ID: the next match still to play (in ID order: not
+ * finished nor a W.O.), preferring one whose two players are already known; with every match
+ * played, the first one. Empty when there are no matches.
+ */
+export function nextPendingId(
+  matches: {
+    id: number;
+    match: { summary: { finished: boolean; walkover: boolean }; playable?: boolean };
+  }[],
+): string {
+  const pending = matches.filter(({ match }) => !match.summary.finished && !match.summary.walkover);
+  const next =
+    pending.find(({ match }) => match.playable !== false) ?? pending.at(0) ?? matches.at(0);
+  return next ? String(next.id) : '';
+}
+
 /** A group match with its match ID, as listed for printing by number. */
 export interface NumberedGroupMatch {
   id: number;
