@@ -147,7 +147,10 @@ function Positions({ competition }: { competition: CategoryView }) {
   );
 }
 
-/** One category: its medals and final positions, one column per division. */
+/**
+ * One category: a page with its medals and another with its final positions, one column per
+ * division on each.
+ */
 function CategorySummary({
   category,
   competitions,
@@ -157,21 +160,51 @@ function CategorySummary({
 }) {
   const columns = competitions.length > 1 ? 'grid-cols-2' : 'grid-cols-1';
   return (
-    <Sheet>
-      <h2 className="mb-1 text-center text-2xl font-bold uppercase">{category}</h2>
-      <h3 className="mb-3 border border-black py-0.5 text-center text-sm font-bold">MEDALLERÍA</h3>
-      <div className={`grid gap-6 ${columns}`}>
-        {competitions.map((competition) => (
-          <Medals key={competition.name} competition={competition} />
-        ))}
-      </div>
-      <div className={`mt-6 grid gap-6 ${columns}`}>
-        {competitions.map((competition) => (
-          <Positions key={competition.name} competition={competition} />
-        ))}
-      </div>
-    </Sheet>
+    <>
+      <Sheet>
+        <h2 className="mb-1 text-center text-2xl font-bold uppercase">{category}</h2>
+        <h3 className="mb-3 border border-black py-0.5 text-center text-sm font-bold">
+          MEDALLERÍA
+        </h3>
+        <div className={`grid gap-6 ${columns}`}>
+          {competitions.map((competition) => (
+            <Medals key={competition.name} competition={competition} />
+          ))}
+        </div>
+      </Sheet>
+      <Sheet>
+        <h2 className="mb-1 text-center text-2xl font-bold uppercase">{category}</h2>
+        <h3 className="mb-3 border border-black py-0.5 text-center text-sm font-bold">
+          POSICIONES FINALES
+        </h3>
+        <div className={`grid gap-6 ${columns}`}>
+          {competitions.map((competition) => (
+            <Positions key={competition.name} competition={competition} />
+          ))}
+        </div>
+      </Sheet>
+    </>
   );
+}
+
+/**
+ * Column widths (mm) of the group tables of one competition, the same for all its groups so
+ * every row and column lines up from one group to the next. The results columns narrow for
+ * groups of 5–6 to leave room for the name. Total: 151mm (190mm printable − order of play).
+ */
+interface GroupColumns {
+  /** Players of the largest group: smaller groups are filled up with BYE rows to this size. */
+  size: number;
+  result: number;
+  name: number;
+}
+const FIXED_COLUMNS_MM = { number: 5, bib: 8, league: 18, tie: 10, points: 9, position: 9 };
+const GROUP_TABLE_MM = 151;
+function groupColumns(groups: GroupView[]): GroupColumns {
+  const largest = Math.max(...groups.map((group) => group.players.length));
+  const result = largest <= 4 ? 15 : 12;
+  const fixed = Object.values(FIXED_COLUMNS_MM).reduce((sum, width) => sum + width, 0);
+  return { size: largest, result, name: GROUP_TABLE_MM - fixed - result * largest };
 }
 
 const TIE_LABEL: Record<TieDetail['decidedBy'], string> = {
@@ -225,8 +258,25 @@ function tieCell(group: GroupView, playerId: string): { top: string; bottom: str
  * table to fill in) and the table with every result from each player's side, the tie-break
  * when there is one, points and positions.
  */
-function GroupResults({ title, group, tone }: { title: string; group: GroupView; tone: string }) {
-  const size = group.players.length;
+function GroupResults({
+  title,
+  group,
+  tone,
+  columns,
+}: {
+  title: string;
+  group: GroupView;
+  tone: string;
+  columns: GroupColumns;
+}) {
+  // Every group as big as the largest one: the missing places are BYE rows (and columns).
+  const size = columns.size;
+  const positions = Array.from({ length: size }, (_, index) => index);
+  const mm = (width: number) => ({ width: `${String(width)}mm` });
+  const tableWidth =
+    Object.values(FIXED_COLUMNS_MM).reduce((sum, width) => sum + width, 0) +
+    columns.name +
+    columns.result * size;
   const rowOf = (index: number) => group.table.rows.find((row) => row.number === index + 1);
   const ties = group.table.ties.filter(
     (tie) => tie.decidedBy === 'draw' || tie.decidedBy === 'unresolved',
@@ -259,20 +309,36 @@ function GroupResults({ title, group, tone }: { title: string; group: GroupView;
           </tbody>
         </table>
 
-        <table className="min-w-0 flex-1 border-collapse text-[9px]">
+        {/* Fixed layout: the same widths in every group (a bigger group only adds columns). */}
+        <table className="table-fixed border-collapse text-[9px]" style={mm(tableWidth)}>
+          <colgroup>
+            <col style={mm(FIXED_COLUMNS_MM.number)} />
+            <col style={mm(FIXED_COLUMNS_MM.bib)} />
+            <col style={mm(columns.name)} />
+            <col style={mm(FIXED_COLUMNS_MM.league)} />
+            {positions.map((position) => (
+              <col key={position} style={mm(columns.result)} />
+            ))}
+            <col style={mm(FIXED_COLUMNS_MM.tie)} />
+            <col style={mm(FIXED_COLUMNS_MM.points)} />
+            <col style={mm(FIXED_COLUMNS_MM.position)} />
+          </colgroup>
           <thead>
             <tr>
-              <th colSpan={4} className={`${cell} ${tone} text-center font-bold uppercase`}>
+              <th
+                colSpan={4}
+                className={`${cell} ${tone} truncate text-center font-bold uppercase`}
+              >
                 {title} - Grupo {group.name}
               </th>
-              {group.players.map((player, index) => (
-                <th key={player.id} className={`${cell} ${tone} w-[15mm] text-center`}>
-                  {index + 1}
+              {positions.map((position) => (
+                <th key={position} className={`${cell} ${tone} text-center`}>
+                  {position + 1}
                 </th>
               ))}
-              <th className={`${cell} ${tone} w-[10mm]`} />
-              <th className={`${cell} ${tone} w-[8mm] text-center`}>Pts.</th>
-              <th className={`${cell} ${tone} w-[8mm] text-center`}>Pos.</th>
+              <th className={`${cell} ${tone}`} />
+              <th className={`${cell} ${tone} text-center`}>Pts.</th>
+              <th className={`${cell} ${tone} text-center`}>Pos.</th>
             </tr>
           </thead>
           <tbody>
@@ -281,12 +347,15 @@ function GroupResults({ title, group, tone }: { title: string; group: GroupView;
               const tie = tieCell(group, player.id);
               return (
                 <tr key={player.id} className="h-[8mm]">
-                  <td className={`${cell} w-[4mm] text-center font-bold`}>{row + 1}</td>
-                  <td className={`${cell} w-[7mm] text-center font-bold text-blue-700`}>
-                    {player.bib}
+                  <td className={`${cell} text-center font-bold`}>{row + 1}</td>
+                  <td className={`${cell} text-center font-bold text-blue-700`}>{player.bib}</td>
+                  <td className={`${cell} leading-tight font-bold`}>{player.name}</td>
+                  <td
+                    className={`${cell} truncate text-center text-[8px]`}
+                    title={player.delegation}
+                  >
+                    {leagueOf(player)}
                   </td>
-                  <td className={`${cell} font-bold`}>{player.name}</td>
-                  <td className={`${cell} w-[10mm] text-center text-[8px]`}>{leagueOf(player)}</td>
                   {Array.from({ length: size }, (_, column) => {
                     if (column === row) {
                       return <td key={column} className={`${cell} bg-neutral-300`} />;
@@ -322,6 +391,24 @@ function GroupResults({ title, group, tone }: { title: string; group: GroupView;
                 </tr>
               );
             })}
+            {/* The places this group doesn't fill, as on the federation's sheets. */}
+            {positions.slice(group.players.length).map((row) => (
+              <tr key={`bye-${String(row)}`} className="h-[8mm]">
+                <td className={`${cell} text-center font-bold`}>{row + 1}</td>
+                <td className={`${cell} text-center font-bold text-blue-700`}>X</td>
+                <td className={`${cell} font-bold`}>BYE</td>
+                <td className={`${cell} text-center text-[8px]`}>0</td>
+                {positions.map((column) => (
+                  <td
+                    key={column}
+                    className={`${cell} ${column === row ? 'bg-neutral-300' : ''}`}
+                  />
+                ))}
+                <td className={cell} />
+                <td className={cell} />
+                <td className={cell} />
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
@@ -340,6 +427,7 @@ function Groups({ competition, qualifiers }: { competition: CategoryView; qualif
   if (groups.length === 0) return null;
   const title = competitionTitle(competition);
   const tone = headerTone(competition.division);
+  const columns = groupColumns(groups);
   return (
     <Sheet>
       <h2 className="text-center text-base font-bold">{title}</h2>
@@ -350,7 +438,13 @@ function Groups({ competition, qualifiers }: { competition: CategoryView; qualif
       </p>
       <div className="flex flex-col gap-4">
         {groups.map((group) => (
-          <GroupResults key={group.name} title={title} group={group} tone={tone} />
+          <GroupResults
+            key={group.name}
+            title={title}
+            group={group}
+            tone={tone}
+            columns={columns}
+          />
         ))}
       </div>
     </Sheet>
