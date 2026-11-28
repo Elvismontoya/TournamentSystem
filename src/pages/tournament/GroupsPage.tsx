@@ -8,6 +8,7 @@ import { Button } from '../../components/ui/Button.tsx';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
 import { Card } from '../../components/ui/Card.tsx';
 import { Pagination } from '../../components/ui/Pagination.tsx';
+import { pageCount, pageOf } from '../../components/ui/pageSize.ts';
 import { SectionHeader } from '../../components/ui/SectionHeader.tsx';
 import {
   groupMatchesQuery,
@@ -23,7 +24,7 @@ import { TieOrderModal } from '../../features/groupStage/TieOrderModal.tsx';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
 
 /** Groups shown at a time. */
-const GROUPS_PER_PAGE = 6;
+const GROUPS_PER_PAGE = 4;
 
 /** "4 grupos de 4" or "5 grupos: 1 de 4 y 4 de 3". */
 function describeSizes(sizes: number[]): string {
@@ -571,6 +572,8 @@ export function GroupsPage() {
   const [redrawing, setRedrawing] = useState(false);
   const [printing, setPrinting] = useState(false);
   const [page, setPage] = useState(1);
+  // Groups per page: 4 to start, any number typed, or SHOW_ALL («Todos»).
+  const [pageSize, setPageSize] = useState(GROUPS_PER_PAGE);
 
   if (!groupStage) {
     return <DrawSetup tournament={tournament} initialSize={settings.defaultGroupSize} />;
@@ -601,13 +604,9 @@ export function GroupsPage() {
   const matchingGroups = groups
     .map((group, groupIndex) => ({ group, groupIndex }))
     .filter(({ group }) => groupMatchesQuery(group, query));
-  // Up to GROUPS_PER_PAGE groups at a time; the page kept within the pages there are.
-  const pages = Math.max(1, Math.ceil(matchingGroups.length / GROUPS_PER_PAGE));
-  const currentPage = Math.min(page, pages);
-  const visibleGroups = matchingGroups.slice(
-    (currentPage - 1) * GROUPS_PER_PAGE,
-    currentPage * GROUPS_PER_PAGE,
-  );
+  // Up to GROUPS_PER_PAGE groups at a time (or all of them); the page kept within the pages.
+  const currentPage = Math.min(page, pageCount(matchingGroups.length, pageSize));
+  const visibleGroups = pageOf(matchingGroups, currentPage, pageSize);
   // Only highlight names for a player search, not for a group number search.
   const playerQuery = groupNumberFromQuery(query) === null ? query : '';
 
@@ -728,14 +727,19 @@ export function GroupsPage() {
         </div>
       )}
 
-      {matchingGroups.length > GROUPS_PER_PAGE && (
+      {(matchingGroups.length > GROUPS_PER_PAGE || pageSize !== GROUPS_PER_PAGE) && (
         <div className="overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900 [&>nav]:border-t-0">
           <Pagination
             page={currentPage}
-            pageSize={GROUPS_PER_PAGE}
+            pageSize={pageSize}
+            freeSize
             total={matchingGroups.length}
             label="grupos"
             onPageChange={setPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setPage(1);
+            }}
           />
         </div>
       )}

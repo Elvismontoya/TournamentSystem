@@ -1,4 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useState } from 'react';
+import { SHOW_ALL } from './pageSize.ts';
 
 // Pagination bar of a table: what rows are shown, rows per page and the pages
 // (first, last and the ones around the current, with "…" between).
@@ -19,6 +21,67 @@ function pageList(page: number, pages: number): (number | null)[] {
   return list;
 }
 
+/** Most rows a page can be asked for (more is «Todos»). */
+const MAX_PAGE_SIZE = 200;
+
+/**
+ * "Por página": a number typed by the person (applied on Enter or when leaving the box) and a
+ * «Todos» button for everything on one page.
+ */
+function FreeSize({ pageSize, onChange }: { pageSize: number; onChange: (size: number) => void }) {
+  const showingAll = pageSize === SHOW_ALL;
+  // What is being typed; applied once it's a whole number from 1 up.
+  const [draft, setDraft] = useState(showingAll ? '' : String(pageSize));
+  const apply = () => {
+    const size = Number(draft);
+    if (Number.isInteger(size) && size >= 1) {
+      onChange(Math.min(size, MAX_PAGE_SIZE));
+      setDraft(String(Math.min(size, MAX_PAGE_SIZE)));
+    } else {
+      // Not a valid number: back to what is shown.
+      setDraft(showingAll ? '' : String(pageSize));
+    }
+  };
+  return (
+    <div className="flex items-center gap-2">
+      <label className="flex items-center gap-2">
+        <span>Por página</span>
+        <input
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={MAX_PAGE_SIZE}
+          value={draft}
+          placeholder={showingAll ? 'Todos' : undefined}
+          onChange={(event) => {
+            setDraft(event.target.value);
+          }}
+          onBlur={apply}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') apply();
+          }}
+          className="h-8 w-16 rounded-lg border border-neutral-800 bg-neutral-900 px-2 text-center text-neutral-100 tabular-nums placeholder:text-neutral-500 focus:border-primary-500 focus:outline-none"
+        />
+      </label>
+      <button
+        type="button"
+        aria-pressed={showingAll}
+        onClick={() => {
+          setDraft('');
+          onChange(SHOW_ALL);
+        }}
+        className={`h-8 rounded-lg px-3 font-display text-sm font-medium transition-colors ${
+          showingAll
+            ? 'bg-primary-600 text-white'
+            : 'border border-neutral-800 text-neutral-300 hover:bg-neutral-800 hover:text-white'
+        }`}
+      >
+        Todos
+      </button>
+    </div>
+  );
+}
+
 export function Pagination({
   page,
   pageSize,
@@ -27,6 +90,7 @@ export function Pagination({
   label = 'jugadores',
   onPageChange,
   onPageSizeChange,
+  freeSize = false,
 }: {
   /** Current page, from 1. */
   page: number;
@@ -39,10 +103,14 @@ export function Pagination({
   onPageChange: (page: number) => void;
   /** Left out, the page size is fixed (no "Por página" choice). */
   onPageSizeChange?: (size: number) => void;
+  /** Any number typed per page (and «Todos»), instead of the list of `pageSizes`. */
+  freeSize?: boolean;
 }) {
-  const pages = Math.max(1, Math.ceil(total / pageSize));
-  const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
-  const to = Math.min(total, page * pageSize);
+  // SHOW_ALL: everything on one page.
+  const size = pageSize === SHOW_ALL ? Math.max(1, total) : pageSize;
+  const pages = Math.max(1, Math.ceil(total / size));
+  const from = total === 0 ? 0 : (page - 1) * size + 1;
+  const to = Math.min(total, page * size);
 
   return (
     <nav
@@ -53,7 +121,10 @@ export function Pagination({
         <span className="tabular-nums">
           {from}–{to} de {total} {label}
         </span>
-        {onPageSizeChange && (
+        {onPageSizeChange && freeSize && (
+          <FreeSize pageSize={pageSize} onChange={onPageSizeChange} />
+        )}
+        {onPageSizeChange && !freeSize && (
           <label className="flex items-center gap-2">
             <span>Por página</span>
             <select
@@ -63,9 +134,9 @@ export function Pagination({
               }}
               className="h-8 rounded-lg border border-neutral-800 bg-neutral-900 px-2 text-neutral-100 focus:border-primary-500 focus:outline-none"
             >
-              {pageSizes.map((size) => (
-                <option key={size} value={size}>
-                  {size}
+              {pageSizes.map((choice) => (
+                <option key={choice} value={choice}>
+                  {choice === SHOW_ALL ? 'Todos' : choice}
                 </option>
               ))}
             </select>

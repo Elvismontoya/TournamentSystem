@@ -1,6 +1,7 @@
 import { ChevronDown, Info, Printer, Shuffle } from 'lucide-react';
 import { Button } from '../../components/ui/Button.tsx';
 import { Pagination } from '../../components/ui/Pagination.tsx';
+import { pageCount, pageOf } from '../../components/ui/pageSize.ts';
 import { PrintGroupsModal } from '../../features/print/PrintGroupsModal.tsx';
 import { PrintLink } from '../../features/print/PrintLink.tsx';
 import { groupMatchNumber } from '../../features/print/printing.ts';
@@ -30,7 +31,7 @@ function matchTime(matchIndex: number): string {
 }
 
 /** Groups shown at a time, each with its matches (as in Grupos). */
-const GROUPS_PER_PAGE = 6;
+const GROUPS_PER_PAGE = 4;
 
 const KNOCKOUT_STARTED =
   'Las llaves ya tienen resultados: los partidos de grupo no se pueden cambiar.';
@@ -115,6 +116,8 @@ export function MatchesPage() {
   const [query, setQuery] = useState('');
   const [printing, setPrinting] = useState(false);
   const [page, setPage] = useState(1);
+  // Groups per page: 4 to start, any number typed, or SHOW_ALL («Todos»).
+  const [pageSize, setPageSize] = useState(GROUPS_PER_PAGE);
   // Groups opened or closed by hand; the others follow whether all their matches are played.
   const [opened, setOpened] = useState<Partial<Record<string, boolean>>>({});
   const groups = view.groupStage?.groups;
@@ -155,13 +158,9 @@ export function MatchesPage() {
       }),
     }))
     .filter(({ matches }) => matches.length > 0);
-  // Up to GROUPS_PER_PAGE groups (with their matches) at a time.
-  const pages = Math.max(1, Math.ceil(matchingGroups.length / GROUPS_PER_PAGE));
-  const currentPage = Math.min(page, pages);
-  const visibleGroups = matchingGroups.slice(
-    (currentPage - 1) * GROUPS_PER_PAGE,
-    currentPage * GROUPS_PER_PAGE,
-  );
+  // Up to GROUPS_PER_PAGE groups (with their matches) at a time, or all of them.
+  const currentPage = Math.min(page, pageCount(matchingGroups.length, pageSize));
+  const visibleGroups = pageOf(matchingGroups, currentPage, pageSize);
 
   return (
     <div className="flex flex-col gap-6">
@@ -277,17 +276,22 @@ export function MatchesPage() {
         })}
       </div>
 
-      {matchingGroups.length > GROUPS_PER_PAGE && (
+      {(matchingGroups.length > GROUPS_PER_PAGE || pageSize !== GROUPS_PER_PAGE) && (
         <div className="overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900 [&>nav]:border-t-0">
           <Pagination
             page={currentPage}
-            pageSize={GROUPS_PER_PAGE}
+            pageSize={pageSize}
+            freeSize
             total={matchingGroups.length}
             label="grupos"
             onPageChange={(next) => {
               setPage(next);
               // The pages are long (every match of six groups): start the new one at the top.
               window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setPage(1);
             }}
           />
         </div>
