@@ -344,6 +344,15 @@ function categorySeeds(players: Player[], category: string, mixed: boolean): Map
   return seeds;
 }
 
+/** A filter select of the phone layout; highlighted while it filters. */
+function mobileSelectClass(active: boolean): string {
+  return `h-11 w-full rounded-lg border px-3 text-sm focus:border-primary-500 focus:outline-none ${
+    active
+      ? 'border-primary-500/60 bg-primary-500/10 text-primary-100'
+      : 'border-neutral-800 bg-neutral-900 text-neutral-100'
+  }`;
+}
+
 /** aria-sort of a column header. */
 function ariaSort(sort: Sort | null, key: SortKey): 'ascending' | 'descending' | undefined {
   if (sort?.key !== key) return undefined;
@@ -533,6 +542,44 @@ export function ParticipantsPage() {
               className="h-10 w-full rounded-lg border border-neutral-800 bg-neutral-900 pr-3 pl-9 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-primary-500 focus:outline-none"
             />
           </label>
+          {/* On a phone the Género and Categoría columns are hidden: their filters go here. */}
+          <div className="flex w-full gap-3 sm:hidden">
+            <label className="flex-1">
+              <span className="sr-only">Filtrar por género</span>
+              <select
+                value={gender}
+                onChange={(event) => {
+                  setGender(event.target.value as GenderFilter);
+                  setPage(1);
+                }}
+                className={mobileSelectClass(gender !== ALL)}
+              >
+                <option value={ALL}>Género: todos</option>
+                <option value="F">Solo femenino</option>
+                <option value="M">Solo masculino</option>
+              </select>
+            </label>
+            {showAll && (
+              <label className="flex-1">
+                <span className="sr-only">Filtrar por categoría</span>
+                <select
+                  value={categoryFilter}
+                  onChange={(event) => {
+                    setCategoryFilter(event.target.value);
+                    setPage(1);
+                  }}
+                  className={mobileSelectClass(categoryFilter !== ALL)}
+                >
+                  <option value={ALL}>Categoría: todas</option>
+                  {settings.categories.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
         </div>
       </div>
 
@@ -630,7 +677,7 @@ export function ParticipantsPage() {
               <th
                 scope="col"
                 aria-sort={ariaSort(sort, 'ranking')}
-                className="px-3 py-3 text-right font-medium"
+                className="hidden px-3 py-3 text-right font-medium sm:table-cell"
               >
                 <SortHeader {...headerProps('ranking')} label="Ranking" align="right" />
               </th>
@@ -686,8 +733,15 @@ export function ParticipantsPage() {
                       </span>
                       <div className="min-w-0">
                         <p className="truncate font-medium text-white">{player.name}</p>
+                        {/* On small screens the hidden columns go here: league (and ranking). */}
                         <p className="truncate text-xs text-neutral-500 md:hidden">
                           {player.delegationCode ?? player.delegation}
+                          <span className="sm:hidden">
+                            {' · '}
+                            {player.ranking === null
+                              ? 'sin ranking'
+                              : `${String(player.ranking)} pts`}
+                          </span>
                         </p>
                       </div>
                     </div>
@@ -716,7 +770,7 @@ export function ParticipantsPage() {
                             .join(', ') || <span className="text-neutral-600">—</span>}
                     </td>
                   )}
-                  <td className="px-2 py-3 text-right font-display text-neutral-100 tabular-nums sm:px-3">
+                  <td className="hidden px-2 py-3 text-right font-display text-neutral-100 tabular-nums sm:table-cell sm:px-3">
                     {player.ranking ?? <span className="text-neutral-600">—</span>}
                   </td>
                   <td className="py-3 pr-4 sm:px-5">
