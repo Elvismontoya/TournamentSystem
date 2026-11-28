@@ -322,6 +322,28 @@ function FilterHeader<Value extends string>({
   );
 }
 
+/**
+ * Seeds of a category's players, as in its competitions: by ranking (players without ranking
+ * last, in registration order), counted apart in each branch (women, men) unless it's mixed.
+ */
+function categorySeeds(players: Player[], category: string, mixed: boolean): Map<string, number> {
+  const seeds = new Map<string, number>();
+  if (category === ALL) return seeds;
+  const inCategory = players.filter((player) => categoriesOf(player).includes(category));
+  const branches = mixed
+    ? [inCategory]
+    : (['F', 'M'] as const).map((gender) =>
+        inCategory.filter((player) => player.gender === gender),
+      );
+  for (const branch of branches) {
+    // Stable sort: equal rankings keep the registration order, as the server's.
+    branch
+      .toSorted((a, b) => (b.ranking ?? -1) - (a.ranking ?? -1))
+      .forEach((player, index) => seeds.set(player.id, index + 1));
+  }
+  return seeds;
+}
+
 /** aria-sort of a column header. */
 function ariaSort(sort: Sort | null, key: SortKey): 'ascending' | 'descending' | undefined {
   if (sort?.key !== key) return undefined;
@@ -360,7 +382,12 @@ export function ParticipantsPage() {
   const [gender, setGender] = useState<GenderFilter>(ALL);
   // Category shown in "Todos los inscritos" (ALL = every category).
   const [categoryFilter, setCategoryFilter] = useState<string>(ALL);
-  const seeds = seedNumbers(players);
+  // Seeds are per competition: the one shown, or in "Todos los inscritos" the category filtered
+  // (one seed list per branch, as each branch is its own competition).
+  const showSeed = !showAll || categoryFilter !== ALL;
+  const seeds = showAll
+    ? categorySeeds(view.allPlayers, categoryFilter, settings.divisions.includes('Mixto'))
+    : seedNumbers(players);
   const closeModal = () => {
     setOpenModal(null);
   };
@@ -519,7 +546,7 @@ export function ParticipantsPage() {
           </caption>
           <thead>
             <tr className="border-b border-neutral-800 text-left font-display text-xs tracking-wider text-neutral-500 uppercase">
-              {!showAll && (
+              {showSeed && (
                 <th
                   scope="col"
                   aria-sort={ariaSort(sort, 'seed')}
@@ -542,7 +569,7 @@ export function ParticipantsPage() {
               <th
                 scope="col"
                 aria-sort={ariaSort(sort, 'bib')}
-                className={`w-16 py-3 font-medium ${showAll ? 'pr-2 pl-4 sm:pl-5' : 'px-2'}`}
+                className={`w-16 py-3 font-medium ${showSeed ? 'px-2' : 'pr-2 pl-4 sm:pl-5'}`}
               >
                 <SortHeader
                   {...headerProps('bib')}
@@ -626,11 +653,11 @@ export function ParticipantsPage() {
             )}
             {visiblePlayers.map((player, index) => {
               const seed = seeds.get(player.id) ?? 0;
-              // The best seeds head one group each in the draw.
-              const headsGroup = seedIds.includes(player.id);
+              // The best seeds head one group each in the draw (known for the competition shown).
+              const headsGroup = !showAll && seedIds.includes(player.id);
               return (
                 <tr key={player.id} className="transition-colors hover:bg-neutral-850">
-                  {!showAll && (
+                  {showSeed && (
                     <td className="py-3 pr-1 pl-4 sm:px-5">
                       <span
                         title={headsGroup ? 'Cabeza de serie: encabeza un grupo' : undefined}
@@ -644,7 +671,7 @@ export function ParticipantsPage() {
                       </span>
                     </td>
                   )}
-                  <td className={`py-3 ${showAll ? 'pr-2 pl-4 sm:pl-5' : 'px-2'}`}>
+                  <td className={`py-3 ${showSeed ? 'px-2' : 'pr-2 pl-4 sm:pl-5'}`}>
                     <PlayerBib value={player.bib} />
                   </td>
                   <td className="px-3 py-3">
