@@ -1,4 +1,12 @@
-import { CalendarDays, ChevronRight, LoaderCircle, Plus, Table2, Users } from 'lucide-react';
+import {
+  CalendarDays,
+  ChevronRight,
+  LoaderCircle,
+  Plus,
+  Table2,
+  Trash2,
+  Users,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { ApiError } from '../../api/client.ts';
@@ -6,6 +14,7 @@ import { tournamentsApi } from '../../api/tournaments.ts';
 import type { TournamentSummary } from '../../api/types.ts';
 import { Button } from '../../components/ui/Button.tsx';
 import type { AppLayoutContext } from '../../layouts/AppLayout.tsx';
+import { DeleteTournamentModal } from './DeleteTournamentModal.tsx';
 
 // The organizer's tournaments, from the API (GET /torneos).
 
@@ -16,13 +25,18 @@ const shortDate = new Intl.DateTimeFormat('es', {
   timeZone: 'UTC',
 });
 
-function TournamentCard({ tournament }: { tournament: TournamentSummary }) {
+function TournamentCard({
+  tournament,
+  onDelete,
+}: {
+  tournament: TournamentSummary;
+  onDelete: () => void;
+}) {
   const { id, name, sport, format, modalities, categories, startDate, registered } = tournament;
   return (
-    <Link
-      to={`/torneos/${encodeURIComponent(id)}`}
-      className="group lift flex h-full animate-enter flex-col gap-4 rounded-2xl border border-neutral-800 bg-neutral-900 p-5 hover:border-primary-500/50"
-    >
+    // The whole card opens the tournament (the link's ::after covers it); the delete button
+    // sits above that cover, so it isn't a button inside a link.
+    <div className="group lift relative flex h-full animate-enter flex-col gap-4 rounded-2xl border border-neutral-800 bg-neutral-900 p-5 hover:border-primary-500/50">
       <div className="flex items-start justify-between gap-3">
         <span className="grid size-10 place-items-center rounded-xl bg-primary-500/15 text-primary-300">
           <Table2 className="size-5" aria-hidden="true" />
@@ -33,7 +47,12 @@ function TournamentCard({ tournament }: { tournament: TournamentSummary }) {
         </span>
       </div>
       <div>
-        <p className="font-display font-semibold text-white">{name}</p>
+        <Link
+          to={`/torneos/${encodeURIComponent(id)}`}
+          className="font-display font-semibold text-white after:absolute after:inset-0 after:rounded-2xl"
+        >
+          {name}
+        </Link>
         <p className="text-sm text-neutral-400">{[modalities.join(', '), format].join(' · ')}</p>
         <p className="mt-1 text-xs text-neutral-500">{categories.join(' · ')}</p>
       </div>
@@ -46,12 +65,23 @@ function TournamentCard({ tournament }: { tournament: TournamentSummary }) {
           <Users className="size-3.5" aria-hidden="true" />
           {registered} {registered === 1 ? 'inscrito' : 'inscritos'}
         </span>
-        <ChevronRight
-          className="size-4 text-neutral-600 transition-transform group-hover:translate-x-0.5 group-hover:text-primary-300"
-          aria-hidden="true"
-        />
+        <span className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={onDelete}
+            aria-label={`Eliminar el torneo ${name}`}
+            title="Eliminar torneo"
+            className="relative z-10 grid size-8 place-items-center rounded-lg text-neutral-500 transition-colors hover:bg-red-500/10 hover:text-red-300"
+          >
+            <Trash2 className="size-4" aria-hidden="true" />
+          </button>
+          <ChevronRight
+            className="size-4 text-neutral-600 transition-transform group-hover:translate-x-0.5 group-hover:text-primary-300"
+            aria-hidden="true"
+          />
+        </span>
       </div>
-    </Link>
+    </div>
   );
 }
 
@@ -63,6 +93,8 @@ type ListState =
 export function TournamentsPage() {
   const { openCreateTournament } = useOutletContext<AppLayoutContext>();
   const [state, setState] = useState<ListState>({ status: 'loading' });
+  // Tournament whose deletion is being confirmed.
+  const [deleting, setDeleting] = useState<TournamentSummary | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -114,7 +146,12 @@ export function TournamentsPage() {
         {state.status === 'ready' &&
           state.tournaments.map((tournament) => (
             <li key={tournament.id}>
-              <TournamentCard tournament={tournament} />
+              <TournamentCard
+                tournament={tournament}
+                onDelete={() => {
+                  setDeleting(tournament);
+                }}
+              />
             </li>
           ))}
         <li>
@@ -130,6 +167,22 @@ export function TournamentsPage() {
           </button>
         </li>
       </ul>
+
+      {deleting && (
+        <DeleteTournamentModal
+          tournament={deleting}
+          onClose={() => {
+            setDeleting(null);
+          }}
+          onDeleted={(id) => {
+            setState((current) =>
+              current.status === 'ready'
+                ? { ...current, tournaments: current.tournaments.filter((t) => t.id !== id) }
+                : current,
+            );
+          }}
+        />
+      )}
     </div>
   );
 }
