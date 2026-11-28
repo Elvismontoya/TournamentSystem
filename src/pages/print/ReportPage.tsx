@@ -23,6 +23,9 @@ import { Sheet } from './PrintLayout.tsx';
 
 const cell = 'border border-black px-1';
 const head = `${cell} bg-neutral-200 font-semibold`;
+/** A table as wide as its content (no spare space), one line per row, centered. */
+const fitTable =
+  'mx-auto w-auto border-collapse whitespace-nowrap [&_td]:px-2 [&_th]:px-2';
 
 function Cover({ data }: { data: TournamentData }) {
   const dates = dateRangeText(data.settings);
@@ -52,12 +55,12 @@ function Leagues({ data }: { data: TournamentData }) {
       <h2 className="mb-4 border border-black bg-neutral-200 py-1 text-center text-base font-bold">
         LIGAS PARTICIPANTES
       </h2>
-      <table className="mx-auto w-[120mm] border-collapse text-[12px]">
+      <table className={`${fitTable} text-[12px]`}>
         <thead>
           <tr>
-            <th className={`${head} w-[10mm]`}>#</th>
+            <th className={head}>#</th>
             <th className={`${head} text-left`}>LIGA</th>
-            <th className={`${head} w-[25mm]`}>CÓDIGO</th>
+            <th className={head}>CÓDIGO</th>
           </tr>
         </thead>
         <tbody>
@@ -78,7 +81,7 @@ function Leagues({ data }: { data: TournamentData }) {
 function Medals({ competition }: { competition: CategoryView }) {
   const medals = podium(competition.ranking);
   return (
-    <table className="w-full border-collapse text-[11px]">
+    <table className={`${fitTable} text-[11px]`}>
       <thead>
         <tr>
           <th colSpan={3} className={`${head} text-center uppercase italic`}>
@@ -96,11 +99,11 @@ function Medals({ competition }: { competition: CategoryView }) {
         ) : (
           medals.map((entry) => (
             <tr key={entry.player.id} className={entry.position === 1 ? 'font-bold' : ''}>
-              <td className={`${cell} w-[10mm] italic`}>
+              <td className={`${cell} italic`}>
                 {medalLabel(entry.position, competition.division)}
               </td>
               <td className={cell}>{entry.player.name}</td>
-              <td className={`${cell} w-[16mm] text-center`}>{leagueOf(entry.player)}</td>
+              <td className={`${cell} text-center`}>{leagueOf(entry.player)}</td>
             </tr>
           ))
         )}
@@ -113,18 +116,18 @@ function Medals({ competition }: { competition: CategoryView }) {
 function Positions({ competition }: { competition: CategoryView }) {
   const labels = positionLabels(competition);
   return (
-    <div>
+    <div className="flex flex-col items-center">
       <h3 className="mb-1 text-center text-[11px] font-bold uppercase">
         {competitionTitle(competition)} · posiciones finales
       </h3>
       {competition.ranking ? (
-        <table className="w-full border-collapse text-[10px]">
+        <table className={`${fitTable} text-[10px]`}>
           <thead>
             <tr>
-              <th className={`${head} w-[14mm]`}>Pos.</th>
-              <th className={`${head} w-[9mm]`}>Nr.</th>
+              <th className={head}>Pos.</th>
+              <th className={head}>Nr.</th>
               <th className={`${head} text-left`}>Nombre</th>
-              <th className={`${head} w-[16mm]`}>Liga</th>
+              <th className={head}>Liga</th>
             </tr>
           </thead>
           <tbody>
@@ -139,7 +142,7 @@ function Positions({ competition }: { competition: CategoryView }) {
           </tbody>
         </table>
       ) : (
-        <p className="border border-black py-2 text-center text-neutral-600">
+        <p className="border border-black px-3 py-2 text-center text-neutral-600">
           La clasificación aparece al terminar la competencia.
         </p>
       )}
@@ -158,7 +161,9 @@ function CategorySummary({
   category: string;
   competitions: CategoryView[];
 }) {
-  const columns = competitions.length > 1 ? 'grid-cols-2' : 'grid-cols-1';
+  // Divisions side by side, each table as wide as its content; one under the other if they
+  // don't fit across the page.
+  const columns = 'flex flex-wrap items-start justify-center';
   return (
     <>
       <Sheet>
@@ -166,7 +171,7 @@ function CategorySummary({
         <h3 className="mb-3 border border-black py-0.5 text-center text-sm font-bold">
           MEDALLERÍA
         </h3>
-        <div className={`grid gap-6 ${columns}`}>
+        <div className={`gap-x-10 gap-y-6 ${columns}`}>
           {competitions.map((competition) => (
             <Medals key={competition.name} competition={competition} />
           ))}
@@ -177,7 +182,7 @@ function CategorySummary({
         <h3 className="mb-3 border border-black py-0.5 text-center text-sm font-bold">
           POSICIONES FINALES
         </h3>
-        <div className={`grid gap-6 ${columns}`}>
+        <div className={`gap-x-10 gap-y-6 ${columns}`}>
           {competitions.map((competition) => (
             <Positions key={competition.name} competition={competition} />
           ))}
