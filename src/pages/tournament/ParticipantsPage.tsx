@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
-import type { Player } from '../../api/types.ts';
+import { categoriesOf, type Player } from '../../api/types.ts';
 import { Button } from '../../components/ui/Button.tsx';
 import { Pagination } from '../../components/ui/Pagination.tsx';
 import { SectionHeader } from '../../components/ui/SectionHeader.tsx';
@@ -378,7 +378,7 @@ export function ParticipantsPage() {
         matchesPlayer(player, query) &&
         (gender === ALL || player.gender === gender) &&
         // Only "Todos los inscritos" has the category column (a competition is one category).
-        (!showAll || categoryFilter === ALL || player.category === categoryFilter),
+        (!showAll || categoryFilter === ALL || categoriesOf(player).includes(categoryFilter)),
     ),
     sort,
     seeds,
@@ -680,7 +680,13 @@ export function ParticipantsPage() {
                   </td>
                   {showAll && (
                     <td className="hidden px-3 py-3 text-neutral-300 sm:table-cell">
-                      {player.category ?? <span className="text-neutral-600">—</span>}
+                      {/* Filtered by a category: that one; otherwise every one they play,
+                          in the tournament's order. */}
+                      {categoryFilter !== ALL
+                        ? categoryFilter
+                        : settings.categories
+                            .filter((name) => categoriesOf(player).includes(name))
+                            .join(', ') || <span className="text-neutral-600">—</span>}
                     </td>
                   )}
                   <td className="px-2 py-3 text-right font-display text-neutral-100 tabular-nums sm:px-3">

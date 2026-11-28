@@ -95,42 +95,42 @@ export function PrintGroupsModal({
         className="space-y-5"
       >
         {!wholeGroupsOnly && (
-        <fieldset>
-          <legend className="mb-2 font-display text-sm font-medium text-neutral-300">
-            Qué imprimir
-          </legend>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {kinds.map((option) => {
-              const checked = kind === option.value;
-              return (
-                <label
-                  key={option.value}
-                  className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 text-sm transition-colors ${
-                    checked
-                      ? 'border-primary-500/60 bg-primary-500/10'
-                      : 'border-neutral-700 hover:border-neutral-500'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="print-kind"
-                    value={option.value}
-                    checked={checked}
-                    aria-label={option.label}
-                    onChange={() => {
-                      setKind(option.value);
-                    }}
-                    className="size-4 accent-primary-500"
-                  />
-                  <span>
-                    <span className="block font-medium text-white">{option.label}</span>
-                    <span className="text-xs text-neutral-400">{option.detail}</span>
-                  </span>
-                </label>
-              );
-            })}
-          </div>
-        </fieldset>
+          <fieldset>
+            <legend className="mb-2 font-display text-sm font-medium text-neutral-300">
+              Qué imprimir
+            </legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {kinds.map((option) => {
+                const checked = kind === option.value;
+                return (
+                  <label
+                    key={option.value}
+                    className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 text-sm transition-colors ${
+                      checked
+                        ? 'border-primary-500/60 bg-primary-500/10'
+                        : 'border-neutral-700 hover:border-neutral-500'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="print-kind"
+                      value={option.value}
+                      checked={checked}
+                      aria-label={option.label}
+                      onChange={() => {
+                        setKind(option.value);
+                      }}
+                      className="size-4 accent-primary-500"
+                    />
+                    <span>
+                      <span className="block font-medium text-white">{option.label}</span>
+                      <span className="text-xs text-neutral-400">{option.detail}</span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
         )}
 
         {kind === 'ids' ? (
@@ -188,7 +188,9 @@ export function PrintGroupsModal({
           </>
         ) : (
           <fieldset>
-            <legend className="mb-2 font-display text-sm font-medium text-neutral-300">Grupo</legend>
+            <legend className="mb-2 font-display text-sm font-medium text-neutral-300">
+              Grupo
+            </legend>
             <div className="grid gap-2 sm:grid-cols-2">
               {options.map((option) => {
                 const checked = chosen === option.value;

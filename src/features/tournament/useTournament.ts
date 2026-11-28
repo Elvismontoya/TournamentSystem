@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../api/client.ts';
 import { tournamentsApi } from '../../api/tournaments.ts';
+import { categoriesOf } from '../../api/types.ts';
 import type {
   BracketSlot,
   CategoryMap,
@@ -95,9 +96,12 @@ const EMPTY_CATEGORY: Omit<CategoryView, 'name' | 'category' | 'division'> = {
   finished: false,
 };
 
-/** A player plays in a competition: same category, and same gender unless it is mixed. */
+/**
+ * A player plays in a competition: one of their categories (own or signed up for), and the
+ * same gender unless it is mixed.
+ */
 function playsIn(player: Player, competition: Pick<CategoryView, 'category' | 'division'>) {
-  if (player.category !== competition.category) return false;
+  if (!categoriesOf(player).includes(competition.category)) return false;
   if (competition.division === 'Mixto') return true;
   return player.gender === (competition.division === 'Femenino' ? 'F' : 'M');
 }

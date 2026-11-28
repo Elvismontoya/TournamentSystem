@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { ApiError } from '../../api/client.ts';
-import type { CategoryMap, ImportPreview } from '../../api/types.ts';
+import { categoriesOf, type CategoryMap, type ImportPreview } from '../../api/types.ts';
 import { Modal } from '../../components/Modal.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { PLAYER_FILE_ACCEPT, readPlayerFile } from '../../features/participants/readPlayerFile.ts';
@@ -40,12 +40,17 @@ async function downloadTemplate() {
   XLSX.writeFile(book, 'plantilla-jugadores.xlsx');
 }
 
-/** "Sub 19: 30 · Sub 15: 12" (players to import, by tournament category). */
-function categoriesOf({ players }: ImportPreview): string {
+/**
+ * "Sub 15: 30 · Sub 19: 12" (players to import, by tournament category). A player signed up
+ * for several categories (the X under SUB 15, Sub 19…) counts in each.
+ */
+function categoriesSummary({ players }: ImportPreview): string {
   const counts = new Map<string, number>();
   for (const player of players) {
-    const name = player.category ?? 'Sin categoría';
-    counts.set(name, (counts.get(name) ?? 0) + 1);
+    const names = categoriesOf(player);
+    for (const name of names.length > 0 ? names : ['Sin categoría']) {
+      counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
   }
   return [...counts].map(([name, count]) => `${name}: ${String(count)}`).join(' · ');
 }
@@ -118,10 +123,29 @@ export function ImportParticipantsModal({
   const players = preview?.players ?? [];
   const errors = preview?.errors ?? [];
   const fileCategories = preview?.fileCategories ?? [];
+  // The file's categories are only asked about when one isn't the tournament's (or was already
+  // changed by hand): when each one goes to its namesake, there's nothing to decide.
+  const askCategories =
+    Object.keys(categoryMap).length > 0 ||
+    fileCategories.some((category) => !category.assigned || category.target !== category.name);
   // Unassigned categories are solved with the selects above, not in the file.
   const fileErrors = errors.filter((error) => !error.startsWith('Elige a qué categoría'));
+  // Players already registered who get new categories (new X in the file).
+  const updates = preview?.updates ?? [];
   const canImport =
-    rows !== null && players.length > 0 && errors.length === 0 && !importing && !reading;
+    rows !== null &&
+    players.length + updates.length > 0 &&
+    errors.length === 0 &&
+    !importing &&
+    !reading;
+  const importLabel = [
+    players.length > 0 &&
+      `${String(players.length)} ${players.length === 1 ? 'jugador nuevo' : 'jugadores nuevos'}`,
+    updates.length > 0 &&
+      `${String(updates.length)} ${updates.length === 1 ? 'categoría sumada' : 'con categorías nuevas'}`,
+  ]
+    .filter(Boolean)
+    .join(' y ');
   return (
     <Modal
       open={open}
@@ -179,16 +203,22 @@ export function ImportParticipantsModal({
             <strong className="text-neutral-200">LIGA</strong> (o CÓDIGO) ·{' '}
             <strong className="text-neutral-200">GÉNERO</strong> (F/M) ·{' '}
             <strong className="text-neutral-200">RK_POINTS</strong> (ranking) ·{' '}
-            <strong className="text-neutral-200">CATEG</strong> ·{' '}
-            <strong className="text-neutral-200">IND</strong> (X).
+            <strong className="text-neutral-200">CATEG</strong> (JUVENIL = Sub 15, PREJUVENIL = Sub
+            13) · <strong className="text-neutral-200">IND</strong> (X) ·{' '}
+            <strong className="text-neutral-200">SUB 11 … Sub 21, Libre</strong> (X: también juega
+            esa categoría; Libre = Mayores).
           </p>
           <p className="mt-1">
             Por ahora solo se importa individual: las filas sin X en IND se omiten y las columnas
             DB, DX y TEAM no se tienen en cuenta.
           </p>
+          <p className="mt-1">
+            Se añaden a los ya inscritos (no se borra a nadie): los que ya están no se repiten, y si
+            un Nr. ya está ocupado o falta, se usa el siguiente después del último.
+          </p>
         </div>
 
-        {fileCategories.length > 0 && (
+        {askCategories && (
           <fieldset className="rounded-xl border border-primary-500/30 bg-primary-500/5 px-4 py-3">
             <legend className="px-1 font-display text-sm font-medium text-neutral-200">
               Categorías del archivo
@@ -255,7 +285,53 @@ export function ImportParticipantsModal({
               Se leyeron {players.length} {players.length === 1 ? 'jugador' : 'jugadores'} de
               individual.
             </p>
-            <p className="mt-1 pl-6 text-xs text-secondary-300">{categoriesOf(preview)}</p>
+            <p className="mt-1 pl-6 text-xs text-secondary-300">{categoriesSummary(preview)}</p>
+          </div>
+        )}
+
+        {updates.length > 0 && errors.length === 0 && (
+          <div
+            role="status"
+            className="rounded-xl border border-secondary-500/30 bg-secondary-500/10 px-4 py-3 text-sm text-secondary-200"
+          >
+            <p className="flex items-center gap-2 font-medium">
+              <CircleCheck className="size-4 shrink-0" aria-hidden="true" />
+              {updates.length === 1
+                ? '1 jugador ya inscrito suma categorías'
+                : `${String(updates.length)} jugadores ya inscritos suman categorías`}{' '}
+              (nuevas X en el archivo).
+            </p>
+            <ul className="mt-2 flex max-h-40 flex-col gap-0.5 overflow-y-auto pl-6 text-xs text-secondary-300">
+              {updates.map((update) => (
+                <li key={update.playerId}>
+                  {update.name}: + {update.add.join(', ')}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {preview && preview.skippedExisting > 0 && (
+          <p className="flex items-start gap-2 text-xs text-neutral-400">
+            <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+            {preview.skippedExisting === 1
+              ? '1 jugador ya estaba inscrito, sin cambios'
+              : `${String(preview.skippedExisting)} jugadores ya estaban inscritos, sin cambios`}{' '}
+            (mismo nombre y categoría, y las mismas X).
+          </p>
+        )}
+
+        {preview && preview.notices.length > 0 && (
+          <div className="rounded-xl border border-primary-500/30 bg-primary-500/10 px-4 py-3 text-sm text-primary-100">
+            <p className="font-medium">Avisos (no impiden importar):</p>
+            <ul className="mt-2 flex max-h-40 flex-col gap-1 overflow-y-auto text-xs">
+              {preview.notices.map((notice) => (
+                <li key={notice} className="flex items-start gap-2">
+                  <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                  {notice}
+                </li>
+              ))}
+            </ul>
           </div>
         )}
 
@@ -306,9 +382,7 @@ export function ImportParticipantsModal({
             </Button>
             <Button type="submit" disabled={!canImport}>
               {importing && <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />}
-              {players.length > 0
-                ? `Importar ${String(players.length)} ${players.length === 1 ? 'jugador' : 'jugadores'}`
-                : 'Importar'}
+              {importLabel ? `Importar: ${importLabel}` : 'Importar'}
             </Button>
           </div>
         </div>

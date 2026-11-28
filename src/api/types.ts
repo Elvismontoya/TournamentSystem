@@ -28,9 +28,17 @@ export interface Player {
   delegationCode: string | null;
   ranking: number | null;
   gender: Gender | null;
-  /** Age category ("Sub 13"…), or null if not given. */
+  /** Own age category ("Sub 13"…), or null if not given. */
   category: string | null;
+  /** Every category played (own and older ones signed up for). Left out: only the own one. */
+  categories?: string[];
   modalities: PlayerModalities;
+}
+
+/** The categories a player plays in: the ones signed up for, or just their own. */
+export function categoriesOf(player: Pick<Player, 'category' | 'categories'>): string[] {
+  if (player.categories && player.categories.length > 0) return player.categories;
+  return player.category === null ? [] : [player.category];
 }
 
 /** Body of POST /participantes (a player added by hand; the Nr. is assigned). */
@@ -55,6 +63,8 @@ export interface ImportedPlayer {
   bib?: number;
   gender: Gender | null;
   category: string | null;
+  /** Every category signed up for (X under SUB 15, Sub 19…), own included. */
+  categories?: string[];
   modalities: PlayerModalities;
 }
 
@@ -426,6 +436,12 @@ export interface ImportPreview {
   skipped: number;
   /** Players of file categories marked "No importar". */
   skippedByCategory: number;
+  /** Rows of players already registered (same name and category): not added again. */
+  skippedExisting: number;
+  /** Players already registered who get new categories (newly marked with an X). */
+  updates: { playerId: string; name: string; add: string[] }[];
+  /** What the import does on its own, without blocking it (a Nr. already taken, changed). */
+  notices: string[];
   /** Categories found in the file and where each goes. */
   fileCategories: FileCategory[];
 }
