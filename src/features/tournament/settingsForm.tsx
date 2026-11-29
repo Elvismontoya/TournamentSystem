@@ -103,12 +103,12 @@ function CheckboxGroup({
             <label
               key={item.id}
               title={item.available ? undefined : 'Próximamente'}
-              className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm transition-colors ${
+              className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm transition-colors ${
                 !item.available
-                  ? 'cursor-not-allowed border-neutral-800 text-neutral-600'
+                  ? 'cursor-not-allowed border-white/10 text-neutral-600'
                   : checked
-                    ? 'cursor-pointer border-primary-500/60 bg-primary-500/15 text-white'
-                    : 'cursor-pointer border-neutral-700 text-neutral-300 hover:border-neutral-500'
+                    ? 'cursor-pointer border-primary-400 bg-primary-500/15 text-white'
+                    : 'cursor-pointer border-white/15 text-neutral-300 hover:border-white/30'
               }`}
             >
               <input
@@ -467,7 +467,7 @@ export function TiebreakList({ scoring }: { scoring: Scoring }) {
         {tiebreakersFor(scoring).map((criterion, index) => (
           <li
             key={criterion}
-            className="flex items-center gap-3 rounded-lg border border-neutral-800 bg-neutral-850 px-3 py-2.5 text-sm"
+            className="flex items-center gap-3 rounded-lg border border-white/10 bg-neutral-850 px-3 py-2.5 text-sm"
           >
             <span className="w-5 font-display text-neutral-500">{index + 1}.</span>
             <span className="text-neutral-100">{criterion}</span>

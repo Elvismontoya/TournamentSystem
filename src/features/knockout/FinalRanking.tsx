@@ -35,11 +35,11 @@ export function FinalRanking({ ranking, limit, fullTo, labels }: FinalRankingPro
   const hidden = ranking.length - visible.length;
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-neutral-800 bg-neutral-900">
+    <div className="overflow-x-auto rounded-3xl border border-white/10 bg-neutral-900/70">
       <table className="w-full text-sm">
         <caption className="sr-only">Clasificación final del torneo</caption>
         <thead>
-          <tr className="border-b border-neutral-800 text-left font-display text-xs tracking-wider text-neutral-500 uppercase">
+          <tr className="border-b border-white/10 text-left font-display text-xs tracking-wider text-neutral-500 uppercase">
             <th scope="col" className="w-24 py-3 pr-1 pl-4 font-medium sm:pl-5">
               Puesto
             </th>
@@ -51,7 +51,7 @@ export function FinalRanking({ ranking, limit, fullTo, labels }: FinalRankingPro
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-neutral-800">
+        <tbody className="divide-y divide-white/10">
           {visible.map((entry) => {
             const tone = PODIUM_TONES[entry.position];
             return (
@@ -88,7 +88,7 @@ export function FinalRanking({ ranking, limit, fullTo, labels }: FinalRankingPro
         </tbody>
       </table>
       {hidden > 0 && fullTo && (
-        <div className="flex items-center justify-between gap-3 border-t border-neutral-800 px-5 py-3 text-xs text-neutral-500">
+        <div className="flex items-center justify-between gap-3 border-t border-white/10 px-5 py-3 text-xs text-neutral-500">
           <span>
             Y {hidden} {hidden === 1 ? 'jugador más' : 'jugadores más'}.
           </span>

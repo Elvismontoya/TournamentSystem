@@ -88,7 +88,7 @@ function KnockoutMatches({
       </div>
 
       {rounds.length === 0 && (
-        <p className="rounded-2xl border border-dashed border-neutral-700 px-5 py-8 text-center text-sm text-neutral-400">
+        <p className="rounded-3xl border border-dashed border-white/15 px-5 py-8 text-center text-sm text-neutral-400">
           Los partidos aparecen aquí cuando sus dos jugadores están definidos (al terminar los
           grupos).
         </p>
@@ -220,8 +220,8 @@ function QualifierList({
   positionOf: (place: 1 | 2, groupIndex: number) => number | null;
 }) {
   return (
-    <section className="overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900">
-      <h3 className="border-b border-neutral-800 px-5 py-3 font-semibold">{title}</h3>
+    <section className="overflow-hidden rounded-3xl border border-white/10 bg-neutral-900/70">
+      <h3 className="border-b border-white/10 px-5 py-3 font-semibold">{title}</h3>
       <ul className="divide-y divide-neutral-800/60">
         {qualifiers.map((places, groupIndex) => {
           const player = places[place - 1] ?? null;
@@ -480,7 +480,7 @@ export function BracketsPage() {
 
       {/* Once drawn, the bracket and the qualifiers can be minimized to put the matches first. */}
       {knockout && !editing && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-800 bg-neutral-900 px-4 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-neutral-900 px-4 py-2.5">
           <p className="text-sm text-neutral-400">
             {collapsed
               ? `Cuadro de ${String(knockout.size)} y clasificados ocultos: los partidos de llaves quedan arriba.`

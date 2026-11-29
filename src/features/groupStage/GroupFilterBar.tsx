@@ -12,7 +12,7 @@ export function GroupFilterBar({ query, onQueryChange }: GroupFilterBarProps) {
       <label className="relative block w-full sm:w-72">
         <span className="sr-only">Buscar por Nr. o nombre del jugador, o por grupo</span>
         <Search
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-neutral-500"
+          className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-neutral-500"
           aria-hidden="true"
         />
         <input
@@ -23,7 +23,7 @@ export function GroupFilterBar({ query, onQueryChange }: GroupFilterBarProps) {
           }}
           placeholder="Nr., nombre o grupo (g3)"
           title="Nr. del jugador (12), nombre o liga, o grupo (g3). Un número solo busca el grupo y el Nr."
-          className="h-10 w-full rounded-lg border border-neutral-800 bg-neutral-900 pr-9 pl-9 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-primary-500 focus:outline-none"
+          className="h-11 w-full rounded-full border border-white/10 bg-neutral-900/80 pr-10 pl-10 backdrop-blur-md text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-primary-500 focus:outline-none"
         />
         {query && (
           <button
@@ -32,7 +32,7 @@ export function GroupFilterBar({ query, onQueryChange }: GroupFilterBarProps) {
             onClick={() => {
               onQueryChange('');
             }}
-            className="absolute top-1/2 right-2 grid size-6 -translate-y-1/2 place-items-center rounded text-neutral-500 hover:text-white"
+            className="absolute top-1/2 right-3 grid size-6 -translate-y-1/2 place-items-center rounded-full text-neutral-500 hover:text-white"
           >
             <X className="size-4" aria-hidden="true" />
           </button>

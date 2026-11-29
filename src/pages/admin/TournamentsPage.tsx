@@ -13,6 +13,8 @@ import { ApiError } from '../../api/client.ts';
 import { tournamentsApi } from '../../api/tournaments.ts';
 import type { TournamentSummary } from '../../api/types.ts';
 import { Button } from '../../components/ui/Button.tsx';
+import { PhotoBanner } from '../../components/ui/PhotoBanner.tsx';
+import { photo, sportPhoto } from '../../components/ui/photos.ts';
 import type { AppLayoutContext } from '../../layouts/AppLayout.tsx';
 import { DeleteTournamentModal } from './DeleteTournamentModal.tsx';
 
@@ -36,27 +38,37 @@ function TournamentCard({
   return (
     // The whole card opens the tournament (the link's ::after covers it); the delete button
     // sits above that cover, so it isn't a button inside a link.
-    <div className="group lift relative flex h-full animate-enter flex-col gap-4 rounded-2xl border border-neutral-800 bg-neutral-900 p-5 hover:border-primary-500/50">
-      <div className="flex items-start justify-between gap-3">
-        <span className="grid size-10 place-items-center rounded-xl bg-primary-500/15 text-primary-300">
-          <Table2 className="size-5" aria-hidden="true" />
-        </span>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-linear-to-r from-secondary-500 to-secondary-400 px-3 py-1 font-display text-xs font-semibold text-neutral-950 shadow-md shadow-secondary-500/30">
+    <div className="group lift relative flex h-full animate-enter flex-col overflow-hidden rounded-3xl border border-white/10 bg-neutral-900/70 backdrop-blur-sm hover:border-primary-400/60">
+      {/* The sport's photo on top, with the sport as a pill. */}
+      <div className="grain relative isolate h-36 overflow-hidden">
+        <img
+          src={sportPhoto(sport)}
+          alt=""
+          loading="lazy"
+          className="absolute inset-0 -z-20 size-full object-cover transition duration-700 ease-out group-hover:scale-105 motion-reduce:transform-none"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 bg-linear-to-t from-neutral-900 via-neutral-900/40 to-transparent"
+        />
+        <span className="absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-secondary-500 px-3 py-1 font-display text-[11px] font-semibold tracking-wider text-neutral-950 uppercase shadow-md shadow-secondary-500/30">
           <Table2 className="size-3.5" aria-hidden="true" />
           {sport}
         </span>
       </div>
-      <div>
+      <div className="relative -mt-6 px-5">
         <Link
           to={`/torneos/${encodeURIComponent(id)}`}
-          className="font-display font-semibold text-white after:absolute after:inset-0 after:rounded-2xl"
+          className="font-poster text-3xl leading-none tracking-tight text-white uppercase after:absolute after:inset-0 after:rounded-3xl"
         >
           {name}
         </Link>
-        <p className="text-sm text-neutral-400">{[modalities.join(', '), format].join(' · ')}</p>
+        <p className="mt-2 text-sm text-neutral-400">
+          {[modalities.join(', '), format].join(' · ')}
+        </p>
         <p className="mt-1 text-xs text-neutral-500">{categories.join(' · ')}</p>
       </div>
-      <div className="mt-auto flex items-center justify-between border-t border-neutral-800 pt-4 text-xs text-neutral-400">
+      <div className="mx-5 mt-auto flex items-center justify-between border-t border-white/10 py-4 text-xs text-neutral-400">
         <span className="flex items-center gap-1.5">
           <CalendarDays className="size-3.5" aria-hidden="true" />
           {startDate ? shortDate.format(new Date(`${startDate}T00:00:00Z`)) : 'Sin fecha'}
@@ -71,7 +83,7 @@ function TournamentCard({
             onClick={onDelete}
             aria-label={`Eliminar el torneo ${name}`}
             title="Eliminar torneo"
-            className="relative z-10 grid size-8 place-items-center rounded-lg text-neutral-500 transition-colors hover:bg-red-500/10 hover:text-red-300"
+            className="relative z-10 grid size-8 place-items-center rounded-full text-neutral-500 transition-colors hover:bg-red-500/10 hover:text-red-300"
           >
             <Trash2 className="size-4" aria-hidden="true" />
           </button>
@@ -118,17 +130,22 @@ export function TournamentsPage() {
   }, []);
 
   return (
-    <div className="page-container flex flex-col gap-8 py-10">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold sm:text-3xl">Mis torneos</h1>
-          <p className="mt-1 text-sm text-neutral-400">Administra tus torneos desde aquí.</p>
-        </div>
-        <Button onClick={openCreateTournament}>
+    <div className="page-container flex flex-col gap-8 py-6 sm:py-8">
+      <PhotoBanner src={photo('estadio-noche.jpg')}>
+        <p className="font-display text-xs font-semibold tracking-[0.2em] text-neutral-300 uppercase">
+          Panel del organizador
+        </p>
+        <h1 className="mt-3 font-poster text-[clamp(3rem,9vw,7rem)] leading-[0.95] tracking-tight text-white uppercase">
+          Mis torneos
+        </h1>
+        <p className="mt-3 max-w-md text-neutral-300">
+          Administra tus torneos desde aquí: inscritos, grupos, llaves y resultados.
+        </p>
+        <Button onClick={openCreateTournament} className="mt-7 h-12 px-6">
           <Plus className="size-4" aria-hidden="true" />
           Crear torneo
         </Button>
-      </header>
+      </PhotoBanner>
 
       {state.status === 'loading' && (
         <p className="flex items-center gap-2 text-sm text-neutral-400">
@@ -158,10 +175,12 @@ export function TournamentsPage() {
           <button
             type="button"
             onClick={openCreateTournament}
-            className="grid h-full min-h-44 w-full place-items-center rounded-2xl border border-dashed border-neutral-700 p-5 text-neutral-400 transition-colors hover:border-primary-500/50 hover:text-white"
+            className="grid h-full min-h-72 w-full place-items-center rounded-3xl border border-dashed border-white/15 p-5 text-neutral-400 transition-colors hover:border-primary-400/60 hover:text-white"
           >
-            <span className="flex flex-col items-center gap-2 font-display text-sm font-medium">
-              <Plus className="size-6" aria-hidden="true" />
+            <span className="flex flex-col items-center gap-3 font-display text-xs font-semibold tracking-wider uppercase">
+              <span className="grid size-12 place-items-center rounded-full bg-primary-500/20 text-primary-200 ring-1 ring-primary-400/40">
+                <Plus className="size-6" aria-hidden="true" />
+              </span>
               Nuevo torneo
             </span>
           </button>

@@ -93,7 +93,7 @@ export function ScoreCard({
   };
 
   return (
-    <li className="rounded-2xl border border-neutral-800 bg-neutral-900 p-4">
+    <li className="rounded-3xl border border-white/10 bg-neutral-900/70 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-3">{header}</div>
         <div className="flex items-center gap-2">

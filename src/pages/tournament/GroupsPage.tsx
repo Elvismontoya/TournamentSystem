@@ -118,10 +118,10 @@ function DrawSetup({
                 onClick={() => {
                   setGroupSize(size);
                 }}
-                className={`min-w-12 rounded-lg px-4 py-2 font-display text-sm font-semibold ${
+                className={`size-11 rounded-full font-poster text-lg transition-colors ${
                   groupSize === size
-                    ? 'bg-primary-600 text-white'
-                    : 'bg-neutral-850 text-neutral-300 hover:text-white'
+                    ? 'bg-primary-600 text-white shadow-lg shadow-primary-600/30'
+                    : 'border border-white/10 text-neutral-300 hover:border-white/30 hover:text-white'
                 }`}
               >
                 {size}
@@ -136,11 +136,11 @@ function DrawSetup({
             ['Grupos', current ? describeSizes(current.sizes) : '…'],
             ['Clasifican', `${String(qualifiersPerGroup)} por grupo`],
           ].map(([label, value]) => (
-            <div key={label} className="rounded-xl bg-neutral-850 px-4 py-3">
-              <p className="font-display text-xs font-semibold tracking-wider text-neutral-500 uppercase">
+            <div key={label} className="rounded-2xl border border-white/5 bg-white/5 px-5 py-4">
+              <p className="font-display text-xs font-semibold tracking-[0.18em] text-neutral-500 uppercase">
                 {label}
               </p>
-              <p className="mt-1 font-display text-xl font-bold text-white">{value}</p>
+              <p className="mt-1 font-poster text-3xl tracking-tight text-white uppercase">{value}</p>
             </div>
           ))}
         </div>
@@ -166,7 +166,7 @@ function DrawSetup({
             {(current?.seeds ?? []).map((player, index) => (
               <li
                 key={player.id}
-                className="flex items-center gap-3 rounded-xl border border-neutral-800 px-4 py-3"
+                className="flex items-center gap-3 rounded-xl border border-white/10 px-4 py-3"
               >
                 <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-tertiary-500/15 font-display font-bold text-tertiary-300">
                   {index + 1}
@@ -182,7 +182,7 @@ function DrawSetup({
           </ul>
         </div>
 
-        <div className="flex flex-wrap items-end justify-between gap-4 border-t border-neutral-800 pt-5">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-t border-white/10 pt-5">
           <div className="text-sm text-neutral-400">
             <p>Al sortear se generan los partidos de cada grupo en este orden:</p>
             <ul className="mt-1 flex flex-col gap-0.5">
@@ -319,12 +319,15 @@ function GroupMatrix({
   return (
     <section
       aria-labelledby={`group-${group.name}`}
-      className={`overflow-hidden rounded-2xl border bg-neutral-900 ${
-        multiTie ? 'border-tertiary-500/70 ring-1 ring-tertiary-500/30' : 'border-neutral-800'
+      className={`overflow-hidden rounded-3xl border bg-neutral-900/70 ${
+        multiTie ? 'border-tertiary-500/70 ring-1 ring-tertiary-500/30' : 'border-white/10'
       }`}
     >
       <header className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
-        <h3 id={`group-${group.name}`} className="text-lg font-semibold">
+        <h3
+          id={`group-${group.name}`}
+          className="font-poster text-2xl tracking-tight text-white uppercase"
+        >
           Grupo {group.name}
         </h3>
         <span className="ml-auto" />
@@ -359,7 +362,7 @@ function GroupMatrix({
       </header>
 
       {editing ? (
-        <div className="border-t border-neutral-800">
+        <div className="border-t border-white/10">
           <GroupEditor
             group={group}
             groupIndex={groupIndex}
@@ -388,7 +391,7 @@ function GroupMatrix({
                 Resultados del grupo {group.name}: cada fila es un jugador y cada columna su rival
               </caption>
               <thead>
-                <tr className="border-y border-neutral-800 font-display text-xs text-neutral-500">
+                <tr className="border-y border-white/10 font-display text-xs text-neutral-500">
                   <th scope="col" className="py-2 pl-4 text-left font-medium">
                     Jugador
                   </th>
@@ -659,7 +662,7 @@ export function GroupsPage() {
         />
       )}
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-neutral-800 bg-neutral-900 px-5 py-4 sm:flex-row sm:items-center sm:gap-6">
+      <div className="flex flex-col gap-3 rounded-3xl border border-white/10 bg-neutral-900/70 px-5 py-4 sm:flex-row sm:items-center sm:gap-6">
         <div className="flex items-baseline gap-2">
           <span className="font-display text-2xl font-bold text-white tabular-nums">{played}</span>
           <span className="text-sm text-neutral-400">de {totalMatches} partidos jugados</span>
@@ -688,7 +691,7 @@ export function GroupsPage() {
       />
 
       {visibleGroups.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-neutral-700 px-5 py-8 text-center text-sm text-neutral-400">
+        <p className="rounded-3xl border border-dashed border-white/15 px-5 py-8 text-center text-sm text-neutral-400">
           Ningún jugador ni grupo coincide con «{query}».
         </p>
       ) : (
@@ -728,7 +731,7 @@ export function GroupsPage() {
       )}
 
       {(matchingGroups.length > GROUPS_PER_PAGE || pageSize !== GROUPS_PER_PAGE) && (
-        <div className="overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900 [&>nav]:border-t-0">
+        <div className="overflow-hidden rounded-3xl border border-white/10 bg-neutral-900/70 [&>nav]:border-t-0">
           <Pagination
             page={currentPage}
             pageSize={pageSize}
@@ -747,7 +750,7 @@ export function GroupsPage() {
       {withoutGroup.length > 0 && (
         <section
           aria-labelledby="without-group"
-          className="rounded-2xl border border-tertiary-500/40 bg-tertiary-500/10 px-5 py-4"
+          className="rounded-3xl border border-tertiary-500/40 bg-tertiary-500/10 px-5 py-4"
         >
           <h3 id="without-group" className="font-semibold text-tertiary-200">
             Sin grupo ({withoutGroup.length})

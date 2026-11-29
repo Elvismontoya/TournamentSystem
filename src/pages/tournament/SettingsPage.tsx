@@ -80,7 +80,7 @@ function DeleteTournament({ name, onDelete }: { name: string; onDelete: () => Pr
         onClick={() => {
           setOpen(true);
         }}
-        className="inline-flex items-center gap-2 rounded-lg border border-red-500/40 px-4 py-2 font-display text-sm font-medium text-red-300 hover:bg-red-500/10"
+        className="inline-flex items-center gap-2 rounded-full border border-red-500/40 px-5 py-2.5 font-display text-xs font-semibold tracking-wider text-red-300 uppercase hover:bg-red-500/10"
       >
         <Trash2 className="size-4" aria-hidden="true" />
         Eliminar torneo

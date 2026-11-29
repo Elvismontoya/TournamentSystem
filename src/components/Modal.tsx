@@ -37,21 +37,24 @@ export function Modal({ open, onClose, title, description, size = 'md', children
         // Only the backdrop area has the <dialog> itself as target.
         if (event.target === event.currentTarget) onClose();
       }}
-      className={`m-auto w-[calc(100%-2rem)] ${size === 'lg' ? 'max-w-3xl' : 'max-w-xl'} max-h-[calc(100dvh-2rem)] animate-pop overflow-y-auto rounded-2xl border border-neutral-800 bg-neutral-900 p-0 text-neutral-200 shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-sm`}
+      className={`m-auto w-[calc(100%-2rem)] ${size === 'lg' ? 'max-w-3xl' : 'max-w-xl'} max-h-[calc(100dvh-2rem)] animate-pop overflow-y-auto rounded-3xl border border-white/10 bg-neutral-900 p-0 text-neutral-200 shadow-2xl shadow-black/60 backdrop:bg-black/75 backdrop:backdrop-blur-sm`}
     >
-      <div className="p-6">
+      <div className="p-6 sm:p-7">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 id={titleId} className="text-xl font-semibold">
+            <h2
+              id={titleId}
+              className="font-poster text-3xl leading-none tracking-tight text-white uppercase"
+            >
               {title}
             </h2>
-            {description && <p className="mt-1 text-sm text-neutral-400">{description}</p>}
+            {description && <p className="mt-2 text-sm text-neutral-400">{description}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="rounded-md p-1 text-neutral-400 hover:bg-neutral-800 hover:text-white"
+            className="grid size-9 shrink-0 place-items-center rounded-full border border-white/10 text-neutral-400 hover:border-white/30 hover:text-white"
           >
             <X className="size-5" aria-hidden="true" />
           </button>

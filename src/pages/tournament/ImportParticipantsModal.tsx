@@ -195,7 +195,7 @@ export function ImportParticipantsModal({
           />
         </label>
 
-        <div className="rounded-xl border border-neutral-800 px-4 py-3 text-xs text-neutral-400">
+        <div className="rounded-xl border border-white/10 px-4 py-3 text-xs text-neutral-400">
           <p className="font-medium text-neutral-300">Columnas que se leen (por su título):</p>
           <p className="mt-1">
             <strong className="text-neutral-200">NUMBER</strong> (Nr.) ·{' '}

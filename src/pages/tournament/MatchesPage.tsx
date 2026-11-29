@@ -204,7 +204,7 @@ export function MatchesPage() {
       </div>
 
       {visibleGroups.length === 0 && (
-        <p className="rounded-2xl border border-dashed border-neutral-700 px-5 py-8 text-center text-sm text-neutral-400">
+        <p className="rounded-3xl border border-dashed border-white/15 px-5 py-8 text-center text-sm text-neutral-400">
           Ningún partido coincide con «{query}».
         </p>
       )}
@@ -223,7 +223,7 @@ export function MatchesPage() {
               <div className="flex items-center justify-between gap-3">
                 <h3
                   id={`matches-group-${group.name}`}
-                  className="flex items-center gap-2 text-lg font-semibold"
+                  className="flex items-center gap-3 font-poster text-2xl tracking-tight text-white uppercase"
                 >
                   Grupo {group.name}
                   {group.complete && (
@@ -277,7 +277,7 @@ export function MatchesPage() {
       </div>
 
       {(matchingGroups.length > GROUPS_PER_PAGE || pageSize !== GROUPS_PER_PAGE) && (
-        <div className="overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900 [&>nav]:border-t-0">
+        <div className="overflow-hidden rounded-3xl border border-white/10 bg-neutral-900/70 [&>nav]:border-t-0">
           <Pagination
             page={currentPage}
             pageSize={pageSize}

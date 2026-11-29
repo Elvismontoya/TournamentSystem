@@ -19,6 +19,8 @@ import {
 import { useEffect, useRef } from 'react';
 import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router-dom';
 import { Badge } from '../components/ui/Badge.tsx';
+import { PhotoBanner } from '../components/ui/PhotoBanner.tsx';
+import { sportPhoto } from '../components/ui/photos.ts';
 import { Button } from '../components/ui/Button.tsx';
 import { EmptyState } from '../components/ui/EmptyState.tsx';
 import { CompetitionPicker } from '../features/tournament/CompetitionPicker.tsx';
@@ -48,8 +50,8 @@ const STATUS_TONE = {
 
 function Meta({ icon: Icon, children }: { icon: LucideIcon; children: string }) {
   return (
-    <span className="flex items-center gap-1.5">
-      <Icon className="size-4 text-neutral-500" aria-hidden="true" />
+    <span className="flex items-center gap-1.5 rounded-full border border-white/10 bg-neutral-950/50 px-3 py-1.5 backdrop-blur-md">
+      <Icon className="size-4 text-secondary-400" aria-hidden="true" />
       {children}
     </span>
   );
@@ -105,35 +107,40 @@ export function TournamentLayout() {
   ];
 
   return (
-    <div className="page-container py-8">
-      <nav aria-label="Ruta de navegación" className="flex items-center gap-1 text-sm">
-        <Link to="/mis-torneos" className="text-neutral-400 hover:text-white">
-          Mis torneos
-        </Link>
-        <ChevronRight className="size-4 text-neutral-600" aria-hidden="true" />
-        <span aria-current="page" className="text-neutral-200">
-          {name}
-        </span>
-      </nav>
-
-      <header className="mt-4 flex flex-wrap items-start justify-between gap-6">
-        <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-3xl font-medium sm:text-4xl">{name}</h1>
+    <div className="page-container py-6 sm:py-8">
+      {/* The tournament's banner: its sport's photo, the name as a poster headline. */}
+      <PhotoBanner src={sportPhoto(settings.sport)}>
+        <nav
+          aria-label="Ruta de navegación"
+          className="flex items-center gap-1 text-xs font-semibold tracking-[0.18em] uppercase"
+        >
+          <Link to="/mis-torneos" className="text-neutral-400 hover:text-white">
+            Mis torneos
+          </Link>
+          <ChevronRight className="size-3.5 text-neutral-600" aria-hidden="true" />
+          <span aria-current="page" className="truncate text-neutral-200">
+            {name}
+          </span>
+        </nav>
+        <div className="mt-4 flex flex-wrap items-end gap-x-4 gap-y-2">
+          <h1 className="max-w-5xl font-poster text-[clamp(2.5rem,6vw,4.75rem)] leading-[0.95] tracking-tight text-white uppercase">
+            {name}
+          </h1>
+          <span className="mb-2">
             <Badge tone={STATUS_TONE[status]}>{STATUS_LABEL[status]}</Badge>
-          </div>
-          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-neutral-400">
-            {details.map(
-              ([icon, text]) =>
-                text && (
-                  <Meta key={text} icon={icon}>
-                    {text}
-                  </Meta>
-                ),
-            )}
-          </div>
+          </span>
         </div>
-      </header>
+        <div className="mt-4 flex flex-wrap gap-2 text-sm text-neutral-200">
+          {details.map(
+            ([icon, text]) =>
+              text && (
+                <Meta key={text} icon={icon}>
+                  {text}
+                </Meta>
+              ),
+          )}
+        </div>
+      </PhotoBanner>
 
       {/* Each category and division plays its own competition: every section shows the chosen one. */}
       <CompetitionPicker tournament={tournament} />
@@ -142,7 +149,7 @@ export function TournamentLayout() {
         <nav
           aria-label="Secciones del torneo"
           ref={sectionsRef}
-          className="-mx-4 flex shrink-0 gap-1 overflow-x-auto border-b border-neutral-800 px-4 pb-3 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:sticky lg:top-24 lg:mx-0 lg:w-56 lg:flex-col 2xl:w-64 lg:self-start lg:overflow-visible lg:border-0 lg:p-0 [&::-webkit-scrollbar]:hidden"
+          className="-mx-4 flex shrink-0 gap-1.5 overflow-x-auto border-b border-white/10 px-4 pb-3 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:sticky lg:top-24 lg:mx-0 lg:w-56 lg:flex-col 2xl:w-64 lg:self-start lg:overflow-visible lg:border-0 lg:p-0 [&::-webkit-scrollbar]:hidden"
         >
           {SECTIONS.map(({ to, label, icon: Icon }) => (
             <NavLink
@@ -150,10 +157,10 @@ export function TournamentLayout() {
               to={to}
               end
               className={({ isActive }) =>
-                `flex shrink-0 items-center gap-3 rounded-lg px-3 py-2 font-display text-sm font-medium transition-colors ${
+                `flex shrink-0 items-center gap-3 rounded-full px-4 py-2.5 font-display text-xs font-semibold tracking-wider uppercase transition-colors ${
                   isActive
-                    ? 'bg-primary-600 text-white shadow-lg shadow-primary-600/20'
-                    : 'text-neutral-400 hover:bg-neutral-900 hover:text-white'
+                    ? 'bg-primary-600 text-white shadow-lg shadow-primary-600/30'
+                    : 'text-neutral-400 hover:bg-white/10 hover:text-white'
                 }`
               }
             >

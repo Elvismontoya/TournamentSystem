@@ -202,7 +202,7 @@ function ColumnMenu({
           ref={menuRef}
           role="menu"
           style={menuAt}
-          className="fixed z-30 w-max rounded-xl border border-neutral-700 bg-neutral-900 p-1 font-sans text-sm tracking-normal whitespace-nowrap normal-case shadow-xl"
+          className="fixed z-30 w-max rounded-2xl border border-white/10 bg-neutral-900/95 p-1.5 backdrop-blur-xl font-sans text-sm tracking-normal whitespace-nowrap normal-case shadow-xl"
         >
           {items.map((item) => (
             <button
@@ -214,7 +214,7 @@ function ColumnMenu({
                 setMenuAt(null);
               }}
               className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left ${
-                item.secondary ? 'mt-1 border-t border-neutral-800' : ''
+                item.secondary ? 'mt-1 border-t border-white/10' : ''
               } ${
                 item.current
                   ? 'bg-primary-500/15 text-primary-200'
@@ -349,7 +349,7 @@ function mobileSelectClass(active: boolean): string {
   return `h-11 w-full rounded-lg border px-3 text-sm focus:border-primary-500 focus:outline-none ${
     active
       ? 'border-primary-500/60 bg-primary-500/10 text-primary-100'
-      : 'border-neutral-800 bg-neutral-900 text-neutral-100'
+      : 'border-white/10 bg-neutral-900 text-neutral-100'
   }`;
 }
 
@@ -450,7 +450,7 @@ export function ParticipantsPage() {
           onClick={() => {
             setOpenModal('removeAll');
           }}
-          className="inline-flex h-10 items-center gap-2 rounded-lg border border-red-500/40 px-4 font-display text-sm font-medium text-red-300 hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+          className="inline-flex h-10 items-center gap-2 rounded-full border border-red-500/40 px-5 font-display text-xs font-semibold tracking-wider text-red-300 uppercase hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
         >
           <Trash2 className="size-4" aria-hidden="true" />
           Eliminar todos
@@ -496,7 +496,7 @@ export function ParticipantsPage() {
         <div
           role="group"
           aria-label="Qué jugadores ver"
-          className="flex rounded-lg border border-neutral-800 bg-neutral-900 p-1"
+          className="flex rounded-full border border-white/10 bg-neutral-900/80 p-1"
         >
           {(
             [
@@ -514,10 +514,8 @@ export function ParticipantsPage() {
                 // Each list starts in its own order (the seed column only exists in one).
                 setSort(null);
               }}
-              className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-                scope === value
-                  ? 'bg-primary-500/15 text-primary-200'
-                  : 'text-neutral-400 hover:text-white'
+              className={`rounded-full px-4 py-1.5 font-display text-xs font-semibold tracking-wider uppercase transition-colors ${
+                scope === value ? 'bg-primary-600 text-white' : 'text-neutral-400 hover:text-white'
               }`}
             >
               {label}
@@ -528,7 +526,7 @@ export function ParticipantsPage() {
           <label className="relative block w-full sm:w-72">
             <span className="sr-only">Buscar jugador</span>
             <Search
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-neutral-500"
+              className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-neutral-500"
               aria-hidden="true"
             />
             <input
@@ -539,7 +537,7 @@ export function ParticipantsPage() {
                 setQuery(event.target.value);
                 setPage(1);
               }}
-              className="h-10 w-full rounded-lg border border-neutral-800 bg-neutral-900 pr-3 pl-9 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-primary-500 focus:outline-none"
+              className="h-11 w-full rounded-full border border-white/10 bg-neutral-900/80 pr-4 pl-10 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-primary-500 focus:outline-none"
             />
           </label>
           {/* On a phone the Género and Categoría columns are hidden: their filters go here. */}
@@ -584,7 +582,7 @@ export function ParticipantsPage() {
       </div>
 
       {/* Players table */}
-      <div className="overflow-x-auto rounded-2xl border border-neutral-800 bg-neutral-900">
+      <div className="overflow-x-auto rounded-3xl border border-white/10 bg-neutral-900/70">
         <table className="w-full text-sm">
           <caption className="sr-only">
             {showAll
@@ -592,7 +590,7 @@ export function ParticipantsPage() {
               : 'Jugadores de la competencia, por ranking'}
           </caption>
           <thead>
-            <tr className="border-b border-neutral-800 text-left font-display text-xs tracking-wider text-neutral-500 uppercase">
+            <tr className="border-b border-white/10 text-left font-display text-xs tracking-wider text-neutral-500 uppercase">
               {showSeed && (
                 <th
                   scope="col"
@@ -686,7 +684,7 @@ export function ParticipantsPage() {
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-neutral-800">
+          <tbody className="divide-y divide-white/10">
             {matching.length === 0 && (
               <tr>
                 <td colSpan={7} className="px-5 py-8 text-center text-sm text-neutral-400">

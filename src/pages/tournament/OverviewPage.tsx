@@ -195,7 +195,7 @@ export function OverviewPage() {
               className={`flex gap-4 rounded-xl border p-4 ${
                 step.state === 'current'
                   ? 'border-primary-500/50 bg-primary-500/5'
-                  : 'border-neutral-800'
+                  : 'border-white/10'
               }`}
             >
               <StepMarker state={step.state} index={index} />
@@ -265,7 +265,7 @@ export function OverviewPage() {
             </ButtonLink>
           </div>
           <Card className="p-0">
-            <dl className="divide-y divide-neutral-800 text-sm">
+            <dl className="divide-y divide-white/10 text-sm">
               {details.map(([term, description]) => (
                 <div key={term} className="grid grid-cols-[7.5rem_1fr] gap-3 px-5 py-3">
                   <dt className="text-neutral-500">{term}</dt>

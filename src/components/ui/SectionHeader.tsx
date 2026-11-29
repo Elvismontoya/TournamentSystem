@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+/** A section's title as a poster headline (as on the home page), its text and its actions. */
 export function SectionHeader({
   title,
   text,
@@ -12,8 +13,10 @@ export function SectionHeader({
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h2 className="text-2xl font-medium">{title}</h2>
-        <p className="mt-1 text-sm text-neutral-400">{text}</p>
+        <h2 className="font-poster text-4xl leading-none tracking-tight text-white uppercase sm:text-5xl">
+          {title}
+        </h2>
+        <p className="mt-2 max-w-2xl text-sm text-neutral-400">{text}</p>
       </div>
       {children && <div className="flex flex-wrap gap-2">{children}</div>}
     </div>

@@ -30,8 +30,8 @@ export function PrintLink({
       }}
       className={
         compact
-          ? 'grid size-8 place-items-center rounded-lg text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-white'
-          : 'inline-flex h-9 items-center gap-2 rounded-lg border border-neutral-700 px-3 font-display text-sm font-medium text-neutral-200 transition-colors hover:border-neutral-500 hover:text-white'
+          ? 'grid size-8 place-items-center rounded-full text-neutral-400 transition-colors hover:bg-white/10 hover:text-white'
+          : 'inline-flex h-10 items-center gap-2 rounded-full border border-white/15 px-5 font-display text-xs font-semibold tracking-wider text-neutral-100 uppercase transition-colors hover:border-primary-400 hover:bg-primary-500/10'
       }
     >
       <Printer className="size-4" aria-hidden="true" />

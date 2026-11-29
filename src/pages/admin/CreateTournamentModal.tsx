@@ -105,7 +105,7 @@ function Stepper({ step, copying }: { step: number; copying: boolean }) {
 
 function StepSection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-4 border-t border-neutral-800 pt-5 first:border-0 first:pt-0">
+    <section className="flex flex-col gap-4 border-t border-white/10 pt-5 first:border-0 first:pt-0">
       <FormSubheading>{title}</FormSubheading>
       {children}
     </section>
@@ -200,7 +200,7 @@ function CopiedRulesSummary({ source }: { source: TournamentData }) {
     ],
   ];
   return (
-    <dl className="mt-3 divide-y divide-neutral-800 rounded-xl border border-neutral-800 bg-neutral-850 text-sm">
+    <dl className="mt-3 divide-y divide-white/10 rounded-xl border border-white/10 bg-neutral-850 text-sm">
       {rows.map(([term, description]) => (
         <div key={term} className="grid gap-1 px-4 py-2.5 sm:grid-cols-[9rem_1fr] sm:gap-3">
           <dt className="text-neutral-500">{term}</dt>
@@ -212,7 +212,7 @@ function CopiedRulesSummary({ source }: { source: TournamentData }) {
 }
 
 const selectClass =
-  'mt-1 block w-full rounded-lg border border-neutral-700 bg-neutral-850 px-3 py-2 text-sm text-neutral-100 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/30 focus:outline-none';
+  'mt-1 block w-full rounded-xl border border-white/10 bg-neutral-950/60 px-3.5 py-2.5 text-sm text-neutral-100 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/30 focus:outline-none';
 
 export function CreateTournamentModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const navigate = useNavigate();
@@ -463,7 +463,7 @@ export function CreateTournamentModal({ open, onClose }: { open: boolean; onClos
           </p>
         )}
 
-        <div className="mt-6 flex flex-wrap justify-between gap-3 border-t border-neutral-800 pt-5">
+        <div className="mt-6 flex flex-wrap justify-between gap-3 border-t border-white/10 pt-5">
           {step === 0 ? (
             <Button variant="ghost" onClick={close}>
               Cancelar

@@ -70,9 +70,9 @@ export function UserMenu({ onLogout }: UserMenuProps) {
         <div
           role="menu"
           aria-label="Cuenta"
-          className="absolute right-0 mt-2 w-56 overflow-hidden rounded-xl border border-neutral-800 bg-neutral-900 py-1 shadow-2xl"
+          className="absolute right-0 mt-2 w-56 animate-pop overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/95 py-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl"
         >
-          <div className="border-b border-neutral-800 px-4 py-3">
+          <div className="border-b border-white/10 px-4 py-3">
             <p className="font-display text-sm font-medium text-white">Organizador</p>
             <p className="text-xs text-neutral-500">Cuenta de prueba</p>
           </div>

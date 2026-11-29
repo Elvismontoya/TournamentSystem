@@ -53,10 +53,10 @@ function Menu({
         onClick={() => {
           setOpen((value) => !value);
         }}
-        className={`flex h-9 items-center gap-1.5 rounded-lg border px-3 font-display text-sm font-medium transition-colors ${
+        className={`flex h-10 items-center gap-1.5 rounded-full border px-4 font-display text-sm font-medium transition-colors ${
           active
-            ? 'border-primary-500/60 bg-primary-500/15 text-white'
-            : 'border-neutral-800 text-neutral-300 hover:border-neutral-600 hover:text-white'
+            ? 'border-primary-400 bg-primary-500/15 text-white'
+            : 'border-white/10 text-neutral-300 hover:border-white/30 hover:text-white'
         }`}
       >
         {label}
@@ -68,7 +68,7 @@ function Menu({
       {open && (
         <div
           role="menu"
-          className="absolute left-0 z-20 mt-1.5 min-w-52 overflow-hidden rounded-xl border border-neutral-800 bg-neutral-900 py-1 shadow-2xl"
+          className="absolute left-0 z-20 mt-2 min-w-52 animate-pop overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/95 py-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl"
         >
           {children(() => {
             setOpen(false);
@@ -148,7 +148,7 @@ export function CompetitionPicker({ tournament }: { tournament: Tournament }) {
         }
       </Menu>
 
-      <span className="mx-1 hidden h-6 w-px bg-neutral-800 sm:block" aria-hidden="true" />
+      <span className="mx-1 hidden h-6 w-px bg-white/10 sm:block" aria-hidden="true" />
 
       {divisions.map((division) => {
         const inDivision = competitions.filter((competition) => competition.division === division);

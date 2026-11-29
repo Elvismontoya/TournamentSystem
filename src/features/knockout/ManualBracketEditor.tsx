@@ -87,7 +87,7 @@ export function ManualBracketEditor({
             // Seed 1 or 2: its position can't change.
             <span
               title="Siembra fija: no se puede cambiar"
-              className="flex h-7 w-12 shrink-0 items-center justify-center gap-0.5 rounded-md border border-neutral-800 bg-neutral-900 font-display text-sm font-bold text-neutral-400 tabular-nums"
+              className="flex h-7 w-12 shrink-0 items-center justify-center gap-0.5 rounded-md border border-white/10 bg-neutral-900 font-display text-sm font-bold text-neutral-400 tabular-nums"
             >
               <Lock className="size-3" aria-hidden="true" />
               {info.player?.bib ?? '—'}

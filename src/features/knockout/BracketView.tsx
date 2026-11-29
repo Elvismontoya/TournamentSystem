@@ -84,7 +84,7 @@ export function CompactLayout({
             <ol className="flex flex-col gap-1.5">
               {firstRoundPairs(from, half).map(([a, b]) => (
                 <li key={a} className={`flex ${isTop ? '' : 'flex-row-reverse'}`}>
-                  <div className="relative min-w-0 flex-1 divide-y divide-neutral-800 rounded-lg border border-neutral-800 bg-neutral-900">
+                  <div className="relative min-w-0 flex-1 divide-y divide-white/10 rounded-lg border border-white/10 bg-neutral-900">
                     {matchId && <MatchIdTag id={matchId((a - 1) / 2)} />}
                     {renderRow(a)}
                     {renderRow(b)}
