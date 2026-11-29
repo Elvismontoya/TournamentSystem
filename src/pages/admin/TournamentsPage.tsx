@@ -38,7 +38,7 @@ function TournamentCard({
   return (
     // The whole card opens the tournament (the link's ::after covers it); the delete button
     // sits above that cover, so it isn't a button inside a link.
-    <div className="group lift relative flex h-full animate-enter flex-col overflow-hidden rounded-3xl border border-white/10 bg-neutral-900/70 backdrop-blur-sm hover:border-primary-400/60">
+    <div className="group lift relative flex h-full animate-enter flex-col overflow-hidden rounded-3xl border border-white/10 bg-neutral-900/45 backdrop-blur-sm hover:border-primary-400/60">
       {/* The sport's photo on top, with the sport as a pill. */}
       <div className="grain relative isolate h-36 overflow-hidden">
         <img
@@ -56,7 +56,8 @@ function TournamentCard({
           {sport}
         </span>
       </div>
-      <div className="relative -mt-6 px-5">
+      {/* Not positioned: the link's ::after must stretch over the whole card (photo too). */}
+      <div className="px-5 pt-4">
         <Link
           to={`/torneos/${encodeURIComponent(id)}`}
           className="font-poster text-3xl leading-none tracking-tight text-white uppercase after:absolute after:inset-0 after:rounded-3xl"
@@ -135,13 +136,13 @@ export function TournamentsPage() {
         <p className="font-display text-xs font-semibold tracking-[0.2em] text-neutral-300 uppercase">
           Panel del organizador
         </p>
-        <h1 className="mt-3 font-poster text-[clamp(3rem,9vw,7rem)] leading-[0.95] tracking-tight text-white uppercase">
+        <h1 className="mt-2 font-poster text-[clamp(2.5rem,6vw,4.5rem)] leading-[0.95] tracking-tight text-white uppercase">
           Mis torneos
         </h1>
-        <p className="mt-3 max-w-md text-neutral-300">
+        <p className="mt-2 max-w-md text-sm text-neutral-300">
           Administra tus torneos desde aquí: inscritos, grupos, llaves y resultados.
         </p>
-        <Button onClick={openCreateTournament} className="mt-7 h-12 px-6">
+        <Button onClick={openCreateTournament} className="mt-5 h-11 px-6">
           <Plus className="size-4" aria-hidden="true" />
           Crear torneo
         </Button>

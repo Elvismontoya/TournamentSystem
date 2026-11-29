@@ -13,7 +13,7 @@ export function SectionHeader({
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h2 className="font-poster text-4xl leading-none tracking-tight text-white uppercase sm:text-5xl">
+        <h2 className="font-poster text-2xl leading-none tracking-tight text-white uppercase sm:text-3xl">
           {title}
         </h2>
         <p className="mt-2 max-w-2xl text-sm text-neutral-400">{text}</p>

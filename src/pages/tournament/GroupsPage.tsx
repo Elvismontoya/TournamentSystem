@@ -319,7 +319,7 @@ function GroupMatrix({
   return (
     <section
       aria-labelledby={`group-${group.name}`}
-      className={`overflow-hidden rounded-3xl border bg-neutral-900/70 ${
+      className={`overflow-hidden rounded-3xl border bg-neutral-900/45 ${
         multiTie ? 'border-tertiary-500/70 ring-1 ring-tertiary-500/30' : 'border-white/10'
       }`}
     >
@@ -613,7 +613,6 @@ export function GroupsPage() {
   // Only highlight names for a player search, not for a group number search.
   const playerQuery = groupNumberFromQuery(query) === null ? query : '';
 
-  const progress = totalMatches === 0 ? 0 : Math.round((played / totalMatches) * 100);
 
   return (
     <div className="flex flex-col gap-6">
@@ -662,33 +661,22 @@ export function GroupsPage() {
         />
       )}
 
-      <div className="flex flex-col gap-3 rounded-3xl border border-white/10 bg-neutral-900/70 px-5 py-4 sm:flex-row sm:items-center sm:gap-6">
-        <div className="flex items-baseline gap-2">
+      {/* How many group matches are played, next to the search. */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="flex items-baseline gap-2">
           <span className="font-display text-2xl font-bold text-white tabular-nums">{played}</span>
           <span className="text-sm text-neutral-400">de {totalMatches} partidos jugados</span>
-        </div>
-        <div
-          className="h-1.5 w-full shrink-0 overflow-hidden rounded-full bg-neutral-800 sm:w-auto sm:flex-1"
-          role="progressbar"
-          aria-label="Avance de la fase de grupos"
-          aria-valuenow={progress}
-          aria-valuemin={0}
-          aria-valuemax={100}
-        >
-          <div
-            className="h-full rounded-full bg-primary-500 transition-[width]"
-            style={{ width: `${String(progress)}%` }}
+        </p>
+        <div className="w-full sm:w-auto">
+          <GroupFilterBar
+            query={query}
+            onQueryChange={(value) => {
+              setQuery(value);
+              setPage(1);
+            }}
           />
         </div>
       </div>
-
-      <GroupFilterBar
-        query={query}
-        onQueryChange={(value) => {
-          setQuery(value);
-          setPage(1);
-        }}
-      />
 
       {visibleGroups.length === 0 ? (
         <p className="rounded-3xl border border-dashed border-white/15 px-5 py-8 text-center text-sm text-neutral-400">
@@ -731,7 +719,7 @@ export function GroupsPage() {
       )}
 
       {(matchingGroups.length > GROUPS_PER_PAGE || pageSize !== GROUPS_PER_PAGE) && (
-        <div className="overflow-hidden rounded-3xl border border-white/10 bg-neutral-900/70 [&>nav]:border-t-0">
+        <div className="overflow-hidden rounded-3xl border border-white/10 bg-neutral-900/45 [&>nav]:border-t-0">
           <Pagination
             page={currentPage}
             pageSize={pageSize}

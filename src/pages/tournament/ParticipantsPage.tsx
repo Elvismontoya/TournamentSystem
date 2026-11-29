@@ -582,7 +582,7 @@ export function ParticipantsPage() {
       </div>
 
       {/* Players table */}
-      <div className="overflow-x-auto rounded-3xl border border-white/10 bg-neutral-900/70">
+      <div className="overflow-x-auto rounded-3xl border border-white/10 bg-neutral-900/45">
         <table className="w-full text-sm">
           <caption className="sr-only">
             {showAll

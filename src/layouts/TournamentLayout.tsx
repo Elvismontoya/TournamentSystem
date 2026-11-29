@@ -50,8 +50,8 @@ const STATUS_TONE = {
 
 function Meta({ icon: Icon, children }: { icon: LucideIcon; children: string }) {
   return (
-    <span className="flex items-center gap-1.5 rounded-full border border-white/10 bg-neutral-950/50 px-3 py-1.5 backdrop-blur-md">
-      <Icon className="size-4 text-secondary-400" aria-hidden="true" />
+    <span className="flex items-center gap-1.5 rounded-full border border-white/10 bg-neutral-950/50 px-2.5 py-1 backdrop-blur-md">
+      <Icon className="size-3.5 text-secondary-400" aria-hidden="true" />
       {children}
     </span>
   );
@@ -109,10 +109,10 @@ export function TournamentLayout() {
   return (
     <div className="page-container py-6 sm:py-8">
       {/* The tournament's banner: its sport's photo, the name as a poster headline. */}
-      <PhotoBanner src={sportPhoto(settings.sport)}>
+      <PhotoBanner src={sportPhoto(settings.sport)} compact>
         <nav
           aria-label="Ruta de navegación"
-          className="flex items-center gap-1 text-xs font-semibold tracking-[0.18em] uppercase"
+          className="flex items-center gap-1 text-[11px] font-semibold tracking-[0.18em] uppercase"
         >
           <Link to="/mis-torneos" className="text-neutral-400 hover:text-white">
             Mis torneos
@@ -122,15 +122,14 @@ export function TournamentLayout() {
             {name}
           </span>
         </nav>
-        <div className="mt-4 flex flex-wrap items-end gap-x-4 gap-y-2">
-          <h1 className="max-w-5xl font-poster text-[clamp(2.5rem,6vw,4.75rem)] leading-[0.95] tracking-tight text-white uppercase">
+        {/* One slim row: the name and its state, then the details (they wrap when narrow). */}
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <h1 className="font-poster text-[clamp(1.75rem,3.5vw,2.75rem)] leading-none tracking-tight text-white uppercase">
             {name}
           </h1>
-          <span className="mb-2">
-            <Badge tone={STATUS_TONE[status]}>{STATUS_LABEL[status]}</Badge>
-          </span>
+          <Badge tone={STATUS_TONE[status]}>{STATUS_LABEL[status]}</Badge>
         </div>
-        <div className="mt-4 flex flex-wrap gap-2 text-sm text-neutral-200">
+        <div className="mt-3 flex flex-wrap gap-1.5 text-xs text-neutral-200">
           {details.map(
             ([icon, text]) =>
               text && (
@@ -149,7 +148,7 @@ export function TournamentLayout() {
         <nav
           aria-label="Secciones del torneo"
           ref={sectionsRef}
-          className="-mx-4 flex shrink-0 gap-1.5 overflow-x-auto border-b border-white/10 px-4 pb-3 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:sticky lg:top-24 lg:mx-0 lg:w-56 lg:flex-col 2xl:w-64 lg:self-start lg:overflow-visible lg:border-0 lg:p-0 [&::-webkit-scrollbar]:hidden"
+          className="-mx-4 flex shrink-0 gap-1.5 overflow-x-auto border-b border-white/10 px-4 pb-3 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:sticky lg:top-24 lg:mx-0 lg:w-48 lg:flex-col lg:self-start lg:overflow-visible lg:border-0 lg:p-0 [&::-webkit-scrollbar]:hidden"
         >
           {SECTIONS.map(({ to, label, icon: Icon }) => (
             <NavLink

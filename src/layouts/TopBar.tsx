@@ -9,7 +9,7 @@ interface TopBarProps {
 
 export function TopBar({ onLogout }: TopBarProps) {
   return (
-    <header className="sticky top-0 z-20 border-b border-white/10 bg-neutral-950/80 backdrop-blur-xl">
+    <header className="sticky top-0 z-20 border-b border-white/10 bg-canvas/80 backdrop-blur-xl">
       <div className="page-container flex h-16 items-center gap-3">
         {/* The name as a poster wordmark, like the home page's headlines. */}
         <Link to="/" className="flex shrink-0 items-center gap-2.5">

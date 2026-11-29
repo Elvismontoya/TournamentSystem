@@ -57,6 +57,8 @@
   --color-neutral-850: #1a1f30;
   --color-neutral-900: #141828;
   --color-neutral-950: #0a0d18;
+  /* The page's background (and the top bar's): a navy a little lighter than neutral-950. */
+  --color-canvas: #0f1430;
 
   --font-sans: 'Host Grotesk', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Host Grotesk', ui-sans-serif, system-ui, sans-serif;
@@ -317,7 +319,7 @@ dialog[open]::backdrop {
   }
 
   body {
-    @apply bg-neutral-950 font-sans text-neutral-200 antialiased;
+    @apply bg-canvas font-sans text-neutral-200 antialiased;
   }
 
   h1,

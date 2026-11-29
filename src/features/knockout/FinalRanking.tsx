@@ -35,7 +35,7 @@ export function FinalRanking({ ranking, limit, fullTo, labels }: FinalRankingPro
   const hidden = ranking.length - visible.length;
 
   return (
-    <div className="overflow-x-auto rounded-3xl border border-white/10 bg-neutral-900/70">
+    <div className="overflow-x-auto rounded-3xl border border-white/10 bg-neutral-900/45">
       <table className="w-full text-sm">
         <caption className="sr-only">Clasificación final del torneo</caption>
         <thead>

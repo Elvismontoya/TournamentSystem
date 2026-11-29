@@ -277,7 +277,7 @@ export function MatchesPage() {
       </div>
 
       {(matchingGroups.length > GROUPS_PER_PAGE || pageSize !== GROUPS_PER_PAGE) && (
-        <div className="overflow-hidden rounded-3xl border border-white/10 bg-neutral-900/70 [&>nav]:border-t-0">
+        <div className="overflow-hidden rounded-3xl border border-white/10 bg-neutral-900/45 [&>nav]:border-t-0">
           <Pagination
             page={currentPage}
             pageSize={pageSize}
