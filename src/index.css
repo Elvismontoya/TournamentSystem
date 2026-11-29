@@ -151,7 +151,8 @@
   right: -16rem;
   width: 44rem;
   height: 44rem;
-  background: radial-gradient(closest-side, rgb(34 197 94 / 0.12), transparent);
+  /* Green light (top right): a subtle touch next to the cobalt ones. */
+  background: radial-gradient(closest-side, rgb(34 197 94 / 0.18), transparent);
   animation: drift-b 22s ease-in-out infinite alternate;
 }
 .app-light-c {
@@ -161,6 +162,15 @@
   height: 48rem;
   background: radial-gradient(closest-side, rgb(61 79 240 / 0.16), transparent);
   animation: drift-c 26s ease-in-out infinite alternate;
+}
+/* Second green light (lower left), smaller and softer than the first. */
+.app-light-d {
+  top: 55%;
+  left: -14rem;
+  width: 38rem;
+  height: 38rem;
+  background: radial-gradient(closest-side, rgb(34 197 94 / 0.14), transparent);
+  animation: drift-b 30s ease-in-out infinite alternate-reverse;
 }
 
 /* A point scored in the live preview: the number pops and glows. */

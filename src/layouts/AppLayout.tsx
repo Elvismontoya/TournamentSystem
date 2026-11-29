@@ -39,6 +39,7 @@ export function AppLayout() {
         <div className="app-light app-light-a" />
         <div className="app-light app-light-b" />
         <div className="app-light app-light-c" />
+        <div className="app-light app-light-d" />
       </div>
       <TopBar onLogout={context.openLogin} />
 
