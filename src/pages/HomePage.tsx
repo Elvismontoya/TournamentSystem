@@ -15,7 +15,7 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { LiveBadge } from '../components/LiveBadge.tsx';
 import { Card } from '../components/ui/Card.tsx';
@@ -28,6 +28,9 @@ import type { AppLayoutContext } from '../layouts/AppLayout.tsx';
 // fixed marketing text. Photos: Unsplash (free license), credited in the footer.
 
 const PHOTOS = '/images/home';
+
+// The hero's 3D balls: three.js is big, so it loads apart and the page doesn't wait for it.
+const BallsScene = lazy(() => import('../features/home/BallsScene.tsx'));
 
 // For now only table tennis (individual) is available; the other sports are shown dimmed.
 const SPORTS: { name: string; detail: string; photo: string; available?: boolean }[] = [
@@ -442,21 +445,23 @@ export function HomePage() {
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgb(10_13_24/0.55),rgb(10_13_24/0.92)_75%)]"
+          className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgb(15_20_48/0.55),rgb(15_20_48/0.92)_75%)]"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-linear-to-b from-transparent to-neutral-950"
+          className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-linear-to-b from-transparent to-canvas"
         />
 
-        <div className="page-container flex flex-col items-center py-20 text-center">
+        {/* The headline on the left, the 3D balls on the right (under the text on a phone). */}
+        <div className="page-container grid items-center gap-4 py-16 lg:grid-cols-[1.05fr_1fr] lg:gap-8">
+          <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
           <p className="inline-flex animate-enter items-center gap-2 rounded-full border border-white/15 bg-neutral-950/50 px-4 py-1.5 text-xs font-semibold tracking-[0.18em] text-neutral-200 uppercase backdrop-blur-md">
             <LiveDot />
             Tenis de mesa · más deportes pronto
           </p>
           <h1
             style={delay(100)}
-            className="mt-8 animate-enter font-poster text-[clamp(3.5rem,17vw,11.5rem)] leading-[0.98] tracking-tight text-white uppercase"
+            className="mt-8 animate-enter font-poster text-[clamp(3.5rem,17vw,11.5rem)] leading-[0.98] tracking-tight text-white uppercase lg:text-[clamp(5rem,8.5vw,10rem)]"
           >
             Del sorteo
             <br />
@@ -470,7 +475,10 @@ export function HomePage() {
           >
             Grupos · Llaves · Resultados en vivo
           </p>
-          <div style={delay(300)} className="mt-10 flex animate-enter flex-col items-center gap-5">
+          <div
+            style={delay(300)}
+            className="mt-10 flex animate-enter flex-col items-center gap-5 lg:items-start"
+          >
             <button type="button" onClick={openCreateTournament} className={pillPrimary}>
               <LiveDot />
               Crea tu torneo
@@ -483,6 +491,18 @@ export function HomePage() {
                 Cómo funciona
               </a>
             </div>
+          </div>
+          </div>
+
+          {/* The 3D model: the balls of the sports, over a cobalt and green glow. */}
+          <div style={delay(250)} className="relative h-80 animate-pop sm:h-[28rem] lg:h-[38rem]">
+            <div
+              aria-hidden="true"
+              className="absolute inset-[12%] rounded-full bg-[radial-gradient(circle_at_40%_40%,rgb(31_45_230/0.45),rgb(34_197_94/0.18)_55%,transparent_72%)] blur-3xl"
+            />
+            <Suspense fallback={null}>
+              <BallsScene className="absolute inset-0" />
+            </Suspense>
           </div>
         </div>
 
@@ -636,7 +656,7 @@ export function HomePage() {
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-linear-to-r from-neutral-950 via-neutral-950/85 to-neutral-950/30"
+          className="absolute inset-0 -z-10 bg-linear-to-r from-canvas via-canvas/85 to-canvas/30"
         />
         <div className="page-container py-24 lg:py-36">
           <Reveal className="max-w-2xl">
@@ -780,7 +800,7 @@ export function HomePage() {
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-linear-to-b from-neutral-950 via-neutral-950/40 to-neutral-950"
+          className="absolute inset-0 -z-10 bg-linear-to-b from-canvas via-canvas/40 to-canvas"
         />
         <Reveal className="page-container flex flex-col items-center py-28 text-center lg:py-40">
           <h2 className="font-poster text-[clamp(3rem,9vw,7.5rem)] leading-[1] tracking-tight text-white uppercase">

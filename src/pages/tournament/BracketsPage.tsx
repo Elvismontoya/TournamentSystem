@@ -8,7 +8,6 @@ import {
   Pencil,
   Printer,
   Shuffle,
-  Trophy,
   TriangleAlert,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -23,6 +22,7 @@ import { roundName } from '../../features/groupStage/display.ts';
 import { PlayerBib } from '../../features/groupStage/PlayerBadges.tsx';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
 import { BracketView, HalfArrow, type SlotInfo } from '../../features/knockout/BracketView.tsx';
+import { ChampionShowcase } from '../../features/knockout/ChampionShowcase.tsx';
 import {
   ManualBracketEditor,
   type BibResolution,
@@ -220,7 +220,7 @@ function QualifierList({
   positionOf: (place: 1 | 2, groupIndex: number) => number | null;
 }) {
   return (
-    <section className="overflow-hidden rounded-3xl border border-white/10 bg-neutral-900/70">
+    <section className="overflow-hidden rounded-3xl border border-white/10 bg-neutral-900/45">
       <h3 className="border-b border-white/10 px-5 py-3 font-semibold">{title}</h3>
       <ul className="divide-y divide-neutral-800/60">
         {qualifiers.map((places, groupIndex) => {
@@ -450,32 +450,21 @@ export function BracketsPage() {
       </SectionHeader>
 
       {knockout?.champion && (
-        <Card className="flex items-center gap-4 border-tertiary-500/40 bg-tertiary-500/5">
-          <Trophy className="size-8 shrink-0 text-tertiary-300" aria-hidden="true" />
-          <div>
-            <p className="text-sm text-neutral-400">Campeón</p>
-            <p className="flex items-center gap-2 font-display text-xl font-semibold text-white">
-              <PlayerBib value={knockout.champion.bib} />
-              {knockout.champion.name}
-            </p>
-            <p className="text-sm text-neutral-500">{knockout.champion.delegation}</p>
-            {!knockout.finished && (
-              <p className="mt-1 text-sm text-tertiary-200">
-                Falta el partido por el 3.er puesto para cerrar la clasificación.
-              </p>
-            )}
-          </div>
+        <ChampionShowcase
+          champion={knockout.champion}
+          ranking={view.ranking}
+          note={
+            knockout.finished
+              ? undefined
+              : 'Falta el partido por el 3.er puesto para cerrar la clasificación.'
+          }
+        >
           {knockout.finished && (
-            <ButtonLink
-              to="../clasificacion"
-              relative="path"
-              variant="soft"
-              className="ml-auto shrink-0"
-            >
+            <ButtonLink to="../clasificacion" relative="path" variant="soft">
               Ver clasificación final
             </ButtonLink>
           )}
-        </Card>
+        </ChampionShowcase>
       )}
 
       {/* Once drawn, the bracket and the qualifiers can be minimized to put the matches first. */}

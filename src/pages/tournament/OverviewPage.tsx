@@ -1,18 +1,9 @@
-import {
-  CalendarDays,
-  Check,
-  Lock,
-  Pencil,
-  Swords,
-  Trophy,
-  Users,
-  type LucideIcon,
-} from 'lucide-react';
+import { CalendarDays, Check, Lock, Pencil, Swords, Users, type LucideIcon } from 'lucide-react';
 import { useOutletContext } from 'react-router-dom';
-import type { Player, Settings, TournamentView } from '../../api/types.ts';
+import type { Settings, TournamentView } from '../../api/types.ts';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
 import { Card } from '../../components/ui/Card.tsx';
-import { PlayerBib } from '../../features/groupStage/PlayerBadges.tsx';
+import { ChampionShowcase } from '../../features/knockout/ChampionShowcase.tsx';
 import { FinalRanking } from '../../features/knockout/FinalRanking.tsx';
 import { PrintLink } from '../../features/print/PrintLink.tsx';
 import { positionLabels } from '../../features/print/report.ts';
@@ -116,28 +107,6 @@ function ReportLink({ competition }: { competition: string }) {
   return <PrintLink competition={competition} path="informe" label="Descargar informe" />;
 }
 
-/** The tournament's winner, with a link to the full final ranking. */
-function ChampionCard({ champion }: { champion: Player }) {
-  return (
-    <Card className="flex flex-wrap items-center gap-4 border-tertiary-500/40 bg-tertiary-500/5">
-      <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-tertiary-500/15">
-        <Trophy className="size-7 text-tertiary-300" aria-hidden="true" />
-      </span>
-      <div className="min-w-0">
-        <p className="text-sm text-neutral-400">Campeón del torneo</p>
-        <p className="flex items-center gap-2 font-display text-xl font-semibold text-white">
-          <PlayerBib value={champion.bib} />
-          {champion.name}
-        </p>
-        {champion.delegation && <p className="text-sm text-neutral-500">{champion.delegation}</p>}
-      </div>
-      <ButtonLink to="clasificacion" variant="soft" className="ml-auto shrink-0">
-        Ver clasificación final
-      </ButtonLink>
-    </Card>
-  );
-}
-
 export function OverviewPage() {
   const { view } = useOutletContext<Tournament>();
   const details = detailsOf(view.settings);
@@ -149,88 +118,104 @@ export function OverviewPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Champion, once the tournament is over (final and 3rd place decided) */}
-      {view.finished && view.champion && <ChampionCard champion={view.champion} />}
+      {/* Once the tournament is over (final and 3rd place decided), the champion sits next to
+          the steps on wide screens (above them on narrow ones). */}
+      <div
+        className={
+          view.finished && view.champion
+            ? 'grid gap-6 xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]'
+            : 'contents'
+        }
+      >
+        {view.finished && view.champion && (
+          <ChampionShowcase champion={view.champion} ranking={view.ranking}>
+            <ButtonLink to="clasificacion" variant="soft">
+              Ver clasificación final
+            </ButtonLink>
+            <ReportLink competition={view.category} />
+          </ChampionShowcase>
+        )}
 
-      {/* Progress: from registration to the champion */}
-      <Card className="flex flex-col gap-5">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold">
-              {finished ? 'Torneo terminado' : 'Avance del torneo'}
-            </h2>
-            <p className="text-sm text-neutral-400">
-              {finished
-                ? 'Todos los partidos están jugados y hay campeón.'
-                : 'Del registro de participantes al campeón. El paso resaltado es el siguiente.'}
-            </p>
+        {/* Progress: from registration to the champion. The steps follow the card's width. */}
+        <Card className="@container flex flex-col gap-5">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold">
+                {finished ? 'Torneo terminado' : 'Avance del torneo'}
+              </h2>
+              <p className="text-sm text-neutral-400">
+                {finished
+                  ? 'Todos los partidos están jugados y hay campeón.'
+                  : 'Del registro de participantes al campeón. El paso resaltado es el siguiente.'}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="font-display text-sm text-neutral-300">
+                {completed} de {steps.length} pasos
+              </p>
+              {/* With a final result, the button goes in its box instead. */}
+              {!view.ranking && <ReportLink competition={view.category} />}
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <p className="font-display text-sm text-neutral-300">
-              {completed} de {steps.length} pasos
-            </p>
-            {/* With a final result, the button goes in its box instead. */}
-            {!view.ranking && <ReportLink competition={view.category} />}
-          </div>
-        </div>
 
-        <div
-          className="h-1.5 overflow-hidden rounded-full bg-neutral-800"
-          role="progressbar"
-          aria-label="Avance del torneo"
-          aria-valuenow={progress}
-          aria-valuemin={0}
-          aria-valuemax={100}
-        >
           <div
-            className="h-full rounded-full bg-secondary-500 transition-[width]"
-            style={{ width: `${String(progress)}%` }}
-          />
-        </div>
+            className="h-1.5 overflow-hidden rounded-full bg-neutral-800"
+            role="progressbar"
+            aria-label="Avance del torneo"
+            aria-valuenow={progress}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <div
+              className="h-full rounded-full bg-secondary-500 transition-[width]"
+              style={{ width: `${String(progress)}%` }}
+            />
+          </div>
 
-        <ol className="grid gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
-          {steps.map((step, index) => (
-            <li
-              key={step.title}
-              className={`flex gap-4 rounded-xl border p-4 ${
-                step.state === 'current'
-                  ? 'border-primary-500/50 bg-primary-500/5'
-                  : 'border-white/10'
-              }`}
-            >
-              <StepMarker state={step.state} index={index} />
-              <div className="min-w-0">
-                <p
-                  className={`font-display font-medium ${
-                    step.state === 'locked' ? 'text-neutral-500' : 'text-white'
-                  }`}
-                >
-                  {step.title}
-                </p>
-                <p className="mt-0.5 text-sm text-neutral-400">{step.text}</p>
-                {step.action && (
-                  <ButtonLink to={step.action.to} className="mt-3 h-8 px-3 text-xs">
-                    {step.action.label}
-                  </ButtonLink>
-                )}
-              </div>
-            </li>
-          ))}
-        </ol>
-      </Card>
+          <ol className="grid grid-cols-1 gap-3 @lg:grid-cols-2 @3xl:grid-cols-3 @6xl:grid-cols-5">
+            {steps.map((step, index) => (
+              <li
+                key={step.title}
+                className={`flex gap-4 rounded-xl border p-4 ${
+                  step.state === 'current'
+                    ? 'border-primary-500/50 bg-primary-500/5'
+                    : 'border-white/10'
+                }`}
+              >
+                <StepMarker state={step.state} index={index} />
+                <div className="min-w-0">
+                  <p
+                    className={`font-display font-medium ${
+                      step.state === 'locked' ? 'text-neutral-500' : 'text-white'
+                    }`}
+                  >
+                    {step.title}
+                  </p>
+                  <p className="mt-0.5 text-sm text-neutral-400">{step.text}</p>
+                  {step.action && (
+                    <ButtonLink to={step.action.to} className="mt-3 h-8 px-3 text-xs">
+                      {step.action.label}
+                    </ButtonLink>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </Card>
+      </div>
 
       {/* Key figures */}
-      <section aria-label="Cifras del torneo" className="grid gap-4 sm:grid-cols-3">
+      <section aria-label="Cifras del torneo" className="grid gap-3 sm:grid-cols-3">
         {stats.map(({ label, value, detail, icon: Icon }) => (
-          <Card key={label} className="flex flex-col gap-2">
+          <Card key={label} className="flex flex-col gap-1 px-4 py-3">
             <div className="flex items-center justify-between gap-2">
-              <p className="font-display text-xs font-semibold tracking-wider text-neutral-400 uppercase">
+              <p className="font-display text-[11px] font-semibold tracking-wider text-neutral-400 uppercase">
                 {label}
               </p>
-              <Icon className="size-4 text-neutral-500" aria-hidden="true" />
+              <Icon className="size-3.5 text-neutral-500" aria-hidden="true" />
             </div>
-            <p className="font-display text-3xl font-bold text-white">{value}</p>
-            <p className="text-xs text-neutral-500">{detail}</p>
+            <p className="font-display text-xl font-bold text-white">{value}</p>
+            <p className="truncate text-xs text-neutral-500">{detail}</p>
           </Card>
         ))}
       </section>
@@ -243,7 +228,8 @@ export function OverviewPage() {
               <h2 id="result-heading" className="text-lg font-semibold">
                 Resultado final · {view.category}
               </h2>
-              <ReportLink competition={view.category} />
+              {/* With a champion, the button is in the champion's card instead. */}
+              {!(view.finished && view.champion) && <ReportLink competition={view.category} />}
             </div>
             <FinalRanking
               ranking={view.ranking}
