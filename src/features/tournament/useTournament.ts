@@ -321,7 +321,12 @@ export function useTournament(
     ({ name, category, division, registered }) => ({ name, category, division, registered }),
   );
   const keys = offered.map((competition) => competition.name);
-  const category = chosen !== null && keys.includes(chosen) ? chosen : (keys.at(0) ?? '');
+  // A chosen division that is gone (Masculino changed to Mixto…) stays on the same category.
+  const sameCategory = offered.find(
+    (competition) => chosen?.startsWith(`${competition.category} · `) === true,
+  )?.name;
+  const category =
+    chosen !== null && keys.includes(chosen) ? chosen : (sameCategory ?? keys.at(0) ?? '');
   const local =
     (change: (competition: CategoryView) => CategoryView) => (current: TournamentData) =>
       onCategory(current, category, change);
