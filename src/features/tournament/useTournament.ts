@@ -118,6 +118,7 @@ export function viewOf(data: TournamentData, key: string): TournamentView {
   return {
     id: data.id,
     name: data.name,
+    ownerId: data.ownerId,
     settings: data.settings,
     category: key,
     competition: { category: competition.category, division: competition.division },

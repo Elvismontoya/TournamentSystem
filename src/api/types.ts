@@ -364,6 +364,8 @@ export interface CategoryView {
 export interface TournamentData {
   id: string;
   name: string;
+  /** Account that created it: only its owner can change it (anyone can see it). */
+  ownerId: string;
   settings: Settings;
   /** Registered players of every category, highest ranking first. */
   players: Player[];
@@ -380,6 +382,8 @@ export interface TournamentData {
 export interface TournamentView {
   id: string;
   name: string;
+  /** Account that created it: only its owner can change it (anyone can see it). */
+  ownerId: string;
   settings: Settings;
   /** Key of the competition shown ("Sub 19 · Femenino"). */
   category: string;

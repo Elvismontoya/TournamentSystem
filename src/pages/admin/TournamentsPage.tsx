@@ -2,6 +2,7 @@ import {
   CalendarDays,
   ChevronRight,
   LoaderCircle,
+  LogIn,
   Plus,
   Table2,
   Trash2,
@@ -13,6 +14,8 @@ import { ApiError } from '../../api/client.ts';
 import { tournamentsApi } from '../../api/tournaments.ts';
 import type { TournamentSummary } from '../../api/types.ts';
 import { Button } from '../../components/ui/Button.tsx';
+import { EmptyState } from '../../components/ui/EmptyState.tsx';
+import { useAuth } from '../../features/auth/authContext.ts';
 import { PhotoBanner } from '../../components/ui/PhotoBanner.tsx';
 import { photo, sportPhoto } from '../../components/ui/photos.ts';
 import type { AppLayoutContext } from '../../layouts/AppLayout.tsx';
@@ -103,7 +106,40 @@ type ListState =
   | { status: 'error'; message: string }
   | { status: 'ready'; tournaments: TournamentSummary[] };
 
+/** "Mis torneos": the logged-in organizer's tournaments; without a session, a call to log in. */
 export function TournamentsPage() {
+  const { openLogin } = useOutletContext<AppLayoutContext>();
+  const { user, checking } = useAuth();
+
+  if (checking) {
+    return (
+      <p className="page-container flex items-center gap-2 py-10 text-sm text-neutral-400">
+        <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+        Comprobando la sesión…
+      </p>
+    );
+  }
+  if (!user) {
+    return (
+      <div className="page-container py-6 sm:py-8">
+        <EmptyState
+          icon={LogIn}
+          title="Inicia sesión"
+          text="Tus torneos aparecen aquí cuando entras con tu cuenta de organizador."
+        >
+          <Button onClick={openLogin}>
+            <LogIn className="size-4" aria-hidden="true" />
+            Iniciar sesión
+          </Button>
+        </EmptyState>
+      </div>
+    );
+  }
+  // Keyed by account: logging in with another one loads its own list.
+  return <TournamentList key={user.id} />;
+}
+
+function TournamentList() {
   const { openCreateTournament } = useOutletContext<AppLayoutContext>();
   const [state, setState] = useState<ListState>({ status: 'loading' });
   // Tournament whose deletion is being confirmed.

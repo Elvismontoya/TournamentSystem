@@ -1,9 +1,19 @@
 import { LogOut, Settings, User, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import type { User as Account } from '../api/auth.ts';
 
 interface UserMenuProps {
-  /** There are no accounts yet: logging out shows the login form. */
+  user: Account;
   onLogout: () => void;
+}
+
+/** "AS" from "Ana Sánchez" (one letter for a single name). */
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  return parts
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toLocaleUpperCase('es'))
+    .join('');
 }
 
 interface MenuItem {
@@ -19,7 +29,7 @@ interface MenuItem {
  * Account menu: a round profile picture in the navbar that opens Mi perfil, Configuración
  * (of the account) and Cerrar sesión. Closes on Escape, on a click outside, or after choosing.
  */
-export function UserMenu({ onLogout }: UserMenuProps) {
+export function UserMenu({ user, onLogout }: UserMenuProps) {
   const [open, setOpen] = useState(false);
   const container = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -56,14 +66,14 @@ export function UserMenu({ onLogout }: UserMenuProps) {
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label="Menú de la cuenta"
+        aria-label={`Menú de la cuenta de ${user.name}`}
         onClick={() => {
           setOpen((value) => !value);
         }}
-        className="grid size-9 place-items-center rounded-full bg-primary-500/20 text-primary-200 ring-1 ring-primary-500/40 transition-colors hover:bg-primary-500/30 focus-visible:ring-2 focus-visible:ring-primary-400 focus-visible:outline-none"
+        className="grid size-9 place-items-center rounded-full bg-primary-500/20 font-display text-xs font-bold text-primary-100 ring-1 ring-primary-500/40 transition-colors hover:bg-primary-500/30 focus-visible:ring-2 focus-visible:ring-primary-400 focus-visible:outline-none"
       >
-        {/* Profile picture placeholder until there are accounts. */}
-        <User className="size-5" aria-hidden="true" />
+        {/* The account's initials (no profile pictures yet). */}
+        {initials(user.name)}
       </button>
 
       {open && (
@@ -73,8 +83,8 @@ export function UserMenu({ onLogout }: UserMenuProps) {
           className="absolute right-0 mt-2 w-56 animate-pop overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/95 py-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl"
         >
           <div className="border-b border-white/10 px-4 py-3">
-            <p className="font-display text-sm font-medium text-white">Organizador</p>
-            <p className="text-xs text-neutral-500">Cuenta de prueba</p>
+            <p className="truncate font-display text-sm font-medium text-white">{user.name}</p>
+            <p className="truncate text-xs text-neutral-500">{user.email}</p>
           </div>
           {items.map(({ label, icon: Icon, soon, onSelect, danger }) => (
             <button

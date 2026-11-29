@@ -1,11 +1,14 @@
 import { useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useNavigate } from 'react-router-dom';
+import { useToast } from '../components/toast/toastContext.ts';
+import { useAuth } from '../features/auth/authContext.ts';
 import { CreateTournamentModal } from '../pages/admin/CreateTournamentModal.tsx';
 import { LoginModal } from '../pages/auth/LoginModal.tsx';
 import { TopBar } from './TopBar.tsx';
 
 /** Shared with child pages through useOutletContext(). */
 export interface AppLayoutContext {
+  /** Opens the creation wizard; without a session, the login first (then the wizard). */
   openCreateTournament: () => void;
   openLogin: () => void;
 }
@@ -13,13 +16,24 @@ export interface AppLayoutContext {
 type OpenModal = 'create' | 'login' | null;
 
 export function AppLayout() {
+  const { user, logout } = useAuth();
+  const toast = useToast();
+  const navigate = useNavigate();
   const [openModal, setOpenModal] = useState<OpenModal>(null);
+  // The login opened to create a tournament: once logged in, the wizard opens.
+  const [thenCreate, setThenCreate] = useState(false);
 
   const context: AppLayoutContext = {
     openCreateTournament: () => {
-      setOpenModal('create');
+      if (user) {
+        setOpenModal('create');
+        return;
+      }
+      setThenCreate(true);
+      setOpenModal('login');
     },
     openLogin: () => {
+      setThenCreate(false);
       setOpenModal('login');
     },
   };
@@ -41,14 +55,35 @@ export function AppLayout() {
         <div className="app-light app-light-c" />
         <div className="app-light app-light-d" />
       </div>
-      <TopBar onLogout={context.openLogin} />
+      <TopBar
+        onLogin={context.openLogin}
+        onLogout={() => {
+          // Out of whatever was open (a tournament, Mis torneos) first, straight to the home
+          // page; then the session ends.
+          void navigate('/');
+          void logout().then(() => {
+            toast.info('Sesión cerrada', 'Vuelve a iniciar sesión para administrar tus torneos.');
+          });
+        }}
+      />
 
       <main className="flex-1">
         <Outlet context={context} />
       </main>
 
-      <CreateTournamentModal open={openModal === 'create'} onClose={closeModal} />
-      <LoginModal open={openModal === 'login'} onClose={closeModal} />
+      {user && <CreateTournamentModal open={openModal === 'create'} onClose={closeModal} />}
+      <LoginModal
+        open={openModal === 'login'}
+        reason={thenCreate ? 'Inicia sesión para crear un torneo.' : undefined}
+        onClose={closeModal}
+        onLoggedIn={(account) => {
+          toast.success('Sesión iniciada', `Hola, ${account.name}. Estos son tus torneos.`);
+          // To «Mis torneos»; if the login was to create a tournament, the wizard opens there.
+          void navigate('/mis-torneos');
+          if (thenCreate) setOpenModal('create');
+          setThenCreate(false);
+        }}
+      />
     </div>
   );
 }

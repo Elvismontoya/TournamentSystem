@@ -1,6 +1,8 @@
 // HTTP client for TournamentSystem-backend. In development Vite forwards /api to the backend
 // (vite.config.ts); in production set VITE_API_URL to the backend's URL (…/api).
 
+import { clearToken, getToken, SESSION_EXPIRED } from './sessionToken.ts';
+
 const API_URL: string = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api';
 
 /** Error answered by the API (or a network failure), with a message ready to show. */
@@ -20,15 +22,26 @@ const UNREACHABLE =
   'No se pudo conectar con el servidor. Revisa que el backend (TournamentSystem-backend) esté corriendo.';
 
 export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  // The session's token goes with every request (the API says who may change what).
+  const token = getToken();
+  const headers: Record<string, string> = {
+    ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
   let response: Response;
   try {
     response = await fetch(`${API_URL}${path}`, {
       method,
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
     throw new ApiError(0, UNREACHABLE);
+  }
+  // A session the server no longer knows (expired, or the server restarted): forget it.
+  if (response.status === 401 && token) {
+    clearToken();
+    window.dispatchEvent(new Event(SESSION_EXPIRED));
   }
 
   // 204 No Content (e.g. a delete) has no body.
