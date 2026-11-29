@@ -255,7 +255,6 @@ function Reveal({
 const pill =
   'inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 font-display text-sm font-semibold tracking-wide uppercase transition duration-200 hover:-translate-y-px active:scale-[0.98] motion-reduce:transform-none';
 const pillPrimary = `${pill} bg-primary-600 text-white shadow-lg shadow-primary-600/30 hover:bg-primary-500`;
-const pillGreen = `${pill} bg-secondary-500 text-neutral-950 shadow-lg shadow-secondary-500/20 hover:bg-secondary-400`;
 const pillOutline = (tone: 'primary' | 'secondary') =>
   `${pill} h-11 border bg-neutral-950/30 text-white backdrop-blur-sm ${
     tone === 'primary'
@@ -484,9 +483,6 @@ export function HomePage() {
               Crea tu torneo
             </button>
             <div className="flex flex-wrap justify-center gap-4">
-              <Link to="/mis-torneos" className={pillOutline('primary')}>
-                Mis torneos
-              </Link>
               <a href="#como-funciona" className={pillOutline('secondary')}>
                 Cómo funciona
               </a>
@@ -544,9 +540,6 @@ export function HomePage() {
                 Crear mi torneo
                 <ArrowRight className="size-4" aria-hidden="true" />
               </button>
-              <Link to="/mis-torneos" className={pillGreen}>
-                Ver mis torneos
-              </Link>
             </div>
           </Reveal>
 
