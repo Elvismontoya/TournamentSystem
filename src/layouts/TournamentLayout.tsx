@@ -2,6 +2,8 @@ import {
   CalendarDays,
   ChevronRight,
   LoaderCircle,
+  Lock,
+  LogIn,
   RotateCw,
   ServerCrash,
   TriangleAlert,
@@ -17,8 +19,11 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useOutletContext, useParams } from 'react-router-dom';
 import { Badge } from '../components/ui/Badge.tsx';
+import { ButtonLink } from '../components/ui/ButtonLink.tsx';
+import { useAuth } from '../features/auth/authContext.ts';
+import type { AppLayoutContext } from './AppLayout.tsx';
 import { PhotoBanner } from '../components/ui/PhotoBanner.tsx';
 import { sportPhoto } from '../components/ui/photos.ts';
 import { Button } from '../components/ui/Button.tsx';
@@ -57,7 +62,43 @@ function Meta({ icon: Icon, children }: { icon: LucideIcon; children: string }) 
   );
 }
 
+/**
+ * A tournament's pages are private: only its organizer, logged in, sees them. Without a
+ * session they ask to log in; the server refuses anyone else (shown as the load error).
+ */
 export function TournamentLayout() {
+  const { user, checking } = useAuth();
+  const { openLogin } = useOutletContext<AppLayoutContext>();
+
+  if (checking) {
+    return (
+      <div className="page-container flex items-center justify-center gap-3 py-24 text-neutral-400">
+        <LoaderCircle className="size-5 animate-spin" aria-hidden="true" />
+        Comprobando la sesión…
+      </div>
+    );
+  }
+  if (!user) {
+    return (
+      <div className="page-container py-16">
+        <EmptyState
+          icon={Lock}
+          title="Torneo privado"
+          text="Inicia sesión con la cuenta del organizador para ver este torneo."
+        >
+          <Button onClick={openLogin}>
+            <LogIn className="size-4" aria-hidden="true" />
+            Iniciar sesión
+          </Button>
+        </EmptyState>
+      </div>
+    );
+  }
+  // Keyed by account: another login loads the tournament again with its own session.
+  return <TournamentPages key={user.id} />;
+}
+
+function TournamentPages() {
   const { slug = '' } = useParams();
   const { pathname } = useLocation();
   // Loaded once here and shared by every section (Outlet context).
@@ -91,6 +132,9 @@ export function TournamentLayout() {
             <RotateCw className="size-4" aria-hidden="true" />
             Reintentar
           </Button>
+          <ButtonLink to="/mis-torneos" variant="outlined">
+            Ir a mis torneos
+          </ButtonLink>
         </EmptyState>
       </div>
     );
@@ -150,7 +194,10 @@ export function TournamentLayout() {
           ref={sectionsRef}
           className="-mx-4 flex shrink-0 gap-1.5 overflow-x-auto border-b border-white/10 px-4 pb-3 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:sticky lg:top-24 lg:mx-0 lg:w-48 lg:flex-col lg:self-start lg:overflow-visible lg:border-0 lg:p-0 [&::-webkit-scrollbar]:hidden"
         >
-          {SECTIONS.map(({ to, label, icon: Icon }) => (
+          {/* Configuración is only for the organizer. */}
+          {SECTIONS.filter(
+            ({ to }) => tournament.canEdit || to !== 'configuracion',
+          ).map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
