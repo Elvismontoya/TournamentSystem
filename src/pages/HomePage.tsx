@@ -1,70 +1,67 @@
 import {
   ArrowRight,
   ChevronDown,
-  CircleDot,
-  Goal,
+  ChevronLeft,
+  ChevronRight,
   Layers,
   ListOrdered,
-  Medal,
   Network,
   QrCode,
   Repeat,
   Share2,
   Shuffle,
   Smartphone,
-  Table2,
   Trophy,
-  Volleyball,
   Zap,
   type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { LiveBadge } from '../components/LiveBadge.tsx';
-import { Button } from '../components/ui/Button.tsx';
 import { Card } from '../components/ui/Card.tsx';
 import type { AppLayoutContext } from '../layouts/AppLayout.tsx';
 
-// Mockup: informative landing page. The platform is for any sport; the examples
-// (hero preview, sample texts) use table tennis. All content is fixed marketing text.
+// Landing page: dark and photographic, with big poster headlines, pill buttons and one block
+// per screen (hero on a full-bleed photo, product next to a photo, a drag-to-compare of two
+// sports, the sports, a full-bleed stadium, the steps, the formats, the FAQ and a closing
+// call). The platform is for any sport; today only table tennis is available. All content is
+// fixed marketing text. Photos: Unsplash (free license), credited in the footer.
+
+const PHOTOS = '/images/home';
 
 // For now only table tennis (individual) is available; the other sports are shown dimmed.
-const SPORTS: { name: string; icon: LucideIcon; detail: string; available?: boolean }[] = [
+const SPORTS: { name: string; detail: string; photo: string; available?: boolean }[] = [
   {
     name: 'Tenis de mesa',
-    icon: Table2,
     detail: 'Individual · grupos y llaves, al mejor de 3, 5 o 7 sets',
+    photo: 'tenis-de-mesa-raquetas.jpg',
     available: true,
   },
-  { name: 'Fútbol', icon: Goal, detail: 'Empates y tabla 3 / 1 / 0' },
-  { name: 'Baloncesto', icon: CircleDot, detail: 'Puntos por cuarto y prórroga' },
-  { name: 'Voleibol', icon: Volleyball, detail: 'Sets con puntuación 3/0 y 2/1' },
+  { name: 'Fútbol', detail: 'Empates y tabla 3 / 1 / 0', photo: 'futbol-balon.jpg' },
+  { name: 'Baloncesto', detail: 'Puntos por cuarto y prórroga', photo: 'baloncesto-aro.jpg' },
+  { name: 'Voleibol', detail: 'Sets con puntuación 3/0 y 2/1', photo: 'voleibol-saque.jpg' },
 ];
 
-const FEATURES: { title: string; text: string; icon: LucideIcon; tone: string }[] = [
+const FEATURES: { title: string; text: string; icon: LucideIcon }[] = [
   {
     title: 'Sorteo con cabezas de serie',
     text: 'Reparte a los participantes en grupos según su ranking para que los mejores no se crucen antes de tiempo.',
     icon: Shuffle,
-    tone: 'bg-primary-500/15 text-primary-300',
   },
   {
     title: 'Llaves que avanzan solas',
     text: 'Carga el resultado y el ganador pasa a la ronda siguiente, con byes automáticos, hasta el campeón.',
     icon: Trophy,
-    tone: 'bg-tertiary-500/15 text-tertiary-400',
   },
   {
-    title: 'Resultados en vivo',
-    text: 'Carga goles, puntos o el marcador juego a juego (11-8, 9-11…) desde el celular. Tablas y llaves se actualizan solas.',
+    title: 'Resultados desde el celular',
+    text: 'Set por set (11-8, 9-11…). Tablas, desempates y llaves se actualizan solos.',
     icon: Zap,
-    tone: 'bg-secondary-500/15 text-secondary-400',
   },
   {
     title: 'Comparte con un link',
     text: 'Cada torneo tiene su página pública con enlace y código QR para la sede. Nadie necesita cuenta.',
     icon: Share2,
-    tone: 'bg-primary-500/15 text-primary-300',
   },
 ];
 
@@ -75,11 +72,11 @@ const STEPS = [
   },
   {
     title: 'Inscribe y sortea',
-    text: 'Añade jugadores, parejas o equipos y sortea los grupos con cabezas de serie.',
+    text: 'Añade a los jugadores o importa la planilla, y sortea los grupos con cabezas de serie.',
   },
   {
     title: 'Juega y comparte',
-    text: 'Carga los resultados y comparte el link para que todos sigan el torneo en vivo.',
+    text: 'Carga los resultados, imprime las planillas y comparte el link para seguir el torneo en vivo.',
   },
 ];
 
@@ -115,7 +112,7 @@ const FAQS = [
   },
   {
     q: '¿Qué categorías puedo crear?',
-    a: 'Por ahora, torneos individuales (un jugador contra otro). Dobles y equipos llegarán más adelante.',
+    a: 'Por ahora, torneos individuales (un jugador contra otro), por categorías de edad y por rama: masculino, femenino o mixto. Dobles y equipos llegarán más adelante.',
   },
   {
     q: '¿Cómo se arman los grupos?',
@@ -131,8 +128,21 @@ const FAQS = [
   },
   {
     q: '¿Los partidos son al mejor de cuántos sets?',
-    a: 'Tú lo eliges: al mejor de 1, 3, 5, 7 o 9 sets, por separado para los grupos y para las llaves. Los sets son a 11 puntos con 2 de diferencia, y también se puede cambiar.',
+    a: 'Tú lo eliges: al mejor de 1, 3, 5, 7 o 9 sets, por separado para los grupos y para las llaves. Los sets son a 11 puntos con 2 de diferencia.',
   },
+];
+
+/** Who took each photo (Unsplash), for the footer's credits. */
+const PHOTO_CREDITS = [
+  'Ivan Cortez',
+  'Hongjin Wang',
+  'Inkiipow',
+  'August Phlieger',
+  'Marko Brečić',
+  'Tom Briskey',
+  'Happysurd Photography',
+  'Eduard Delputte',
+  'Daniel van den Berg',
 ];
 
 const GROUP = [
@@ -186,361 +196,635 @@ function useLiveGame(): { a: number; b: number; over: boolean } {
   return { a, b: scored.length - a, over: played >= POINTS.length };
 }
 
-/** True once the element has come into view (it stays true). */
-function useSeen<T extends Element>(): [React.RefObject<T | null>, boolean] {
-  const ref = useRef<T>(null);
+/**
+ * True once the element has come into view (it stays true). Returns a callback ref, so it fits
+ * any element (a div, a list item…).
+ */
+function useSeen(threshold = 0.15): [(element: Element | null) => void, boolean] {
+  const [element, setElement] = useState<Element | null>(null);
   const [seen, setSeen] = useState(false);
   useEffect(() => {
-    const element = ref.current;
     if (!element || seen) return;
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) setSeen(true);
       },
-      { threshold: 0.4 },
+      { threshold },
     );
     observer.observe(element);
     return () => {
       observer.disconnect();
     };
-  }, [seen]);
-  return [ref, seen];
+  }, [element, seen, threshold]);
+  return [setElement, seen];
 }
 
-/** Delay of each hero part's entrance (staggered, once on load). */
-const delay = (ms: number) => ({ animationDelay: `${String(ms)}ms` });
+/** Delay of an entrance animation (staggered, once). */
+const delay = (ms: number): CSSProperties => ({ animationDelay: `${String(ms)}ms` });
 
-function SectionHeading({
-  eyebrow,
-  title,
-  text,
+/** A block that rises into place the first time it comes into view. */
+function Reveal({
+  children,
+  className = '',
+  after = 0,
+  as: Tag = 'div',
 }: {
-  eyebrow: string;
-  title: string;
-  text?: string;
+  children: ReactNode;
+  className?: string;
+  /** Delay (ms) after coming into view, to stagger blocks side by side. */
+  after?: number;
+  /** "li" inside a list. */
+  as?: 'div' | 'li';
 }) {
+  const [ref, seen] = useSeen();
   return (
-    <div className="mx-auto max-w-2xl text-center">
-      <p className="font-display text-sm font-semibold tracking-wider text-primary-300 uppercase">
-        {eyebrow}
-      </p>
-      <h2 className="mt-2 text-3xl font-semibold sm:text-4xl">{title}</h2>
-      {text && <p className="mt-3 text-neutral-400">{text}</p>}
-    </div>
+    <Tag
+      ref={ref}
+      style={{ transitionDelay: `${String(after)}ms` }}
+      className={`reveal ${seen ? 'seen' : ''} ${className}`}
+    >
+      {children}
+    </Tag>
   );
 }
 
-/** Decorative product preview for the hero: a group table and a match played live, point by point. */
-function HeroPreview() {
+// Pill buttons (as links), uppercase like the headlines.
+const pill =
+  'inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 font-display text-sm font-semibold tracking-wide uppercase transition duration-200 hover:-translate-y-px active:scale-[0.98] motion-reduce:transform-none';
+const pillPrimary = `${pill} bg-primary-600 text-white shadow-lg shadow-primary-600/30 hover:bg-primary-500`;
+const pillGreen = `${pill} bg-secondary-500 text-neutral-950 shadow-lg shadow-secondary-500/20 hover:bg-secondary-400`;
+const pillOutline = (tone: 'primary' | 'secondary') =>
+  `${pill} h-11 border bg-neutral-950/30 text-white backdrop-blur-sm ${
+    tone === 'primary'
+      ? 'border-primary-400 hover:bg-primary-500/20'
+      : 'border-secondary-400 hover:bg-secondary-500/15'
+  }`;
+
+/** Green "live" dot, as in the buttons and the eyebrows. */
+function LiveDot() {
+  return (
+    <span className="relative flex size-2" aria-hidden="true">
+      <span className="absolute inline-flex size-full animate-ping rounded-full bg-secondary-400 opacity-60 motion-reduce:hidden" />
+      <span className="relative inline-flex size-2 rounded-full bg-secondary-400" />
+    </span>
+  );
+}
+
+function Eyebrow({ children }: { children: ReactNode }) {
+  return (
+    <p className="font-display text-xs font-semibold tracking-[0.2em] text-neutral-400 uppercase">
+      {children}
+    </p>
+  );
+}
+
+/** Decorative product preview: a group table and a match played live, point by point. */
+function LivePreview() {
   const live = useLiveGame();
   const sets = live.over ? ['3', '1'] : ['2', '1'];
   return (
-    <div className="relative" aria-hidden="true">
-      <div className="absolute -inset-6 rounded-[2rem] bg-primary-600/20 blur-3xl" />
-      <Card className="relative flex flex-col gap-4 bg-neutral-900/80 p-0 backdrop-blur-md">
-        <div className="flex items-center justify-between border-b border-neutral-800 px-5 py-4">
-          <div>
-            <p className="font-display font-semibold text-white">Open Nacional 2026</p>
-            <p className="text-xs text-neutral-400">Individual masculino · Grupo A</p>
-          </div>
-          <LiveBadge />
+    <Card
+      aria-hidden="true"
+      className="flex flex-col gap-4 border-white/10 bg-neutral-950/75 p-0 shadow-2xl shadow-black/60 backdrop-blur-xl"
+    >
+      <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+        <div>
+          <p className="font-display font-semibold text-white">Open Nacional 2026</p>
+          <p className="text-xs text-neutral-400">Sub 19 masculino · Grupo 3</p>
         </div>
+        <LiveBadge />
+      </div>
 
-        <table className="mx-5 text-sm">
-          <thead>
-            <tr className="text-left text-xs text-neutral-500">
-              <th className="pb-2 font-medium">#</th>
-              <th className="pb-2 font-medium">Jugador</th>
-              <th className="pb-2 text-right font-medium">G</th>
-              <th className="pb-2 text-right font-medium">Sets</th>
-              <th className="pb-2 text-right font-medium">Pts</th>
+      <table className="mx-5 text-sm">
+        <thead>
+          <tr className="text-left text-xs text-neutral-500">
+            <th className="pb-2 font-medium">#</th>
+            <th className="pb-2 font-medium">Jugador</th>
+            <th className="pb-2 text-right font-medium">G</th>
+            <th className="pb-2 text-right font-medium">Sets</th>
+            <th className="pb-2 text-right font-medium">Pts</th>
+          </tr>
+        </thead>
+        <tbody>
+          {GROUP.map((row, index) => (
+            <tr key={row.player} className="border-t border-white/10">
+              <td className="py-2 text-neutral-500">{index + 1}</td>
+              <td className="py-2">
+                <span className="flex items-center gap-2 text-neutral-100">
+                  <span className={`size-2 rounded-full ${row.dot}`} />
+                  {row.player}
+                </span>
+              </td>
+              <td className="py-2 text-right text-neutral-400 tabular-nums">{row.won}</td>
+              <td className="py-2 text-right text-neutral-400 tabular-nums">{row.sets}</td>
+              <td className="py-2 text-right font-semibold text-white tabular-nums">{row.pts}</td>
             </tr>
-          </thead>
-          <tbody>
-            {GROUP.map((row, index) => (
-              <tr key={row.player} className="border-t border-neutral-800">
-                <td className="py-2 text-neutral-500">{index + 1}</td>
-                <td className="py-2">
-                  <span className="flex items-center gap-2 text-neutral-100">
-                    <span className={`size-2 rounded-full ${row.dot}`} />
-                    {row.player}
-                  </span>
-                </td>
-                <td className="py-2 text-right text-neutral-400 tabular-nums">{row.won}</td>
-                <td className="py-2 text-right text-neutral-400 tabular-nums">{row.sets}</td>
-                <td className="py-2 text-right font-semibold text-white tabular-nums">{row.pts}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+          ))}
+        </tbody>
+      </table>
 
-        <div className="m-5 mt-0 rounded-xl bg-neutral-850 px-4 py-3">
-          <div className="flex items-center justify-between text-xs text-neutral-400">
-            <span className="flex items-center gap-1.5">
-              <ListOrdered className="size-3.5" />
-              Grupo 3
-            </span>
-            <span className={live.over ? 'font-medium text-secondary-300' : 'text-secondary-400'}>
-              {live.over ? 'Ganó Carlos Silva 3-1' : '4.º juego'}
-            </span>
-          </div>
-          <div className="mt-2 grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 text-sm">
-            <span className="text-white">Carlos Silva</span>
-            <span className="flex gap-3 font-mono tabular-nums">
-              {LIVE_GAMES.map(([home], i) => (
-                <span key={i} className="w-5 text-center text-neutral-200">
-                  {home}
-                </span>
-              ))}
-              {/* The game being played: each point pops. */}
-              <span className="w-5 text-center text-secondary-300">
-                <span key={live.a} className="point-pop">
-                  {live.a}
-                </span>
-              </span>
-              <span className="w-5 text-center font-bold text-white">{sets[0]}</span>
-            </span>
-            <span className="text-neutral-300">Marcos Ruiz</span>
-            <span className="flex gap-3 font-mono tabular-nums">
-              {LIVE_GAMES.map(([, away], i) => (
-                <span key={i} className="w-5 text-center text-neutral-400">
-                  {away}
-                </span>
-              ))}
-              <span className="w-5 text-center text-neutral-300">
-                <span key={live.b} className="point-pop">
-                  {live.b}
-                </span>
-              </span>
-              <span className="w-5 text-center font-bold text-neutral-400">{sets[1]}</span>
-            </span>
-          </div>
+      <div className="m-5 mt-0 rounded-xl bg-white/5 px-4 py-3">
+        <div className="flex items-center justify-between text-xs text-neutral-400">
+          <span className="flex items-center gap-1.5">
+            <ListOrdered className="size-3.5" />
+            Partido #14
+          </span>
+          <span className={live.over ? 'font-medium text-secondary-300' : 'text-secondary-400'}>
+            {live.over ? 'Ganó Carlos Silva 3-1' : '4.º juego'}
+          </span>
         </div>
-      </Card>
+        <div className="mt-2 grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 text-sm">
+          <span className="text-white">Carlos Silva</span>
+          <span className="flex gap-3 font-mono tabular-nums">
+            {LIVE_GAMES.map(([home], i) => (
+              <span key={i} className="w-5 text-center text-neutral-200">
+                {home}
+              </span>
+            ))}
+            {/* The game being played: each point pops. */}
+            <span className="w-5 text-center text-secondary-300">
+              <span key={live.a} className="point-pop">
+                {live.a}
+              </span>
+            </span>
+            <span className="w-5 text-center font-bold text-white">{sets[0]}</span>
+          </span>
+          <span className="text-neutral-300">Marcos Ruiz</span>
+          <span className="flex gap-3 font-mono tabular-nums">
+            {LIVE_GAMES.map(([, away], i) => (
+              <span key={i} className="w-5 text-center text-neutral-400">
+                {away}
+              </span>
+            ))}
+            <span className="w-5 text-center text-neutral-300">
+              <span key={live.b} className="point-pop">
+                {live.b}
+              </span>
+            </span>
+            <span className="w-5 text-center font-bold text-neutral-400">{sets[1]}</span>
+          </span>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+/**
+ * Two sports in one frame: drag the handle (or use the arrow keys) to show more of one or the
+ * other. A range input does the work, so it's usable with the keyboard and screen readers.
+ */
+function CompareSports() {
+  const [position, setPosition] = useState(50);
+  return (
+    // Each photo has its subject on its own side (the player on the left, the paddles on the
+    // right), so both show at the start, with the divider in the middle.
+    <div className="grain relative isolate aspect-[4/5] overflow-hidden rounded-3xl border border-white/10 select-none sm:aspect-video lg:aspect-[2/1]">
+      <img
+        src={`${PHOTOS}/tenis-de-mesa-raquetas.jpg`}
+        alt="Dos raquetas y una pelota de tenis de mesa sobre una mesa azul."
+        loading="lazy"
+        className="absolute inset-0 size-full object-cover object-[70%_60%]"
+      />
+      <img
+        src={`${PHOTOS}/baloncesto-clavada.jpg`}
+        alt="Un jugador de baloncesto vuela hacia el aro en un gimnasio oscuro."
+        loading="lazy"
+        style={{ clipPath: `inset(0 ${String(100 - position)}% 0 0)` }}
+        className="absolute inset-0 size-full object-cover object-[35%_40%]"
+      />
+      {/* Which sport is which (and whether it is available yet). */}
+      <span className="absolute top-4 left-4 rounded-full bg-neutral-950/70 px-3 py-1.5 text-xs font-semibold tracking-wide text-neutral-300 uppercase backdrop-blur-md">
+        Baloncesto<span className="hidden sm:inline"> · pronto</span>
+      </span>
+      <span className="absolute top-4 right-4 flex items-center gap-2 rounded-full bg-neutral-950/70 px-3 py-1.5 text-xs font-semibold tracking-wide text-white uppercase backdrop-blur-md">
+        <LiveDot />
+        Tenis de mesa<span className="hidden sm:inline"> · disponible</span>
+      </span>
+      {/* The divider and its round handle. */}
+      <div
+        aria-hidden="true"
+        style={{ left: `${String(position)}%` }}
+        className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-white"
+      >
+        <span className="absolute top-1/2 left-1/2 grid size-12 -translate-1/2 grid-cols-2 place-items-center rounded-full bg-white px-1.5 text-neutral-950 shadow-xl">
+          <ChevronLeft className="size-4" />
+          <ChevronRight className="size-4" />
+        </span>
+      </div>
+      <input
+        type="range"
+        min={0}
+        max={100}
+        value={position}
+        aria-label="Comparar baloncesto y tenis de mesa"
+        onChange={(event) => {
+          setPosition(Number(event.target.value));
+        }}
+        className="absolute inset-0 size-full cursor-ew-resize opacity-0"
+      />
     </div>
   );
 }
 
 export function HomePage() {
   const { openCreateTournament } = useOutletContext<AppLayoutContext>();
-  const [stepsRef, stepsSeen] = useSeen<HTMLOListElement>();
+  const [stepsRef, stepsSeen] = useSeen(0.4);
 
   return (
     <>
-      {/* Hero (the lights behind it are the whole app's background, AppLayout). */}
-      <section className="relative border-b border-neutral-800/70">
-        <div className="page-container relative grid items-center gap-12 py-16 lg:grid-cols-2 lg:py-24 2xl:gap-20">
-          <div>
-            <p className="inline-flex animate-enter items-center gap-2 rounded-full border border-neutral-800 bg-neutral-900 px-3 py-1 text-xs text-neutral-300">
-              <span className="size-1.5 rounded-full bg-secondary-500" aria-hidden="true" />
-              Tenis de mesa · Fútbol · Baloncesto · Voleibol y más
+      {/* Hero: a full-bleed photo that slowly breathes, the poster headline and the calls. */}
+      <section className="grain relative isolate flex min-h-[calc(100svh-4rem)] items-center overflow-hidden">
+        <img
+          src={`${PHOTOS}/hero-sala-tenis-de-mesa.jpg`}
+          alt=""
+          fetchPriority="high"
+          className="hero-zoom absolute inset-0 -z-20 size-full object-cover"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgb(10_13_24/0.55),rgb(10_13_24/0.92)_75%)]"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-linear-to-b from-transparent to-neutral-950"
+        />
+
+        <div className="page-container flex flex-col items-center py-20 text-center">
+          <p className="inline-flex animate-enter items-center gap-2 rounded-full border border-white/15 bg-neutral-950/50 px-4 py-1.5 text-xs font-semibold tracking-[0.18em] text-neutral-200 uppercase backdrop-blur-md">
+            <LiveDot />
+            Tenis de mesa · más deportes pronto
+          </p>
+          <h1
+            style={delay(100)}
+            className="mt-8 animate-enter font-poster text-[clamp(3.5rem,17vw,11.5rem)] leading-[0.98] tracking-tight text-white uppercase"
+          >
+            Del sorteo
+            <br />
+            <span className="bg-linear-to-r from-primary-300 via-white to-secondary-300 bg-clip-text text-transparent">
+              a la final
+            </span>
+          </h1>
+          <p
+            style={delay(200)}
+            className="mt-6 animate-enter font-display text-sm font-semibold tracking-[0.35em] text-neutral-300 uppercase italic sm:text-base"
+          >
+            Grupos · Llaves · Resultados en vivo
+          </p>
+          <div style={delay(300)} className="mt-10 flex animate-enter flex-col items-center gap-5">
+            <button type="button" onClick={openCreateTournament} className={pillPrimary}>
+              <LiveDot />
+              Crea tu torneo
+            </button>
+            <div className="flex flex-wrap justify-center gap-4">
+              <Link to="/mis-torneos" className={pillOutline('primary')}>
+                Mis torneos
+              </Link>
+              <a href="#como-funciona" className={pillOutline('secondary')}>
+                Cómo funciona
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <a
+          href="#producto"
+          aria-label="Ver más"
+          className="absolute bottom-6 left-1/2 -translate-x-1/2 text-neutral-400 hover:text-white"
+        >
+          <ChevronDown className="size-6 animate-bounce motion-reduce:animate-none" />
+        </a>
+      </section>
+
+      {/* The product next to a photo: text on the left, the live preview over the photo. */}
+      <section id="producto" className="page-container scroll-mt-16 py-24 lg:py-32">
+        <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
+          <Reveal>
+            <p className="max-w-md text-lg text-neutral-300">
+              Para clubes, ligas, colegios y federaciones: del primer inscrito a la última
+              medalla, sin hojas de cálculo.
             </p>
-            <h1
-              style={delay(90)}
-              className="mt-5 animate-enter text-4xl leading-tight font-medium sm:text-5xl 2xl:text-6xl"
-            >
-              Organiza tu torneo: <span className="text-primary-300">grupos</span>, llaves y{' '}
-              <span className="text-secondary-400">resultados en vivo</span>
-            </h1>
-            <p style={delay(180)} className="mt-5 max-w-xl animate-enter text-lg text-neutral-400">
-              Del sorteo a la final en un solo lugar, para cualquier deporte. Inscribe a los
-              participantes, sortea los grupos y las llaves, carga resultados desde el celular y
-              comparte todo con un enlace.
-            </p>
-            <div style={delay(270)} className="mt-8 flex animate-enter flex-wrap gap-3">
-              <Button onClick={openCreateTournament} className="h-11 px-5 text-base">
+            <h2 className="mt-10 max-w-xl text-4xl leading-[1.05] font-medium sm:text-5xl 2xl:text-6xl">
+              Tu torneo, de la planilla al celular
+            </h2>
+            <ul className="mt-8 grid max-w-xl gap-3 text-neutral-300 sm:grid-cols-2">
+              {[
+                'Importa la planilla de inscritos',
+                'Grupos con cabezas de serie',
+                'Desempates calculados solos',
+                'Planillas listas para imprimir',
+              ].map((item) => (
+                <li key={item} className="flex items-center gap-2 text-sm">
+                  <span className="size-1.5 rounded-full bg-secondary-400" aria-hidden="true" />
+                  {item}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-10 flex flex-wrap gap-4">
+              <button type="button" onClick={openCreateTournament} className={pillPrimary}>
                 Crear mi torneo
                 <ArrowRight className="size-4" aria-hidden="true" />
-              </Button>
-              <Link
-                to="/mis-torneos"
-                className="inline-flex h-11 items-center rounded-lg border border-neutral-700 px-5 font-display font-medium text-neutral-100 hover:bg-neutral-800"
-              >
+              </button>
+              <Link to="/mis-torneos" className={pillGreen}>
                 Ver mis torneos
               </Link>
             </div>
-            <p style={delay(340)} className="mt-6 animate-enter text-sm text-neutral-500">
-              Para clubes, ligas, colegios, federaciones y torneos abiertos.
-            </p>
-          </div>
+          </Reveal>
 
-          <div style={delay(220)} className="animate-pop">
-            <HeroPreview />
-          </div>
+          <Reveal after={120} className="relative">
+            <div className="grain relative aspect-[4/3] overflow-hidden rounded-3xl border border-white/10 sm:aspect-square">
+              <img
+                src={`${PHOTOS}/saque-tenis-de-mesa.jpg`}
+                alt="Un jugador a punto de sacar en una mesa de tenis de mesa, en blanco y negro."
+                loading="lazy"
+                className="size-full object-cover"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-linear-to-t from-primary-950/80 via-primary-950/10 to-transparent"
+              />
+            </div>
+            {/* On a phone the preview sits under the photo, overlapping its bottom a little. */}
+            <div className="relative mx-3 -mt-20 sm:absolute sm:right-6 sm:bottom-6 sm:mx-0 sm:mt-0 sm:w-[24rem] lg:right-auto lg:-left-10">
+              <LivePreview />
+            </div>
+          </Reveal>
         </div>
       </section>
 
-      {/* Sports */}
-      <section aria-label="Deportes" className="border-b border-neutral-800 bg-neutral-900/50">
-        <ul className="page-container grid grid-cols-2 gap-px lg:grid-cols-4">
-          {SPORTS.map(({ name, icon: Icon, detail, available }) => (
-            <li
+      {/* Drag to compare: one system, any sport. */}
+      <section className="page-container pb-24 lg:pb-32">
+        <Reveal className="mx-auto max-w-2xl text-center">
+          <Eyebrow>Arrastra para comparar</Eyebrow>
+          <h2 className="mt-3 text-4xl leading-[1.05] font-medium sm:text-5xl">
+            Un sistema, cualquier deporte
+          </h2>
+          <p className="mt-4 text-neutral-400">
+            Cada deporte con su forma de puntuar: sets en el tenis de mesa, cuartos en el
+            baloncesto. El sorteo, las tablas y las llaves funcionan igual.
+          </p>
+        </Reveal>
+        <Reveal className="mt-12">
+          <CompareSports />
+        </Reveal>
+        <div className="mt-10 flex flex-wrap justify-center gap-4">
+          <button type="button" onClick={openCreateTournament} className={pillPrimary}>
+            Empieza con tenis de mesa
+          </button>
+          <a href="#deportes" className={pillOutline('secondary')}>
+            Ver deportes
+          </a>
+        </div>
+      </section>
+
+      {/* The sports: a photo each; the ones coming soon wait in grey. */}
+      <section id="deportes" className="page-container scroll-mt-16 pb-24 lg:pb-32">
+        <Reveal className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <Eyebrow>Deportes</Eyebrow>
+            <h2 className="mt-3 text-4xl leading-[1.05] font-medium sm:text-5xl">
+              Hoy tenis de mesa.
+              <br className="hidden sm:block" /> Mañana, tu deporte.
+            </h2>
+          </div>
+        </Reveal>
+        <ul className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {SPORTS.map(({ name, detail, photo, available }, index) => (
+            <Reveal
               key={name}
-              className={`flex items-center gap-3 py-6 ${available ? '' : 'opacity-40 grayscale'}`}
+              as="li"
+              after={index * 90}
+              className="group lift grain relative isolate flex aspect-[4/3] flex-col sm:aspect-[4/5] justify-end overflow-hidden rounded-3xl border border-white/10 p-6"
             >
-              <span
-                className={`grid size-10 shrink-0 place-items-center rounded-xl ${
-                  available
-                    ? 'bg-primary-500/20 text-primary-300 ring-1 ring-primary-500/40'
-                    : 'bg-neutral-800 text-neutral-400'
-                }`}
-              >
-                <Icon className="size-5" aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <p className="flex flex-wrap items-center gap-2 font-display font-semibold text-white">
+                <img
+                  src={`${PHOTOS}/${photo}`}
+                  alt=""
+                  loading="lazy"
+                  className={`absolute inset-0 -z-20 size-full object-cover transition duration-700 ease-out group-hover:scale-105 motion-reduce:transform-none ${
+                    available ? '' : 'grayscale group-hover:grayscale-0'
+                  }`}
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 -z-10 bg-linear-to-t from-neutral-950 via-neutral-950/50 to-neutral-950/10"
+                />
+                <span
+                  className={`mb-auto self-start rounded-full px-3 py-1 text-[11px] font-semibold tracking-wide uppercase backdrop-blur-md ${
+                    available
+                      ? 'flex items-center gap-2 bg-secondary-500/20 text-secondary-200'
+                      : 'bg-neutral-950/60 text-neutral-300'
+                  }`}
+                >
+                  {available && <LiveDot />}
+                  {available ? 'Disponible' : 'Próximamente'}
+                </span>
+                <h3 className="font-poster text-4xl tracking-tight text-white uppercase">
                   {name}
-                  {available ? (
-                    <span className="rounded-full bg-secondary-500/15 px-2 py-0.5 text-[11px] font-medium text-secondary-400">
-                      Disponible
-                    </span>
-                  ) : (
-                    <span className="rounded-full bg-neutral-800 px-2 py-0.5 text-[11px] font-medium text-neutral-400">
-                      Próximamente
-                    </span>
-                  )}
-                </p>
-                <p className={`text-xs ${available ? 'text-neutral-300' : 'text-neutral-400'}`}>
-                  {detail}
-                </p>
-              </div>
-            </li>
+                </h3>
+                <p className="mt-1 text-sm text-neutral-300">{detail}</p>
+            </Reveal>
           ))}
         </ul>
       </section>
 
-      {/* Features */}
-      <section className="page-container py-20">
-        <SectionHeading
-          eyebrow="Funciones"
-          title="Todo lo que necesita tu torneo"
-          text="Olvídate de las planillas: la plataforma calcula grupos, desempates y cruces por ti."
+      {/* Full-bleed stadium: everything the tournament needs, live for everyone. */}
+      <section className="grain relative isolate overflow-hidden">
+        <img
+          src={`${PHOTOS}/estadio-noche.jpg`}
+          alt=""
+          loading="lazy"
+          className="absolute inset-0 -z-20 size-full object-cover"
         />
-        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {FEATURES.map(({ title, text, icon: Icon, tone }) => (
-            <Card
-              key={title}
-              className="group flex flex-col gap-3 transition-colors duration-200 hover:border-neutral-700"
-            >
-              {/* The icon answers the pointer: it grows a little and lights up. */}
-              <span
-                className={`grid size-10 place-items-center rounded-xl transition-transform duration-200 ease-out group-hover:scale-110 motion-reduce:transform-none ${tone}`}
-              >
-                <Icon className="size-5" aria-hidden="true" />
-              </span>
-              <h3 className="font-semibold">{title}</h3>
-              <p className="text-sm text-neutral-400">{text}</p>
-            </Card>
-          ))}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 bg-linear-to-r from-neutral-950 via-neutral-950/85 to-neutral-950/30"
+        />
+        <div className="page-container py-24 lg:py-36">
+          <Reveal className="max-w-2xl">
+            <Eyebrow>Funciones</Eyebrow>
+            <h2 className="mt-3 text-4xl leading-[1.05] font-medium sm:text-5xl 2xl:text-6xl">
+              Tu torneo, en vivo para todos
+            </h2>
+            <p className="mt-5 max-w-lg text-lg text-neutral-300">
+              Olvídate de las planillas sueltas: la plataforma calcula grupos, desempates y
+              cruces por ti, y todos lo siguen desde su celular.
+            </p>
+          </Reveal>
+          <ul className="mt-12 grid max-w-3xl gap-x-10 gap-y-8 sm:grid-cols-2">
+            {FEATURES.map(({ title, text, icon: Icon }, index) => (
+              <Reveal key={title} as="li" after={index * 90} className="flex gap-4">
+                  <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary-500/20 text-primary-200 ring-1 ring-primary-400/40 backdrop-blur-md">
+                    <Icon className="size-5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h3 className="font-semibold text-white">{title}</h3>
+                    <p className="mt-1 text-sm text-neutral-300">{text}</p>
+                  </div>
+              </Reveal>
+            ))}
+          </ul>
         </div>
       </section>
 
-      {/* How it works */}
-      <section className="border-y border-neutral-800 bg-neutral-900/50">
-        <div className="page-container py-20">
-          <SectionHeading eyebrow="Cómo funciona" title="Tu torneo listo en tres pasos" />
-          {/* The page's moment: when the steps come into view, a line runs through them and
-              their numbers light up one after another (once). */}
-          <ol ref={stepsRef} className="relative mt-12 grid gap-6 md:grid-cols-3">
-            {/* From the 1st number's centre to the 3rd's (3 columns, 24px apart): it only joins
-                the numbers, never crosses the text below them. */}
-            <span
-              aria-hidden="true"
-              style={{ left: '20px', right: 'calc((100% - 48px) / 3 - 20px)' }}
-              className={`absolute top-5 hidden h-px bg-linear-to-r from-primary-500 via-primary-400/60 to-secondary-500/60 md:block ${
-                stepsSeen ? 'draw-line' : 'scale-x-0'
-              }`}
-            />
-            {STEPS.map((step, index) => (
-              <li key={step.title} className="relative flex gap-4 md:flex-col">
-                <span
-                  style={stepsSeen ? delay(200 + index * 350) : undefined}
-                  className={`grid size-10 shrink-0 place-items-center rounded-full bg-primary-600 font-display font-bold text-white shadow-lg shadow-primary-600/30 ring-4 ring-neutral-950 ${
-                    stepsSeen ? 'animate-pop' : ''
-                  }`}
-                >
-                  {index + 1}
-                </span>
-                <div>
-                  <h3 className="font-semibold">{step.title}</h3>
-                  <p className="mt-1 text-sm text-neutral-400">{step.text}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-          <div className="mt-12 flex flex-wrap justify-center gap-6 text-sm text-neutral-400">
-            <span className="flex items-center gap-2">
-              <Smartphone className="size-4 text-secondary-400" aria-hidden="true" />
-              Resultados desde el celular
-            </span>
-            <span className="flex items-center gap-2">
-              <QrCode className="size-4 text-secondary-400" aria-hidden="true" />
-              Código QR para la sede
-            </span>
-            <span className="flex items-center gap-2">
-              <Medal className="size-4 text-secondary-400" aria-hidden="true" />
-              Reglas de puntuación por deporte
-            </span>
-          </div>
+      {/* How it works: the page's moment (a line runs through the steps once in view). */}
+      <section id="como-funciona" className="page-container scroll-mt-16 py-24 lg:py-32">
+        <Reveal className="mx-auto max-w-2xl text-center">
+          <Eyebrow>Cómo funciona</Eyebrow>
+          <h2 className="mt-3 text-4xl leading-[1.05] font-medium sm:text-5xl">
+            Listo en tres pasos
+          </h2>
+        </Reveal>
+        <ol ref={stepsRef} className="relative mx-auto mt-14 grid max-w-6xl gap-8 md:grid-cols-3">
+          {/* From the 1st number's centre to the 3rd's (3 columns, 32px apart). */}
+          <span
+            aria-hidden="true"
+            style={{ left: '28px', right: 'calc((100% - 64px) / 3 - 28px)' }}
+            className={`absolute top-7 hidden h-px bg-linear-to-r from-primary-500 via-primary-400/60 to-secondary-500/60 md:block ${
+              stepsSeen ? 'draw-line' : 'scale-x-0'
+            }`}
+          />
+          {STEPS.map((step, index) => (
+            <li key={step.title} className="relative flex gap-5 md:flex-col">
+              <span
+                style={stepsSeen ? delay(200 + index * 350) : undefined}
+                className={`grid size-14 shrink-0 place-items-center rounded-full bg-primary-600 font-poster text-2xl text-white shadow-lg shadow-primary-600/30 ring-8 ring-neutral-950 ${
+                  stepsSeen ? 'animate-pop' : ''
+                }`}
+              >
+                {index + 1}
+              </span>
+              <div>
+                <h3 className="text-xl font-semibold">{step.title}</h3>
+                <p className="mt-2 text-neutral-400">{step.text}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-14 flex flex-wrap justify-center gap-x-8 gap-y-3 text-sm text-neutral-400">
+          <span className="flex items-center gap-2">
+            <Smartphone className="size-4 text-secondary-400" aria-hidden="true" />
+            Resultados desde el celular
+          </span>
+          <span className="flex items-center gap-2">
+            <QrCode className="size-4 text-secondary-400" aria-hidden="true" />
+            Código QR para la sede
+          </span>
+          <span className="flex items-center gap-2">
+            <Trophy className="size-4 text-secondary-400" aria-hidden="true" />
+            Libro de resultados al final
+          </span>
         </div>
       </section>
 
       {/* Formats */}
-      <section className="page-container py-20">
-        <SectionHeading
-          eyebrow="Formatos"
-          title="El formato que tu torneo necesita"
-          text="Combina fases y deja que el sistema arme los cruces y desempates."
-        />
-        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {FORMATS.map(({ name, text, icon: Icon, soon }) => (
-            <Card key={name} className={`flex flex-col gap-3 ${soon ? 'border-dashed' : ''}`}>
-              <div className="flex items-center justify-between">
-                <Icon className="size-6 text-primary-300" aria-hidden="true" />
-                {soon && (
-                  <span className="rounded-full bg-tertiary-500/15 px-2 py-0.5 text-xs font-medium text-tertiary-400">
-                    Próximamente
-                  </span>
-                )}
-              </div>
-              <h3 className="font-semibold">{name}</h3>
-              <p className="text-sm text-neutral-400">{text}</p>
-            </Card>
-          ))}
-        </div>
-      </section>
-
-      {/* FAQ */}
-      <section className="border-t border-neutral-800">
-        <div className="mx-auto max-w-3xl px-4 py-20 sm:px-6">
-          <SectionHeading eyebrow="Preguntas frecuentes" title="¿Tienes dudas?" />
-          <div className="mt-10 flex flex-col gap-3">
-            {FAQS.map(({ q, a }) => (
-              <details
-                key={q}
-                className="group rounded-xl border border-neutral-800 bg-neutral-900 px-5 py-4"
-              >
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-display font-medium text-white">
-                  {q}
-                  <ChevronDown
-                    className="size-5 shrink-0 text-neutral-500 transition-transform group-open:rotate-180"
-                    aria-hidden="true"
-                  />
-                </summary>
-                <p className="mt-3 text-sm text-neutral-400">{a}</p>
-              </details>
+      <section className="border-y border-white/5 bg-neutral-900/40">
+        <div className="page-container py-24 lg:py-32">
+          <Reveal className="max-w-2xl">
+            <Eyebrow>Formatos</Eyebrow>
+            <h2 className="mt-3 text-4xl leading-[1.05] font-medium sm:text-5xl">
+              El formato que tu torneo necesita
+            </h2>
+          </Reveal>
+          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {FORMATS.map(({ name, text, icon: Icon, soon }, index) => (
+              <Reveal key={name} after={index * 90} className="h-full">
+                <div
+                  className={`lift flex h-full flex-col gap-4 rounded-3xl border bg-neutral-950/60 p-6 ${
+                    soon ? 'border-dashed border-white/15' : 'border-white/10'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <Icon className="size-7 text-primary-300" aria-hidden="true" />
+                    {soon && (
+                      <span className="rounded-full bg-tertiary-500/15 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-tertiary-400 uppercase">
+                        Pronto
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="text-lg font-semibold">{name}</h3>
+                  <p className="text-sm text-neutral-400">{text}</p>
+                </div>
+              </Reveal>
             ))}
           </div>
         </div>
       </section>
 
-      <footer className="border-t border-neutral-800">
-        <div className="page-container flex flex-wrap items-center justify-between gap-4 py-8 text-sm text-neutral-500">
-          <span className="flex items-center gap-2 font-display text-neutral-300">
-            <Trophy className="size-4 text-primary-400" aria-hidden="true" />
+      {/* FAQ */}
+      <section className="mx-auto max-w-3xl px-4 py-24 sm:px-6 lg:py-32">
+        <Reveal className="text-center">
+          <Eyebrow>Preguntas frecuentes</Eyebrow>
+          <h2 className="mt-3 text-4xl leading-[1.05] font-medium sm:text-5xl">¿Tienes dudas?</h2>
+        </Reveal>
+        <div className="mt-12 flex flex-col divide-y divide-white/10 border-y border-white/10">
+          {FAQS.map(({ q, a }) => (
+            <details key={q} className="group py-5">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-display text-lg font-medium text-white">
+                {q}
+                <span className="grid size-8 shrink-0 place-items-center rounded-full border border-white/15 text-neutral-400 transition group-open:rotate-180 group-open:border-primary-400 group-open:text-primary-200">
+                  <ChevronDown className="size-4" aria-hidden="true" />
+                </span>
+              </summary>
+              <p className="mt-3 pr-12 text-neutral-400">{a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      {/* Closing call, under the floodlights. */}
+      <section className="grain relative isolate overflow-hidden">
+        <img
+          src={`${PHOTOS}/reflectores.jpg`}
+          alt=""
+          loading="lazy"
+          className="absolute inset-0 -z-20 size-full object-cover"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 bg-linear-to-b from-neutral-950 via-neutral-950/40 to-neutral-950"
+        />
+        <Reveal className="page-container flex flex-col items-center py-28 text-center lg:py-40">
+          <h2 className="font-poster text-[clamp(3rem,9vw,7.5rem)] leading-[1] tracking-tight text-white uppercase">
+            Enciende las luces
+            <br />
+            de tu torneo
+          </h2>
+          <p className="mt-6 max-w-md text-neutral-300">
+            Crea el torneo en minutos. Gratis mientras estamos en construcción.
+          </p>
+          <button type="button" onClick={openCreateTournament} className={`${pillPrimary} mt-10`}>
+            <LiveDot />
+            Crea tu torneo
+          </button>
+        </Reveal>
+      </section>
+
+      <footer className="border-t border-white/10">
+        <div className="page-container py-14">
+          <p className="font-poster text-[clamp(2.5rem,8vw,6rem)] leading-none tracking-tight text-white/90 uppercase">
             Tournament System
-          </span>
-          <span>© 2026 Tournament System</span>
+          </p>
+          <div className="mt-8 flex flex-wrap items-end justify-between gap-6 text-sm text-neutral-500">
+            <div>
+              <p className="text-neutral-300 italic">Hecho para quienes organizan.</p>
+              <nav aria-label="Enlaces" className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
+                <Link to="/mis-torneos" className="hover:text-white">
+                  Mis torneos
+                </Link>
+                <button type="button" onClick={openCreateTournament} className="hover:text-white">
+                  Crear torneo
+                </button>
+                <a href="#como-funciona" className="hover:text-white">
+                  Cómo funciona
+                </a>
+              </nav>
+            </div>
+            <div className="max-w-md text-right text-xs">
+              <p>© 2026 Tournament System</p>
+              <p className="mt-1">
+                Fotos de Unsplash: {PHOTO_CREDITS.join(', ')}.
+              </p>
+            </div>
+          </div>
         </div>
       </footer>
     </>

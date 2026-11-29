@@ -61,6 +61,8 @@
   --font-sans: 'Host Grotesk', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Host Grotesk', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  /* Home page only: the big poster headlines (condensed, uppercase). */
+  --font-poster: 'Anton', 'Arial Narrow', Impact, sans-serif;
 
   /* Motion: short and calm (hover steps, presses, lifts). */
   --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -199,11 +201,54 @@
   animation: draw 1.2s var(--ease-out-soft) backwards;
 }
 
+/* Home: the hero photo breathes (a very slow zoom in and out). */
+@keyframes slow-zoom {
+  from {
+    transform: scale(1.04);
+  }
+  to {
+    transform: scale(1.14);
+  }
+}
+.hero-zoom {
+  animation: slow-zoom 24s ease-in-out infinite alternate;
+}
+
+/* Home: a block rises into place the first time it comes into view. */
+.reveal {
+  transition:
+    opacity 700ms var(--ease-out-soft),
+    transform 700ms var(--ease-out-soft);
+}
+.reveal:not(.seen) {
+  opacity: 0;
+  transform: translateY(28px);
+}
+
+/* Home: film grain over the photos (an SVG noise, very faint). */
+.grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.12;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
 @media (prefers-reduced-motion: reduce) {
   .app-light,
   .point-pop,
-  .draw-line {
+  .draw-line,
+  .hero-zoom {
     animation: none;
+  }
+  .reveal {
+    transition: none;
+  }
+  .reveal:not(.seen) {
+    opacity: 1;
+    transform: none;
   }
 }
 
