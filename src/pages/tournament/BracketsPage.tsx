@@ -44,6 +44,7 @@ function KnockoutMatches({
   onSet,
   onScore,
   onWalkover,
+  readOnly,
 }: {
   knockout: KnockoutView;
   settings: Settings;
@@ -52,6 +53,8 @@ function KnockoutMatches({
   onSet: Tournament['updateKnockoutSet'];
   onScore: Tournament['updateKnockoutScore'];
   onWalkover: Tournament['setKnockoutWalkover'];
+  /** Not the organizer: the scores are shown, not editable. */
+  readOnly: boolean;
 }) {
   const { thirdPlace } = knockout;
   // The match for 3rd place goes right before the final (it is usually played first).
@@ -173,6 +176,7 @@ function KnockoutMatches({
                       match={match}
                       walkoverText={knockoutWalkoverText(settings)}
                       lockedReason={match.locked ? LOCKED_MATCH : undefined}
+                      readOnly={readOnly}
                       scoring={settings.scoring}
                       onSet={(setIndex, side, value) => {
                         onSet(match.round, match.index, setIndex, side, value);
@@ -266,6 +270,7 @@ function QualifierList({
 export function BracketsPage() {
   const {
     view,
+    canEdit,
     drawKnockout,
     moveKnockoutSlot,
     updateKnockoutSet,
@@ -407,13 +412,14 @@ export function BracketsPage() {
             </Button>
           </>
         )}
-        {knockout?.hasResults && (
+        {/* Drawing and editing the bracket: only its organizer. */}
+        {canEdit && knockout?.hasResults && (
           <span className="flex items-center gap-1.5 text-sm text-neutral-400">
             <Lock className="size-4" aria-hidden="true" />
             Cuadro cerrado: ya hay resultados
           </span>
         )}
-        {knockout && !knockout.hasResults && !editing && (
+        {canEdit && knockout && !knockout.hasResults && !editing && (
           <>
             <Button variant="outlined" onClick={buildManually}>
               <Pencil className="size-4" aria-hidden="true" />
@@ -430,7 +436,7 @@ export function BracketsPage() {
             </Button>
           </>
         )}
-        {!knockout && (
+        {canEdit && !knockout && (
           <>
             <Button
               variant="outlined"
@@ -520,7 +526,7 @@ export function BracketsPage() {
         </div>
       )}
 
-      {knockout && editing ? (
+      {knockout && editing && canEdit ? (
         <Card className="p-5">
           <ManualBracketEditor
             draw={knockout}
@@ -556,6 +562,7 @@ export function BracketsPage() {
             onSet={updateKnockoutSet}
             onScore={updateKnockoutScore}
             onWalkover={setKnockoutWalkover}
+            readOnly={!canEdit}
           />
           {printingMatch && (
             <PrintMatchModal
@@ -581,7 +588,9 @@ export function BracketsPage() {
               </li>
             ))}
           </ul>
-          {notReady ? (
+          {!canEdit ? (
+            <p className="text-sm text-neutral-400">Las llaves todavía no se han sorteado.</p>
+          ) : notReady ? (
             <p className="flex items-start gap-2 rounded-xl border border-tertiary-500/40 bg-tertiary-500/10 px-4 py-3 text-sm text-tertiary-200">
               <Lock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               <span>
@@ -595,16 +604,18 @@ export function BracketsPage() {
               posición, ármalo manualmente.
             </p>
           )}
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={draw} disabled={notReady !== null}>
-              <Shuffle className="size-4" aria-hidden="true" />
-              Sortear llaves
-            </Button>
-            <Button variant="outlined" onClick={buildManually} disabled={notReady !== null}>
-              <Pencil className="size-4" aria-hidden="true" />
-              Armar manualmente
-            </Button>
-          </div>
+          {canEdit && (
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={draw} disabled={notReady !== null}>
+                <Shuffle className="size-4" aria-hidden="true" />
+                Sortear llaves
+              </Button>
+              <Button variant="outlined" onClick={buildManually} disabled={notReady !== null}>
+                <Pencil className="size-4" aria-hidden="true" />
+                Armar manualmente
+              </Button>
+            </div>
+          )}
         </Card>
       )}
     </div>

@@ -108,7 +108,7 @@ function ReportLink({ competition }: { competition: string }) {
 }
 
 export function OverviewPage() {
-  const { view } = useOutletContext<Tournament>();
+  const { view, canEdit } = useOutletContext<Tournament>();
   const details = detailsOf(view.settings);
   const steps = setupSteps(view);
   const stats = statsOf(view);
@@ -192,7 +192,7 @@ export function OverviewPage() {
                     {step.title}
                   </p>
                   <p className="mt-0.5 text-sm text-neutral-400">{step.text}</p>
-                  {step.action && (
+                  {canEdit && step.action && (
                     <ButtonLink to={step.action.to} className="mt-3 h-8 px-3 text-xs">
                       {step.action.label}
                     </ButtonLink>
@@ -245,10 +245,12 @@ export function OverviewPage() {
             <h2 id="details-heading" className="text-lg font-semibold">
               Detalles del torneo
             </h2>
-            <ButtonLink to="configuracion" variant="ghost" className="h-8 px-3 text-xs">
-              <Pencil className="size-3.5" aria-hidden="true" />
-              Editar
-            </ButtonLink>
+            {canEdit && (
+              <ButtonLink to="configuracion" variant="ghost" className="h-8 px-3 text-xs">
+                <Pencil className="size-3.5" aria-hidden="true" />
+                Editar
+              </ButtonLink>
+            )}
           </div>
           <Card className="p-0">
             <dl className="divide-y divide-white/10 text-sm">

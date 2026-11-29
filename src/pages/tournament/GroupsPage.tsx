@@ -1,4 +1,13 @@
-import { CalendarDays, Info, LoaderCircle, Pencil, Printer, Shuffle, Trophy } from 'lucide-react';
+import {
+  CalendarDays,
+  Info,
+  ListOrdered,
+  LoaderCircle,
+  Pencil,
+  Printer,
+  Shuffle,
+  Trophy,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { ApiError } from '../../api/client.ts';
@@ -7,6 +16,7 @@ import { Badge } from '../../components/ui/Badge.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
 import { Card } from '../../components/ui/Card.tsx';
+import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Pagination } from '../../components/ui/Pagination.tsx';
 import { pageCount, pageOf } from '../../components/ui/pageSize.ts';
 import { SectionHeader } from '../../components/ui/SectionHeader.tsx';
@@ -285,9 +295,12 @@ function GroupMatrix({
   minSize,
   maxSize,
   query,
+  canEdit,
   onSavePlayers,
   onSetTieOrder,
 }: {
+  /** The organizer: can edit the group's players. */
+  canEdit: boolean;
   group: GroupView;
   groupIndex: number;
   groups: GroupView[];
@@ -331,7 +344,7 @@ function GroupMatrix({
           Grupo {group.name}
         </h3>
         <span className="ml-auto" />
-        {!editing && (
+        {canEdit && !editing && (
           <button
             type="button"
             onClick={() => {
@@ -567,7 +580,7 @@ function GroupMatrix({
 
 export function GroupsPage() {
   const tournament = useOutletContext<Tournament>();
-  const { view, setGroupPlayers, setTieOrder } = tournament;
+  const { view, canEdit, setGroupPlayers, setTieOrder } = tournament;
   const { players, seedIds, settings, groupStage } = view;
   const knockoutStarted = view.knockout?.hasResults ?? false;
   const [query, setQuery] = useState('');
@@ -579,7 +592,19 @@ export function GroupsPage() {
   const [pageSize, setPageSize] = useState(GROUPS_PER_PAGE);
 
   if (!groupStage) {
-    return <DrawSetup tournament={tournament} initialSize={settings.defaultGroupSize} />;
+    // Only the organizer draws; anyone else just sees that there are no groups yet.
+    return canEdit ? (
+      <DrawSetup tournament={tournament} initialSize={settings.defaultGroupSize} />
+    ) : (
+      <div className="flex flex-col gap-6">
+        <SectionHeader title="Grupos" text="Fase de grupos del torneo." />
+        <EmptyState
+          icon={ListOrdered}
+          title="Aún no hay grupos"
+          text="Los grupos aparecen aquí cuando el organizador haga el sorteo."
+        />
+      </div>
+    );
   }
 
   const { groups, withoutGroup, hasResults, played, total: totalMatches } = groupStage;
@@ -624,17 +649,19 @@ export function GroupsPage() {
             : `${describeSizes(groups.map((group) => group.players.length))} · ${settings.qualifiersPerGroup === 1 ? 'clasifica el 1.º' : 'clasifican los 2 primeros'} de cada grupo a la fase eliminatoria.`
         }
       >
-        <Button
-          variant="outlined"
-          onClick={() => {
-            setRedrawing(true);
-          }}
-          disabled={hasResults}
-          title={hasResults ? 'Ya hay resultados cargados' : undefined}
-        >
-          <Shuffle className="size-4" aria-hidden="true" />
-          Volver a sortear
-        </Button>
+        {canEdit && (
+          <Button
+            variant="outlined"
+            onClick={() => {
+              setRedrawing(true);
+            }}
+            disabled={hasResults}
+            title={hasResults ? 'Ya hay resultados cargados' : undefined}
+          >
+            <Shuffle className="size-4" aria-hidden="true" />
+            Volver a sortear
+          </Button>
+        )}
         <Button
           variant="outlined"
           onClick={() => {
@@ -707,10 +734,14 @@ export function GroupsPage() {
                 minSize={settings.minGroupSize}
                 maxSize={settings.maxGroupSize}
                 query={playerQuery}
+                canEdit={canEdit}
                 onSavePlayers={(playerIds) => setGroupPlayers(groupIndex, playerIds)}
                 onSetTieOrder={
-                  // Once the bracket has results, the group positions can't change.
-                  knockoutStarted ? undefined : (playerIds) => setTieOrder(groupIndex, playerIds)
+                  // Once the bracket has results, the group positions can't change (and only
+                  // the organizer defines them).
+                  knockoutStarted || !canEdit
+                    ? undefined
+                    : (playerIds) => setTieOrder(groupIndex, playerIds)
                 }
               />
             ))}
@@ -735,7 +766,7 @@ export function GroupsPage() {
         </div>
       )}
 
-      {withoutGroup.length > 0 && (
+      {canEdit && withoutGroup.length > 0 && (
         <section
           aria-labelledby="without-group"
           className="rounded-3xl border border-tertiary-500/40 bg-tertiary-500/10 px-5 py-4"

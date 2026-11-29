@@ -35,6 +35,8 @@ interface ScoreCardProps {
   walkoverText: string;
   /** When set, the match is read-only and this explains why. */
   lockedReason?: string;
+  /** Seen by someone who can't edit it (not the organizer): scores shown, no W.O. buttons. */
+  readOnly?: boolean;
   /** "points": one box per set; "sets": only the final score (3-1). */
   scoring: Scoring;
   onSet: (setIndex: number, side: 0 | 1, value: number | null) => void;
@@ -64,6 +66,7 @@ export function ScoreCard({
   match,
   walkoverText,
   lockedReason,
+  readOnly = false,
   scoring,
   onSet,
   onScore,
@@ -97,7 +100,7 @@ export function ScoreCard({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-3">{header}</div>
         <div className="flex items-center gap-2">
-          {locked ? (
+          {readOnly ? null : locked ? (
             <span title={lockedReason} className="text-neutral-500">
               <Lock className="size-4" aria-hidden="true" />
               <span className="sr-only">{lockedReason}</span>
@@ -129,7 +132,7 @@ export function ScoreCard({
         </div>
       </div>
 
-      {choosingWalkover && !summary.walkover && !locked && (
+      {choosingWalkover && !summary.walkover && !locked && !readOnly && (
         <div className="mt-3 rounded-xl border border-tertiary-500/40 bg-tertiary-500/10 p-3">
           <p className="text-sm font-medium text-tertiary-200">¿Quién no se presentó?</p>
           <p className="mt-0.5 text-xs text-neutral-400">{walkoverText}</p>
@@ -229,6 +232,8 @@ export function ScoreCard({
                             maxLength={3}
                             value={set[side] ?? ''}
                             disabled={disabled}
+                            readOnly={readOnly}
+                            tabIndex={readOnly ? -1 : undefined}
                             aria-label={`${player.name}, set ${String(setIndex + 1)}`}
                             onChange={(event) => {
                               const digits = event.target.value.replace(/\D/g, '');
@@ -256,6 +261,8 @@ export function ScoreCard({
                         maxLength={1}
                         value={score[side] ?? ''}
                         disabled={locked}
+                        readOnly={readOnly}
+                        tabIndex={readOnly ? -1 : undefined}
                         aria-label={`${player.name}, sets ganados`}
                         onChange={(event) => {
                           onScore(side === 0 ? 0 : 1, digitsValue(event.target.value));
@@ -291,7 +298,9 @@ export function ScoreCard({
           Ese marcador no termina el partido: uno de los dos debe llegar a los sets para ganar.
         </p>
       )}
-      {lockedReason && <p className="mt-2 text-xs text-neutral-500">{lockedReason}</p>}
+      {lockedReason && !readOnly && (
+        <p className="mt-2 text-xs text-neutral-500">{lockedReason}</p>
+      )}
     </li>
   );
 }

@@ -1,4 +1,4 @@
-import { Check, LoaderCircle, Trash2, TriangleAlert } from 'lucide-react';
+import { Check, LoaderCircle, Lock, Trash2, TriangleAlert } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import { ApiError } from '../../api/client.ts';
@@ -6,6 +6,7 @@ import type { SettingsUpdate } from '../../api/types.ts';
 import { Modal } from '../../components/Modal.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { Card } from '../../components/ui/Card.tsx';
+import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { SectionHeader } from '../../components/ui/SectionHeader.tsx';
 import {
   FormatFields,
@@ -130,7 +131,23 @@ function DeleteTournament({ name, onDelete }: { name: string; onDelete: () => Pr
   );
 }
 
+/** Configuración: only the tournament's organizer sees and changes it. */
 export function SettingsPage() {
+  const { canEdit } = useOutletContext<Tournament>();
+  if (canEdit) return <SettingsForm />;
+  return (
+    <div className="flex flex-col gap-6">
+      <SectionHeader title="Configuración" text="Datos generales, formato y reglas del torneo." />
+      <EmptyState
+        icon={Lock}
+        title="Solo el organizador"
+        text="La configuración del torneo solo la puede ver y cambiar quien lo creó, con su sesión iniciada."
+      />
+    </div>
+  );
+}
+
+function SettingsForm() {
   const { view, updateSettings, deleteTournament } = useOutletContext<Tournament>();
   const navigate = useNavigate();
   const { settings } = view;

@@ -46,6 +46,8 @@ interface MatchCardProps {
   match: MatchView;
   settings: Settings;
   locked: boolean;
+  /** Not the organizer: the scores are shown, not editable. */
+  readOnly: boolean;
   onChange: Tournament['updateSet'];
   onScore: Tournament['updateScore'];
   onWalkover: Tournament['setWalkover'];
@@ -59,6 +61,7 @@ function MatchCard({
   match,
   settings,
   locked,
+  readOnly,
   onChange,
   onScore,
   onWalkover,
@@ -97,6 +100,7 @@ function MatchCard({
       match={match}
       walkoverText={walkoverText(settings)}
       lockedReason={locked ? KNOCKOUT_STARTED : undefined}
+      readOnly={readOnly}
       scoring={settings.scoring}
       onSet={(setIndex, side, value) => {
         onChange(groupIndex, matchIndex, setIndex, side, value);
@@ -112,7 +116,8 @@ function MatchCard({
 }
 
 export function MatchesPage() {
-  const { view, updateSet, updateScore, setWalkover } = useOutletContext<Tournament>();
+  const { view, canEdit, updateSet, updateScore, setWalkover } =
+    useOutletContext<Tournament>();
   const [query, setQuery] = useState('');
   const [printing, setPrinting] = useState(false);
   const [page, setPage] = useState(1);
@@ -166,7 +171,11 @@ export function MatchesPage() {
     <div className="flex flex-col gap-6">
       <SectionHeader
         title="Partidos"
-        text="Fase de grupos · escribe los puntos de cada set; el ganador, la tabla y las posiciones se calculan solos."
+        text={
+          canEdit
+            ? 'Fase de grupos · escribe los puntos de cada set; el ganador, la tabla y las posiciones se calculan solos.'
+            : 'Fase de grupos · resultados de cada partido, set por set.'
+        }
       >
         <ButtonLink to="../grupos" relative="path" variant="outlined">
           Ver tablas de grupos
@@ -185,7 +194,7 @@ export function MatchesPage() {
         </ButtonLink>
       </SectionHeader>
 
-      {locked && (
+      {locked && canEdit && (
         <p className="rounded-xl border border-tertiary-500/40 bg-tertiary-500/10 px-4 py-3 text-sm text-tertiary-200">
           {KNOCKOUT_STARTED} Los partidos de llaves se cargan en la sección Llaves.
         </p>
@@ -264,6 +273,7 @@ export function MatchesPage() {
                       match={match}
                       settings={view.settings}
                       locked={locked}
+                      readOnly={!canEdit}
                       onChange={updateSet}
                       onScore={updateScore}
                       onWalkover={setWalkover}

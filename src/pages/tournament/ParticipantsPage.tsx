@@ -370,6 +370,7 @@ type OpenModal =
 export function ParticipantsPage() {
   const {
     view,
+    canEdit,
     addPlayer,
     updatePlayer,
     removePlayer,
@@ -444,37 +445,42 @@ export function ParticipantsPage() {
             : `${category} · individual · ${String(registered)} ${registered === 1 ? 'jugador inscrito' : 'jugadores inscritos'}, por ranking.`
         }
       >
-        <button
-          type="button"
-          disabled={view.allPlayers.length === 0}
-          onClick={() => {
-            setOpenModal('removeAll');
-          }}
-          className="inline-flex h-10 items-center gap-2 rounded-full border border-red-500/40 px-5 font-display text-xs font-semibold tracking-wider text-red-300 uppercase hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
-        >
-          <Trash2 className="size-4" aria-hidden="true" />
-          Eliminar todos
-        </button>
-        <Button
-          variant="outlined"
-          onClick={() => {
-            setOpenModal('import');
-          }}
-        >
-          <Upload className="size-4" aria-hidden="true" />
-          Importar lista
-        </Button>
-        <Button
-          onClick={() => {
-            setOpenModal('add');
-          }}
-        >
-          <UserPlus className="size-4" aria-hidden="true" />
-          Añadir jugador
-        </Button>
+        {/* Registering and removing players: only the organizer. */}
+        {canEdit && (
+          <>
+            <button
+              type="button"
+              disabled={view.allPlayers.length === 0}
+              onClick={() => {
+                setOpenModal('removeAll');
+              }}
+              className="inline-flex h-10 items-center gap-2 rounded-full border border-red-500/40 px-5 font-display text-xs font-semibold tracking-wider text-red-300 uppercase hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+            >
+              <Trash2 className="size-4" aria-hidden="true" />
+              Eliminar todos
+            </button>
+            <Button
+              variant="outlined"
+              onClick={() => {
+                setOpenModal('import');
+              }}
+            >
+              <Upload className="size-4" aria-hidden="true" />
+              Importar lista
+            </Button>
+            <Button
+              onClick={() => {
+                setOpenModal('add');
+              }}
+            >
+              <UserPlus className="size-4" aria-hidden="true" />
+              Añadir jugador
+            </Button>
+          </>
+        )}
       </SectionHeader>
 
-      {withoutGroup.length > 0 && (
+      {canEdit && withoutGroup.length > 0 && (
         <p className="flex items-start gap-2 rounded-xl border border-tertiary-500/40 bg-tertiary-500/10 px-4 py-3 text-sm text-tertiary-200">
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <span>
@@ -679,9 +685,11 @@ export function ParticipantsPage() {
               >
                 <SortHeader {...headerProps('ranking')} label="Ranking" align="right" />
               </th>
-              <th scope="col" className="py-3 pr-4 sm:px-5">
-                <span className="sr-only">Acciones</span>
-              </th>
+              {canEdit && (
+                <th scope="col" className="py-3 pr-4 sm:px-5">
+                  <span className="sr-only">Acciones</span>
+                </th>
+              )}
             </tr>
           </thead>
           <tbody className="divide-y divide-white/10">
@@ -771,32 +779,34 @@ export function ParticipantsPage() {
                   <td className="hidden px-2 py-3 text-right font-display text-neutral-100 tabular-nums sm:table-cell sm:px-3">
                     {player.ranking ?? <span className="text-neutral-600">—</span>}
                   </td>
-                  <td className="py-3 pr-4 sm:px-5">
-                    <div className="flex justify-end gap-0.5 sm:gap-1">
-                      <button
-                        type="button"
-                        aria-label={`Editar a ${player.name}`}
-                        title="Editar"
-                        onClick={() => {
-                          setOpenModal({ kind: 'edit', player });
-                        }}
-                        className={iconButtonClass}
-                      >
-                        <Pencil className="size-4" aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={`Eliminar a ${player.name}`}
-                        title="Eliminar"
-                        onClick={() => {
-                          setOpenModal({ kind: 'remove', player });
-                        }}
-                        className={`${iconButtonClass} hover:bg-red-500/10 hover:text-red-300`}
-                      >
-                        <Trash2 className="size-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </td>
+                  {canEdit && (
+                    <td className="py-3 pr-4 sm:px-5">
+                      <div className="flex justify-end gap-0.5 sm:gap-1">
+                        <button
+                          type="button"
+                          aria-label={`Editar a ${player.name}`}
+                          title="Editar"
+                          onClick={() => {
+                            setOpenModal({ kind: 'edit', player });
+                          }}
+                          className={iconButtonClass}
+                        >
+                          <Pencil className="size-4" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Eliminar a ${player.name}`}
+                          title="Eliminar"
+                          onClick={() => {
+                            setOpenModal({ kind: 'remove', player });
+                          }}
+                          className={`${iconButtonClass} hover:bg-red-500/10 hover:text-red-300`}
+                        >
+                          <Trash2 className="size-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </td>
+                  )}
                 </tr>
               );
             })}

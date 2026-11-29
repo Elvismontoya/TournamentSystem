@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../api/client.ts';
+import { useAuth } from '../auth/authContext.ts';
 import { tournamentsApi } from '../../api/tournaments.ts';
 import { categoriesOf } from '../../api/types.ts';
 import type {
@@ -27,6 +28,11 @@ export interface Tournament {
   view: TournamentView;
   /** Everything the API returned: every competition (e.g. for the tournament report). */
   data: TournamentData;
+  /**
+   * The logged-in organizer owns it: only then the sections show their editing tools (anyone
+   * else sees the tournament read-only; the API refuses their changes anyway).
+   */
+  canEdit: boolean;
   /**
    * Competitions (a category in a division) with registered players, each with how many: each
    * one plays apart. While nobody is registered, all of them.
@@ -239,6 +245,7 @@ export function useTournament(
   /** Competition to show first (e.g. the one a print page is for). */
   initialCompetition: string | null = null,
 ): TournamentState {
+  const { user } = useAuth();
   const [data, setData] = useState<TournamentData | null>(null);
   const [chosen, setChosen] = useState<string | null>(initialCompetition);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -337,6 +344,7 @@ export function useTournament(
     tournament: {
       view: viewOf(data, category),
       data,
+      canEdit: user !== null && user.id === data.ownerId,
       competitions: offered,
       selectCategory: setChosen,
       actionError,
