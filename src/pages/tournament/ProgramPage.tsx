@@ -1,0 +1,550 @@
+import { CalendarPlus, Clock, Coffee, Printer, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { useOutletContext, useParams } from 'react-router-dom';
+import type { Program, ProgramDay, ProgramItem, ProgramRow } from '../../api/types.ts';
+import { Button } from '../../components/ui/Button.tsx';
+import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
+import { Card } from '../../components/ui/Card.tsx';
+import { EmptyState } from '../../components/ui/EmptyState.tsx';
+import { SectionHeader } from '../../components/ui/SectionHeader.tsx';
+import { useToast } from '../../components/toast/toastContext.ts';
+import { ApiError } from '../../api/client.ts';
+import { printInPage, printUrl } from '../../features/print/printing.ts';
+import { CellModal } from '../../features/program/CellModal.tsx';
+import {
+  dayTitle,
+  isDrawn,
+  minutesOf,
+  placeBlock,
+  placeItems,
+  type Placement,
+  roundKey,
+  PAUSE_MINUTES,
+  programEvents,
+  retimeDay,
+  roundName,
+  rowOrders,
+  stageLimits,
+  timeOf,
+  withoutMissing,
+  type ProgramEvent,
+} from '../../features/program/events.ts';
+import { ProgramGrid, type CellPlace } from '../../features/program/ProgramGrid.tsx';
+import type { Tournament } from '../../features/tournament/useTournament.ts';
+
+// Programación: the event's program, as the federation's sheets. A grid per day with the
+// tables across and time rows down, shared by every category (a row can mix them); each cell
+// holds a whole group, a match of a group or a match of a knockout round. Each category places
+// its own cells from its page, once its groups are drawn. The matches take their day, time and table from it
+// (a match can still be set apart by hand from its card).
+
+const newId = () => crypto.randomUUID().slice(0, 8);
+
+/** The next day after the program's last one (or the tournament's first day). */
+function nextDate(program: Program, startDate: string | null): string {
+  const last = program.days
+    .map((day) => day.date)
+    .toSorted()
+    .at(-1);
+  if (!last) return startDate ?? new Date().toISOString().slice(0, 10);
+  const date = new Date(`${last}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + 1);
+  return date.toISOString().slice(0, 10);
+}
+
+/**
+ * A new row after the day's last one (8:00 for the first). Its times are worked out on saving
+ * (retimeDay): it starts where the last one ends.
+ */
+function nextRow(day: ProgramDay, pause: string | null): ProgramRow {
+  const start = day.rows.at(-1)?.end ?? '08:00';
+  return {
+    id: newId(),
+    start,
+    end: pause ? timeOf(minutesOf(start) + PAUSE_MINUTES) : null,
+    pause,
+    cells: {},
+  };
+}
+
+/** Lengths of a match and of a whole group: saved when leaving each box. */
+function Durations({
+  minutes,
+  onChange,
+}: {
+  minutes: Program['minutes'];
+  onChange: (minutes: Program['minutes']) => void;
+}) {
+  const box = (key: keyof Program['minutes'], label: string, hint: string) => (
+    <label className="flex flex-col gap-1">
+      <span className="text-sm font-medium text-neutral-300">{label}</span>
+      <span className="flex items-center gap-2">
+        <input
+          key={minutes[key]}
+          type="number"
+          min={5}
+          max={480}
+          step={5}
+          defaultValue={minutes[key]}
+          onBlur={(event) => {
+            const value = Number(event.target.value);
+            if (Number.isInteger(value) && value >= 5 && value <= 480 && value !== minutes[key]) {
+              onChange({ ...minutes, [key]: value });
+            }
+          }}
+          className="h-10 w-24 rounded-xl border border-white/10 bg-neutral-950/60 px-3 text-sm text-neutral-100 tabular-nums focus:border-primary-500 focus:outline-none"
+        />
+        <span className="text-sm text-neutral-400">minutos</span>
+      </span>
+      <span className="text-xs text-neutral-500">{hint}</span>
+    </label>
+  );
+  return (
+    <Card className="flex flex-col gap-4">
+      <div>
+        <h3 className="font-semibold">Duración de cada ronda</h3>
+        <p className="text-sm text-neutral-400">
+          Solo escribes la hora de inicio de cada día: cada ronda empieza cuando termina la
+          anterior.
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-8">
+        {box('match', 'Partidos', 'Ronda con partidos sueltos de grupo o de llaves.')}
+        {box('group', 'Grupo completo', 'Ronda en la que alguna mesa juega un grupo entero.')}
+      </div>
+    </Card>
+  );
+}
+
+/** The competition's code typed by the organizer: saved when leaving the box. */
+function EventCode({
+  event,
+  others,
+  placed,
+  onCode,
+}: {
+  event: ProgramEvent;
+  /** Other categories already in the grid (their legend). */
+  others: ProgramEvent[];
+  /** Groups already placed whole. */
+  placed: number;
+  onCode: (code: string) => void;
+}) {
+  return (
+    <Card className="flex flex-wrap items-center gap-4">
+      <span
+        className="size-10 shrink-0 rounded-xl border border-black/20"
+        style={{ backgroundColor: event.color }}
+        aria-hidden="true"
+      />
+      <label className="flex flex-col">
+        <span className="text-xs text-neutral-400">Código en las celdas</span>
+        <input
+          key={event.key}
+          type="text"
+          maxLength={8}
+          defaultValue={event.code === event.defaultCode ? '' : event.code}
+          placeholder={event.defaultCode}
+          aria-label={`Código de ${event.key}`}
+          onBlur={(change) => {
+            onCode(change.target.value.trim());
+          }}
+          className="w-28 bg-transparent font-display text-lg font-bold text-white uppercase placeholder:text-neutral-500 focus:outline-none"
+        />
+      </label>
+      <p className="text-sm text-neutral-400">
+        Escribe el tuyo o deja el sugerido.{' '}
+        <span className="text-neutral-300 tabular-nums">
+          {placed} de {event.groups ?? 0} grupos programados completos.
+        </span>
+      </p>
+      {others.length > 0 && (
+        <ul className="flex basis-full flex-wrap gap-x-4 gap-y-1 text-xs text-neutral-400">
+          <li>También en la grilla:</li>
+          {others.map((other) => (
+            <li key={other.key} className="flex items-center gap-1.5">
+              <span
+                className="inline-block size-3 rounded-sm border border-black/20"
+                style={{ backgroundColor: other.color }}
+                aria-hidden="true"
+              />
+              <b className="text-neutral-200">{other.code}</b> {other.key}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+interface EditingCell {
+  dayId: string;
+  rowId: string;
+  table: number;
+}
+
+export function ProgramPage() {
+  const { data, view, canEdit, saveProgram } = useOutletContext<Tournament>();
+  const { slug = '' } = useParams();
+  const toast = useToast();
+  const [editing, setEditing] = useState<EditingCell | null>(null);
+  const { settings } = data;
+  // One grid for the whole event (a row can have several categories): any cell can take any
+  // category with its groups drawn (the chosen one above comes first).
+  const competition = view.category;
+  const { program } = data;
+  const allEvents = programEvents(data);
+  const event = allEvents.find((entry) => entry.key === competition);
+  const tables = settings.tables;
+  const used = new Set(
+    program.days.flatMap((day) =>
+      day.rows.flatMap((row) => Object.values(row.cells).map((item) => item?.competition)),
+    ),
+  );
+  const others = allEvents.filter((entry) => entry.key !== competition && used.has(entry.key));
+
+  // Groups (whole), group matches (on their own) and cells of each knockout round already in
+  // the program, by competition.
+  const placedGroups = new Map<string, Set<number>>();
+  const placedMatches = new Map<string, Set<string>>();
+  const placedRounds = new Map<string, number>();
+  for (const day of program.days) {
+    for (const row of day.rows) {
+      for (const item of Object.values(row.cells)) {
+        if (item?.kind === 'round') {
+          const key = roundKey(item.competition, item.players, item.thirdPlace === true);
+          placedRounds.set(key, (placedRounds.get(key) ?? 0) + 1);
+        } else if (item?.kind === 'group') {
+          const groups = placedGroups.get(item.competition) ?? new Set<number>();
+          groups.add(item.groupIndex);
+          placedGroups.set(item.competition, groups);
+        } else if (item?.kind === 'match') {
+          const matches = placedMatches.get(item.competition) ?? new Set<string>();
+          matches.add(`${String(item.groupIndex)}-${String(item.matchIndex)}`);
+          placedMatches.set(item.competition, matches);
+        }
+      }
+    }
+  }
+
+  // Every change saves the whole program, with each day's times worked out again (and without
+  // cells a new draw left out).
+  const save = (next: Partial<Program>, code = data.eventCodes[competition] ?? null) => {
+    const minutes = next.minutes ?? program.minutes;
+    const days = (next.days ?? program.days).map((day) =>
+      retimeDay(withoutMissing(day, allEvents), minutes),
+    );
+    saveProgram({ days, minutes }, code).catch((error: unknown) => {
+      toast.error(
+        'No se pudo guardar la programación',
+        error instanceof ApiError ? error.message : undefined,
+      );
+    });
+  };
+  const changeDay = (dayId: string, change: (day: ProgramDay) => ProgramDay) => {
+    save({ days: program.days.map((day) => (day.id === dayId ? change(day) : day)) });
+  };
+  const changeRow = (dayId: string, row: ProgramRow) => {
+    changeDay(dayId, (day) => ({
+      ...day,
+      rows: day.rows.map((candidate) => (candidate.id === row.id ? row : candidate)),
+    }));
+  };
+
+  // Each category plays in order: its groups before the knockout, and each round after the
+  // previous one (in a later row) and before the next. Why an item can't go in a row, or null.
+  const orders = rowOrders(program);
+  const rowName = (order: number) => {
+    for (const day of program.days) {
+      for (const row of day.rows) {
+        if (orders.get(row.id) === order) {
+          return `${row.start} del ${dayTitle(day.date).toLocaleLowerCase('es')}`;
+        }
+      }
+    }
+    return '';
+  };
+  const orderProblem = (item: ProgramItem, rowId: string): string | null => {
+    const at = orders.get(rowId);
+    if (at === undefined) return null;
+    const rounds = allEvents.find((entry) => entry.key === item.competition)?.rounds ?? [];
+    const limits = stageLimits(program, item, rounds);
+    const what =
+      item.kind === 'round' ? `«${roundName(item.players, item.thirdPlace)}»` : 'Los grupos';
+    // A round can share the row of the previous round's last match (its free tables), or of
+    // the next round's first; groups and knockout never share one.
+    const { after, before, shareRows } = limits;
+    if (after !== null && (shareRows.after ? at < after : at <= after)) {
+      return shareRows.after
+        ? `${what} va después de ${limits.afterName}: desde la fila de las ${rowName(after)} (en sus mesas libres) o una posterior.`
+        : `${what} va después de ${limits.afterName}: en una fila posterior a la de las ${rowName(after)}.`;
+    }
+    if (before !== null && (shareRows.before ? at > before : at >= before)) {
+      return `${what} va antes de ${limits.beforeName}, que empieza a las ${rowName(before)}.`;
+    }
+    return null;
+  };
+  const refuse = (problem: string | null) => {
+    if (problem === null) return false;
+    toast.error('Fuera de orden', problem);
+    return true;
+  };
+
+  // A cell dragged onto another: an empty one takes it; a filled one swaps with it. A pause
+  // row doesn't take it, nor a row out of its category's order.
+  const moveCell = (from: CellPlace, to: CellPlace) => {
+    if (from.dayId === to.dayId && from.rowId === to.rowId && from.table === to.table) return;
+    const rowAt = (place: CellPlace) =>
+      program.days
+        .find((day) => day.id === place.dayId)
+        ?.rows.find((row) => row.id === place.rowId);
+    const source = rowAt(from);
+    const target = rowAt(to);
+    const moving = source?.cells[String(from.table)];
+    const there = target?.cells[String(to.table)];
+    if (!source || !target || !moving || target.pause !== null) return;
+    if (from.rowId !== to.rowId) {
+      if (refuse(orderProblem(moving, to.rowId))) return;
+      if (there && refuse(orderProblem(there, from.rowId))) return;
+    }
+    const withCell = (row: ProgramRow, table: number, item: ProgramItem | undefined) => ({
+      ...row,
+      cells: Object.fromEntries(
+        Object.entries({ ...row.cells, [String(table)]: item }).filter(([, value]) => value),
+      ),
+    });
+    save({
+      days: program.days.map((day) => ({
+        ...day,
+        rows: day.rows.map((row) => {
+          let next = row;
+          if (day.id === from.dayId && row.id === from.rowId)
+            next = withCell(next, from.table, there);
+          if (day.id === to.dayId && row.id === to.rowId) next = withCell(next, to.table, moving);
+          return next;
+        }),
+      })),
+    });
+  };
+
+  const days = program.days.toSorted((a, b) => a.date.localeCompare(b.date));
+  const editingDay = editing && program.days.find((day) => day.id === editing.dayId);
+  const editingRow = editingDay?.rows.find((row) => row.id === editing?.rowId);
+
+  const text =
+    'La grilla es una sola para todo el evento: en una misma ronda pueden jugar varias categorías. Toca una celda y elige la categoría y qué juega: grupos, partidos o rondas de llaves.';
+  const drawnEvents = allEvents.filter(isDrawn);
+
+  // The program is made with the drawn groups: none drawn yet in any category, nothing to place.
+  if (!event || drawnEvents.length === 0) {
+    return (
+      <div className="flex flex-col gap-6">
+        <SectionHeader title="Programación" text={text} />
+        <EmptyState
+          icon={CalendarPlus}
+          title="Primero sortea los grupos"
+          text="La programación se arma con los grupos ya sorteados de cada categoría."
+        >
+          <ButtonLink to="../grupos" relative="path" variant="soft">
+            Ir a grupos
+          </ButtonLink>
+        </EmptyState>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <SectionHeader title="Programación" text={text}>
+        {program.days.length > 0 && (
+          <Button
+            variant="outlined"
+            onClick={() => {
+              printInPage(printUrl(slug, competition, 'programacion'));
+            }}
+          >
+            <Printer className="size-4" aria-hidden="true" />
+            Imprimir programación
+          </Button>
+        )}
+        {canEdit && (
+          <Button
+            onClick={() => {
+              save({
+                days: [
+                  ...program.days,
+                  { id: newId(), date: nextDate(program, settings.startDate), rows: [] },
+                ],
+              });
+            }}
+          >
+            <CalendarPlus className="size-4" aria-hidden="true" />
+            Agregar día
+          </Button>
+        )}
+      </SectionHeader>
+
+      {canEdit && (
+        <EventCode
+          event={event}
+          others={others}
+          placed={placedGroups.get(competition)?.size ?? 0}
+          onCode={(code) => {
+            if (code.toLocaleUpperCase('es') === (data.eventCodes[competition] ?? '')) return;
+            // Empty: back to the default code.
+            save(program, code === '' ? null : code);
+          }}
+        />
+      )}
+
+      {canEdit && (
+        <Durations
+          minutes={program.minutes}
+          onChange={(minutes) => {
+            save({ minutes });
+          }}
+        />
+      )}
+
+      {days.length === 0 && (
+        <EmptyState
+          icon={CalendarPlus}
+          title="Sin programación"
+          text="Agrega el primer día del torneo y sus franjas horarias; luego toca cada celda para poner un grupo o una ronda de llaves."
+        />
+      )}
+
+      {days.map((day) => (
+        <section key={day.id} aria-label={dayTitle(day.date)} className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <h3 className="font-poster text-2xl tracking-tight text-white uppercase">
+              {dayTitle(day.date)}
+            </h3>
+            {canEdit && (
+              <>
+                <input
+                  type="date"
+                  defaultValue={day.date}
+                  aria-label="Fecha del día"
+                  onBlur={(event) => {
+                    if (event.target.value && event.target.value !== day.date) {
+                      changeDay(day.id, (current) => ({ ...current, date: event.target.value }));
+                    }
+                  }}
+                  className="rounded-full border border-white/10 bg-neutral-950/60 px-3 py-1.5 text-sm text-neutral-100"
+                />
+                <span className="ml-auto flex flex-wrap gap-2">
+                  <Button
+                    variant="outlined"
+                    className="h-9 px-4"
+                    onClick={() => {
+                      changeDay(day.id, (current) => ({
+                        ...current,
+                        rows: [...current.rows, nextRow(current, null)],
+                      }));
+                    }}
+                  >
+                    <Clock className="size-4" aria-hidden="true" />
+                    Agregar ronda
+                  </Button>
+                  <Button
+                    variant="outlined"
+                    className="h-9 px-4"
+                    onClick={() => {
+                      changeDay(day.id, (current) => ({
+                        ...current,
+                        rows: [...current.rows, nextRow(current, 'DESCANSO')],
+                      }));
+                    }}
+                  >
+                    <Coffee className="size-4" aria-hidden="true" />
+                    Agregar pausa
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    className="h-9 px-3"
+                    aria-label={`Quitar ${dayTitle(day.date)}`}
+                    title={`Quitar ${dayTitle(day.date)}`}
+                    onClick={() => {
+                      save({ days: program.days.filter((candidate) => candidate.id !== day.id) });
+                    }}
+                  >
+                    <Trash2 className="size-4" aria-hidden="true" />
+                  </Button>
+                </span>
+              </>
+            )}
+          </div>
+          <div className="overflow-x-auto rounded-2xl border border-white/10 bg-white p-2">
+            <ProgramGrid
+              day={day}
+              tables={tables}
+              events={allEvents}
+              editing={
+                canEdit
+                  ? {
+                      onMove: moveCell,
+                      onCell: (row, table) => {
+                        setEditing({ dayId: day.id, rowId: row.id, table });
+                      },
+                      onRowChange: (row) => {
+                        changeRow(day.id, row);
+                      },
+                      onRowDelete: (row) => {
+                        changeDay(day.id, (current) => ({
+                          ...current,
+                          rows: current.rows.filter((candidate) => candidate.id !== row.id),
+                        }));
+                      },
+                    }
+                  : undefined
+              }
+            />
+          </div>
+        </section>
+      ))}
+
+      {editing && editingDay && editingRow && (
+        <CellModal
+          title={`${dayTitle(editingDay.date)} · ${editingRow.start} · Mesa ${String(editing.table)}`}
+          item={editingRow.cells[String(editing.table)]}
+          events={drawnEvents}
+          defaultCompetition={competition}
+          placed={{ groups: placedGroups, matches: placedMatches, rounds: placedRounds }}
+          width={tables - editing.table + 1}
+          onClose={() => {
+            setEditing(null);
+          }}
+          onSave={(placement: Placement | null) => {
+            if (placement === null) {
+              // Cleared: the cell goes.
+              changeRow(editingDay.id, {
+                ...editingRow,
+                cells: Object.fromEntries(
+                  Object.entries(editingRow.cells).filter(
+                    ([table]) => table !== String(editing.table),
+                  ),
+                ),
+              });
+            } else {
+              // A line: this cell and the next empty ones (what doesn't fit goes on in the next
+              // rows, or new ones). A block (every group's matches): rows across the tables.
+              const newRow = (current: ProgramDay) => nextRow(current, null);
+              const first =
+                placement.kind === 'line'
+                  ? placement.items.at(0)
+                  : placement.lines.flat().find((cell) => cell !== null);
+              if (first && refuse(orderProblem(first, editingRow.id))) return;
+              changeDay(editingDay.id, (day) =>
+                placement.kind === 'line'
+                  ? placeItems(day, editingRow.id, editing.table, placement.items, tables, newRow)
+                  : placeBlock(day, editingRow.id, editing.table, placement.lines, tables, newRow),
+              );
+            }
+            setEditing(null);
+          }}
+        />
+      )}
+    </div>
+  );
+}

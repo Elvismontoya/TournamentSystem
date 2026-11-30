@@ -1,4 +1,5 @@
 import {
+  CalendarClock,
   CalendarDays,
   ChevronRight,
   LoaderCircle,
@@ -42,6 +43,7 @@ const SECTIONS: { to: string; label: string; icon: LucideIcon }[] = [
   { to: 'grupos', label: 'Grupos', icon: ListOrdered },
   { to: 'partidos', label: 'Partidos', icon: CalendarDays },
   { to: 'llaves', label: 'Llaves', icon: Network },
+  { to: 'programacion', label: 'Programación', icon: CalendarClock },
   { to: 'clasificacion', label: 'Clasificación', icon: Medal },
   { to: 'configuracion', label: 'Configuración', icon: Settings },
 ];
@@ -195,25 +197,25 @@ function TournamentPages() {
           className="-mx-4 flex shrink-0 gap-1.5 overflow-x-auto border-b border-white/10 px-4 pb-3 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:sticky lg:top-24 lg:mx-0 lg:w-48 lg:flex-col lg:self-start lg:overflow-visible lg:border-0 lg:p-0 [&::-webkit-scrollbar]:hidden"
         >
           {/* Configuración is only for the organizer. */}
-          {SECTIONS.filter(
-            ({ to }) => tournament.canEdit || to !== 'configuracion',
-          ).map(({ to, label, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end
-              className={({ isActive }) =>
-                `flex shrink-0 items-center gap-3 rounded-full px-4 py-2.5 font-display text-xs font-semibold tracking-wider uppercase transition-colors ${
-                  isActive
-                    ? 'bg-primary-600 text-white shadow-lg shadow-primary-600/30'
-                    : 'text-neutral-400 hover:bg-white/10 hover:text-white'
-                }`
-              }
-            >
-              <Icon className="size-4.5 shrink-0" aria-hidden="true" />
-              {label}
-            </NavLink>
-          ))}
+          {SECTIONS.filter(({ to }) => tournament.canEdit || to !== 'configuracion').map(
+            ({ to, label, icon: Icon }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end
+                className={({ isActive }) =>
+                  `flex shrink-0 items-center gap-3 rounded-full px-4 py-2.5 font-display text-xs font-semibold tracking-wider uppercase transition-colors ${
+                    isActive
+                      ? 'bg-primary-600 text-white shadow-lg shadow-primary-600/30'
+                      : 'text-neutral-400 hover:bg-white/10 hover:text-white'
+                  }`
+                }
+              >
+                <Icon className="size-4.5 shrink-0" aria-hidden="true" />
+                {label}
+              </NavLink>
+            ),
+          )}
         </nav>
 
         <div className="min-w-0 flex-1">

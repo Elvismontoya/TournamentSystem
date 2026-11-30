@@ -1,4 +1,5 @@
-import type { Player } from '../../api/types.ts';
+import type { MatchSchedule, Player } from '../../api/types.ts';
+import { shortDayText } from '../matches/schedule.ts';
 
 // Individual match scoresheet, like the federation's ("PLANILLA PARTIDO INDIVIDUAL"): the
 // tournament on top, match number, event, stage, day, time and table; player A on the left
@@ -32,6 +33,8 @@ export interface MatchScoreCardProps {
   sides: [ScoreCardSide, ScoreCardSide];
   /** Best of N games: the rows after it are crossed out. */
   bestOf: number;
+  /** Day, time and table, when scheduled (each box is left blank otherwise). */
+  schedule?: MatchSchedule | null;
 }
 
 function PlayerBlock({
@@ -248,6 +251,7 @@ export function MatchScoreCard({
   stage,
   sides,
   bestOf,
+  schedule = null,
 }: MatchScoreCardProps) {
   return (
     <div className="flex h-[132mm] flex-col gap-[2mm] text-[10px] leading-tight text-black">
@@ -278,9 +282,27 @@ export function MatchScoreCard({
             </td>
             <td className={`${cell} w-[14mm] px-1 text-[11px]`}>Etapa:</td>
             <td className={`${cell} px-1 text-center text-[11px] font-semibold`}>{stage}</td>
-            <td className={`${cell} px-1 text-[9px] text-neutral-500`}>Día</td>
-            <td className={`${cell} w-[18mm] px-1 text-[9px] text-neutral-500`}>Hora</td>
-            <td className={`${cell} w-[18mm] px-1 text-[11px]`}>Mesa</td>
+            {/* Filled in when scheduled; otherwise blank, to write by hand. */}
+            <td className={`${cell} px-1 text-[9px] text-neutral-500`}>
+              Día{' '}
+              {schedule?.date && (
+                <span className="text-[11px] font-semibold text-black">
+                  {shortDayText(schedule.date)}
+                </span>
+              )}
+            </td>
+            <td className={`${cell} w-[18mm] px-1 text-[9px] text-neutral-500`}>
+              Hora{' '}
+              {schedule?.time && (
+                <span className="text-[11px] font-semibold text-black">{schedule.time}</span>
+              )}
+            </td>
+            <td className={`${cell} w-[18mm] px-1 text-[11px]`}>
+              Mesa{' '}
+              {schedule?.table !== null && schedule?.table !== undefined && (
+                <span className="font-bold">{schedule.table}</span>
+              )}
+            </td>
           </tr>
         </tbody>
       </table>

@@ -12,12 +12,14 @@ import {
   MatchSheetsPage,
 } from './pages/print/MatchSheetPage.tsx';
 import { PrintLayout } from './pages/print/PrintLayout.tsx';
+import { ProgramSheetPage } from './pages/print/ProgramSheetPage.tsx';
 import { ReportPage } from './pages/print/ReportPage.tsx';
 import { BracketsPage } from './pages/tournament/BracketsPage.tsx';
 import { GroupsPage } from './pages/tournament/GroupsPage.tsx';
 import { MatchesPage } from './pages/tournament/MatchesPage.tsx';
 import { OverviewPage } from './pages/tournament/OverviewPage.tsx';
 import { ParticipantsPage } from './pages/tournament/ParticipantsPage.tsx';
+import { ProgramPage } from './pages/tournament/ProgramPage.tsx';
 import { RankingPage } from './pages/tournament/RankingPage.tsx';
 import { SettingsPage } from './pages/tournament/SettingsPage.tsx';
 
@@ -38,6 +40,7 @@ export const router = createBrowserRouter([
           { path: 'partidos', element: <MatchesPage /> },
           { path: 'grupos', element: <GroupsPage /> },
           { path: 'llaves', element: <BracketsPage /> },
+          { path: 'programacion', element: <ProgramPage /> },
           { path: 'clasificacion', element: <RankingPage /> },
           { path: 'configuracion', element: <SettingsPage /> },
         ],
@@ -56,6 +59,7 @@ export const router = createBrowserRouter([
       { path: 'partido/:round/:matchIndex', element: <MatchSheetPage /> },
       { path: 'llaves/:half', element: <BracketHalfPage /> },
       { path: 'informe', element: <ReportPage /> },
+      { path: 'programacion', element: <ProgramSheetPage /> },
     ],
   },
 ]);

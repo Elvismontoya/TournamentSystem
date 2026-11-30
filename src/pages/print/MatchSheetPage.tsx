@@ -38,6 +38,7 @@ function knockoutCard(view: TournamentView, round: number, index: number): CardD
     stage: isThird ? 'Tercer puesto' : `${match.roundName} · ${String(index + 1)}`,
     sides: [side(0), side(1)],
     bestOf: settings.knockoutSetsPerMatch,
+    schedule: match.schedule,
   };
 }
 
@@ -58,6 +59,7 @@ function groupCard(view: TournamentView, groupIndex: number, matchIndex: number)
     stage: `Grupo ${group.name} - ${groupRoundText(matchIndex)} (${String(first + 1)}-${String(second + 1)})`,
     sides: [side(first), side(second)],
     bestOf: view.settings.setsPerMatch,
+    schedule: match.schedule,
   };
 }
 

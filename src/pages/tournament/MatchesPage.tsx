@@ -18,17 +18,10 @@ import {
 } from '../../features/groupStage/display.ts';
 import { GroupFilterBar } from '../../features/groupStage/GroupFilterBar.tsx';
 import { GroupPosition } from '../../features/groupStage/PlayerBadges.tsx';
+import { MatchScheduleControl } from '../../features/matches/MatchScheduleControl.tsx';
 import { ScoreCard } from '../../features/matches/ScoreCard.tsx';
 import { bestOfLabel, setRuleText, walkoverText } from '../../features/tournament/settingsText.ts';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
-
-// Example schedule (fixed): one match every 15 min per group.
-const MATCH_DAY = '15 nov';
-/** Example schedule: 11:00, then one match every 15 minutes. */
-function matchTime(matchIndex: number): string {
-  const minutes = 11 * 60 + matchIndex * 15;
-  return `${String(Math.floor(minutes / 60))}:${String(minutes % 60).padStart(2, '0')}`;
-}
 
 /** Groups shown at a time, each with its matches (as in Grupos). */
 const GROUPS_PER_PAGE = 4;
@@ -51,6 +44,7 @@ interface MatchCardProps {
   onChange: Tournament['updateSet'];
   onScore: Tournament['updateScore'];
   onWalkover: Tournament['setWalkover'];
+  onSchedule: Tournament['setSchedule'];
 }
 
 function MatchCard({
@@ -65,6 +59,7 @@ function MatchCard({
   onChange,
   onScore,
   onWalkover,
+  onSchedule,
 }: MatchCardProps) {
   const { index: matchIndex } = match;
   const [first, second] = match.players;
@@ -81,9 +76,17 @@ function MatchCard({
           <span className="rounded-md bg-primary-500/15 px-2 py-0.5 font-display text-sm font-bold text-primary-300">
             {first + 1}-{second + 1}
           </span>
-          <span className="text-xs text-neutral-400">
-            {MATCH_DAY} · {matchTime(matchIndex)}
-          </span>
+          <MatchScheduleControl
+            schedule={match.schedule}
+            ownSchedule={match.ownSchedule}
+            label={`Partido #${String(matchId)} · ${String(first + 1)}-${String(second + 1)} del Grupo ${group.name}`}
+            defaultDate={settings.startDate}
+            tables={settings.tables}
+            readOnly={readOnly}
+            onSave={(schedule) =>
+              onSchedule({ phase: 'groups', groupIndex, matchIndex }, schedule)
+            }
+          />
           <PrintLink
             compact
             competition={competition}
@@ -116,7 +119,7 @@ function MatchCard({
 }
 
 export function MatchesPage() {
-  const { view, canEdit, updateSet, updateScore, setWalkover } =
+  const { view, canEdit, updateSet, updateScore, setWalkover, setSchedule } =
     useOutletContext<Tournament>();
   const [query, setQuery] = useState('');
   const [printing, setPrinting] = useState(false);
@@ -277,6 +280,7 @@ export function MatchesPage() {
                       onChange={updateSet}
                       onScore={updateScore}
                       onWalkover={setWalkover}
+                      onSchedule={setSchedule}
                     />
                   ))}
                 </ol>

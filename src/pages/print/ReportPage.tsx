@@ -12,6 +12,7 @@ import {
   reportLeagues,
   scoreText,
 } from '../../features/print/report.ts';
+import { shortDayText } from '../../features/matches/schedule.ts';
 import { dateRangeText } from '../../features/tournament/settingsText.ts';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
 import { BracketSheets } from './BracketHalfPage.tsx';
@@ -289,7 +290,7 @@ function GroupResults({
   return (
     <div className="break-inside-avoid">
       <div className="flex items-start gap-1">
-        {/* Order of play, with day, time and table to fill in. */}
+        {/* Order of play, with the day, time and table scheduled (blank to fill in otherwise). */}
         <table className="w-[38mm] shrink-0 border-collapse text-[8px]">
           <thead>
             <tr>
@@ -306,9 +307,11 @@ function GroupResults({
                 <td className={`${cell} text-center font-bold text-red-700`}>
                   {match.players[0] + 1}-{match.players[1] + 1}
                 </td>
-                <td className={cell} />
-                <td className={cell} />
-                <td className={cell} />
+                <td className={`${cell} text-center`}>
+                  {match.schedule?.date ? shortDayText(match.schedule.date) : ''}
+                </td>
+                <td className={`${cell} text-center`}>{match.schedule?.time ?? ''}</td>
+                <td className={`${cell} text-center`}>{match.schedule?.table ?? ''}</td>
               </tr>
             ))}
           </tbody>

@@ -98,7 +98,7 @@ export function ScoreCard({
   return (
     <li className="rounded-3xl border border-white/10 bg-neutral-900/45 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-3">{header}</div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">{header}</div>
         <div className="flex items-center gap-2">
           {readOnly ? null : locked ? (
             <span title={lockedReason} className="text-neutral-500">

@@ -369,4 +369,12 @@ dialog[open]::backdrop {
   .sheet + .sheet {
     break-before: page;
   }
+  /* Landscape sheets (the program grid) print on a landscape page. */
+  .sheet-landscape {
+    page: landscape;
+  }
+  @page landscape {
+    size: A4 landscape;
+    margin: 8mm;
+  }
 }

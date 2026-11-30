@@ -113,7 +113,65 @@ export interface MatchView {
   setWinners: (0 | 1 | null)[];
   /** Scoresheet shorthand from each player's side ("5, -9, 6" or "W.O."). */
   notation: [string, string];
+  /** Day, time and table: its own, or else the group's in the program (null if neither). */
+  schedule: ScheduleView | null;
+  /** The schedule set on this match by hand (it wins over the program's). */
+  ownSchedule: MatchSchedule | null;
 }
+
+/** A match's day, time and table as shown: its own, or the one the program gives it. */
+export interface ScheduleView extends MatchSchedule {
+  /** End of the program's time row (when it comes from the program). */
+  end: string | null;
+  /** From the program (the group's block or the round's cell), not set on the match. */
+  fromProgram: boolean;
+}
+
+/**
+ * What goes in a cell of the program: a whole group, one match of a group (it wins over its
+ * group's cell), or a match of a knockout round.
+ */
+export type ProgramItem =
+  | { kind: 'group'; competition: string; groupIndex: number }
+  | { kind: 'match'; competition: string; groupIndex: number; matchIndex: number }
+  | { kind: 'round'; competition: string; players: number; thirdPlace?: boolean };
+
+/** A row of a day: a time range with a cell per table, or a pause across ("ALMUERZO"). */
+export interface ProgramRow {
+  id: string;
+  start: string;
+  end: string | null;
+  /** Text of a pause row; null for a playing row. */
+  pause: string | null;
+  /** What each table plays, by table number ("1", "2"…). */
+  cells: Partial<Record<string, ProgramItem>>;
+}
+
+export interface ProgramDay {
+  id: string;
+  date: string;
+  rows: ProgramRow[];
+}
+
+export interface Program {
+  days: ProgramDay[];
+  /** Row lengths in minutes: with a whole group `group`, otherwise (single matches) `match`. */
+  minutes: { match: number; group: number };
+}
+
+/** When and where a match is played (each part may be empty). */
+export interface MatchSchedule {
+  /** ISO date (YYYY-MM-DD). */
+  date: string | null;
+  /** 24-hour time (HH:MM). */
+  time: string | null;
+  table: number | null;
+}
+
+/** Which match to schedule: a group match or a knockout one. */
+export type ScheduleTarget =
+  | { phase: 'groups'; groupIndex: number; matchIndex: number }
+  | { phase: 'knockout'; round: number; matchIndex: number };
 
 export interface StandingRow {
   player: Player;
@@ -221,6 +279,10 @@ export interface KnockoutMatchView {
   advances: Entrant;
   /** The winner already has results in the next match: this one can't change. */
   locked: boolean;
+  /** Day, time and table: its own, or else the program's (null if neither). */
+  schedule: ScheduleView | null;
+  /** The schedule set on this match by hand (it wins over the program's). */
+  ownSchedule: MatchSchedule | null;
 }
 
 export interface KnockoutView extends KnockoutDraw {
@@ -373,6 +435,10 @@ export interface TournamentData {
   nextBib: number;
   /** One competition per category and division. */
   categories: CategoryView[];
+  /** The event's program, shared by every competition (days × time rows × tables). */
+  program: Program;
+  /** Short codes set by the organizer per competition (the rest use a default). */
+  eventCodes: Partial<Record<string, string>>;
 }
 
 /**

@@ -27,6 +27,7 @@ import {
   ManualBracketEditor,
   type BibResolution,
 } from '../../features/knockout/ManualBracketEditor.tsx';
+import { MatchScheduleControl } from '../../features/matches/MatchScheduleControl.tsx';
 import { ScoreCard } from '../../features/matches/ScoreCard.tsx';
 import { PrintLink } from '../../features/print/PrintLink.tsx';
 import { PrintMatchModal } from '../../features/print/PrintMatchModal.tsx';
@@ -44,6 +45,7 @@ function KnockoutMatches({
   onSet,
   onScore,
   onWalkover,
+  onSchedule,
   readOnly,
 }: {
   knockout: KnockoutView;
@@ -53,6 +55,7 @@ function KnockoutMatches({
   onSet: Tournament['updateKnockoutSet'];
   onScore: Tournament['updateKnockoutScore'];
   onWalkover: Tournament['setKnockoutWalkover'];
+  onSchedule: Tournament['setSchedule'];
   /** Not the organizer: the scores are shown, not editable. */
   readOnly: boolean;
 }) {
@@ -159,6 +162,20 @@ function KnockoutMatches({
                           <span className="rounded-md bg-primary-500/15 px-2 py-0.5 font-display text-sm font-bold text-primary-300">
                             {label}
                           </span>
+                          <MatchScheduleControl
+                            schedule={match.schedule}
+                            ownSchedule={match.ownSchedule}
+                            label={`Partido #${String(id)} · ${label}`}
+                            defaultDate={settings.startDate}
+                            tables={settings.tables}
+                            readOnly={readOnly}
+                            onSave={(schedule) =>
+                              onSchedule(
+                                { phase: 'knockout', round: match.round, matchIndex: match.index },
+                                schedule,
+                              )
+                            }
+                          />
                           <PrintLink
                             compact
                             competition={competition}
@@ -276,6 +293,7 @@ export function BracketsPage() {
     updateKnockoutSet,
     updateKnockoutScore,
     setKnockoutWalkover,
+    setSchedule,
   } = useOutletContext<Tournament>();
   const { players, knockout, settings } = view;
   const groups = view.groupStage?.groups;
@@ -562,6 +580,7 @@ export function BracketsPage() {
             onSet={updateKnockoutSet}
             onScore={updateKnockoutScore}
             onWalkover={setKnockoutWalkover}
+            onSchedule={setSchedule}
             readOnly={!canEdit}
           />
           {printingMatch && (

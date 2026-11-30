@@ -12,9 +12,12 @@ import type {
   ImportPreview,
   KnockoutMatchView,
   MatchResult,
+  MatchSchedule,
+  ScheduleTarget,
   NewPlayer,
   Player,
   PlayerUpdate,
+  Program,
   SettingsUpdate,
   TournamentData,
   TournamentView,
@@ -89,6 +92,10 @@ export interface Tournament {
     value: number | null,
   ) => void;
   setKnockoutWalkover: (round: number, matchIndex: number, absent: 0 | 1 | null) => void;
+  /** Day, time and table of a match (all empty removes it). Throws ApiError for the form. */
+  setSchedule: (target: ScheduleTarget, schedule: MatchSchedule) => Promise<void>;
+  /** Saves the event's program and the chosen competition's code (null: default). Throws ApiError. */
+  saveProgram: (program: Program, code: string | null) => Promise<void>;
 }
 
 const EMPTY_CATEGORY: Omit<CategoryView, 'name' | 'category' | 'division'> = {
@@ -452,6 +459,10 @@ export function useTournament(
           mutate(() => tournamentsApi.setKnockoutWalkover(id, category, round, matchIndex, absent)),
         );
       },
+      setSchedule: (target, schedule) =>
+        mutate(() => tournamentsApi.setSchedule(id, category, target, schedule)),
+      saveProgram: (program, code) =>
+        mutate(() => tournamentsApi.saveProgram(id, category, program, code)),
     },
   };
 }

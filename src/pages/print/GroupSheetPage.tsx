@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useOutletContext, useParams } from 'react-router-dom';
 import type { GroupView, MatchView, TournamentView } from '../../api/types.ts';
+import { shortDayText } from '../../features/matches/schedule.ts';
 import { ScoreGrid } from '../../features/print/MatchScoreCard.tsx';
 import { competitionTitle } from '../../features/print/report.ts';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
@@ -71,6 +72,17 @@ function GroupSheet({
 }) {
   const { settings } = view;
   const size = group.players.length;
+  // When and where the group starts: its first scheduled match (from the program or set by
+  // hand). Blank boxes otherwise, to write by hand.
+  const first = group.matches
+    .map((match) => match.schedule)
+    .filter((schedule) => schedule !== null)
+    .toSorted((a, b) =>
+      `${a.date ?? '9999'} ${a.time ?? '99'}`.localeCompare(
+        `${b.date ?? '9999'} ${b.time ?? '99'}`,
+      ),
+    )
+    .at(0);
 
   return (
     <Sheet>
@@ -85,9 +97,17 @@ function GroupSheet({
             className="flex-[3]"
           />
           <HeaderBox label="Grupo" value={group.name} className="flex-1" />
-          <HeaderBox label="Hora" className="flex-1" />
-          <HeaderBox label="Fecha" className="flex-[1.5]" />
-          <HeaderBox label="Mesa" className="flex-[0.8]" />
+          <HeaderBox label="Hora" value={first?.time ?? undefined} className="flex-1" />
+          <HeaderBox
+            label="Fecha"
+            value={first?.date ? shortDayText(first.date) : undefined}
+            className="flex-[1.5]"
+          />
+          <HeaderBox
+            label="Mesa"
+            value={first?.table === null || !first ? undefined : String(first.table)}
+            className="flex-[0.8]"
+          />
         </div>
 
         {/* The matches, in order of play. */}

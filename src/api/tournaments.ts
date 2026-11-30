@@ -6,9 +6,12 @@ import type {
   CategoryMap,
   DrawPreview,
   ImportPreview,
+  MatchSchedule,
   NewPlayer,
   Player,
   PlayerUpdate,
+  Program,
+  ScheduleTarget,
   SettingsUpdate,
   TournamentData,
   TournamentSummary,
@@ -182,4 +185,18 @@ export const tournamentsApi = {
       `${stage(id, category)}/llaves/rondas/${String(round)}/partidos/${String(matchIndex)}/wo`,
       { absent },
     ),
+
+  /** The event's program (one grid for every category), saved from a competition, and its code. */
+  saveProgram: (id: string, category: string, program: Program, code: string | null) =>
+    request<TournamentData>('PUT', `${stage(id, category)}/programacion/grilla`, {
+      program,
+      code,
+    }),
+
+  /** Day, time and table of a group or knockout match (all empty removes it). */
+  setSchedule: (id: string, category: string, target: ScheduleTarget, schedule: MatchSchedule) =>
+    request<TournamentData>('PUT', `${stage(id, category)}/programacion`, {
+      ...target,
+      ...schedule,
+    }),
 };
