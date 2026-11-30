@@ -7,6 +7,8 @@ import { PrintLink } from '../../features/print/PrintLink.tsx';
 import { groupMatchNumber } from '../../features/print/printing.ts';
 import { useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
+import { ApiError } from '../../api/client.ts';
+import { useToast } from '../../components/toast/toastContext.ts';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import type { GroupView, MatchView, Settings } from '../../api/types.ts';
@@ -45,6 +47,7 @@ interface MatchCardProps {
   onScore: Tournament['updateScore'];
   onWalkover: Tournament['setWalkover'];
   onSchedule: Tournament['setSchedule'];
+  onCards: Tournament['setCards'];
 }
 
 function MatchCard({
@@ -60,7 +63,9 @@ function MatchCard({
   onScore,
   onWalkover,
   onSchedule,
+  onCards,
 }: MatchCardProps) {
+  const toast = useToast();
   const { index: matchIndex } = match;
   const [first, second] = match.players;
   return (
@@ -83,9 +88,7 @@ function MatchCard({
             defaultDate={settings.startDate}
             tables={settings.tables}
             readOnly={readOnly}
-            onSave={(schedule) =>
-              onSchedule({ phase: 'groups', groupIndex, matchIndex }, schedule)
-            }
+            onSave={(schedule) => onSchedule({ phase: 'groups', groupIndex, matchIndex }, schedule)}
           />
           <PrintLink
             compact
@@ -114,12 +117,23 @@ function MatchCard({
       onWalkover={(absent) => {
         onWalkover(groupIndex, matchIndex, absent);
       }}
+      cards={match.cards}
+      onCards={(side, cards) => {
+        onCards({ phase: 'groups', groupIndex, matchIndex }, side, cards).catch(
+          (error: unknown) => {
+            toast.error(
+              'No se pudieron guardar las tarjetas',
+              error instanceof ApiError ? error.message : undefined,
+            );
+          },
+        );
+      }}
     />
   );
 }
 
 export function MatchesPage() {
-  const { view, canEdit, updateSet, updateScore, setWalkover, setSchedule } =
+  const { view, canEdit, updateSet, updateScore, setWalkover, setSchedule, setCards } =
     useOutletContext<Tournament>();
   const [query, setQuery] = useState('');
   const [printing, setPrinting] = useState(false);
@@ -281,6 +295,7 @@ export function MatchesPage() {
                       onScore={updateScore}
                       onWalkover={setWalkover}
                       onSchedule={setSchedule}
+                      onCards={setCards}
                     />
                   ))}
                 </ol>

@@ -1,6 +1,15 @@
 import { Lock } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import type { MatchResult, MatchSummary, Player, Scoring, SetScore } from '../../api/types.ts';
+import {
+  MATCH_CARDS,
+  type MatchCard,
+  type MatchCards,
+  type MatchResult,
+  type MatchSummary,
+  type Player,
+  type Scoring,
+  type SetScore,
+} from '../../api/types.ts';
 import { Badge } from '../../components/ui/Badge.tsx';
 import { PlayerBib } from '../groupStage/PlayerBadges.tsx';
 
@@ -17,6 +26,36 @@ function setInputClass(set: SetScore, side: 0 | 1, winner: 0 | 1 | null, compact
   if (complete && winner === null) return `${base} border-red-500/60 bg-red-500/10 text-red-200`;
   return `${base} border-neutral-700 bg-neutral-850 text-neutral-200`;
 }
+
+const CARD_NAMES: Record<MatchCard, string> = {
+  A: 'Amarilla',
+  AR1: 'Amarilla/Roja (1 punto)',
+  AR2: 'Amarilla/Roja (2 puntos)',
+  TO: 'Tiempo fuera',
+};
+
+/** A card as the umpire shows it: yellow, yellow and red, or the time-out letter. */
+function CardChip({ card, size = 'sm' }: { card: MatchCard; size?: 'sm' | 'md' }) {
+  const box = size === 'sm' ? 'h-4 min-w-4 text-[9px]' : 'h-6 min-w-7 text-[11px]';
+  const tone =
+    card === 'A'
+      ? 'bg-yellow-400 text-neutral-950'
+      : card === 'TO'
+        ? 'bg-neutral-200 text-neutral-950'
+        : 'bg-[linear-gradient(135deg,#facc15_50%,#dc2626_50%)] text-neutral-950';
+  return (
+    <span
+      title={CARD_NAMES[card]}
+      className={`inline-grid place-items-center rounded-[3px] px-0.5 font-display font-bold leading-none ${box} ${tone}`}
+    >
+      {card}
+    </span>
+  );
+}
+
+/** Can this card be given now (AR1 after A, AR2 after AR1)? */
+const cardAllowed = (card: MatchCard, given: MatchCard[]) =>
+  card === 'AR1' ? given.includes('A') : card === 'AR2' ? given.includes('AR1') : true;
 
 export interface ScoreCardSide {
   player: Player;
@@ -43,6 +82,10 @@ interface ScoreCardProps {
   /** Final score in sets (scoring "sets"). */
   onScore: (side: 0 | 1, value: number | null) => void;
   onWalkover: (absent: 0 | 1 | null) => void;
+  /** Cards and time-out of each side (A, AR1, AR2, TO). */
+  cards?: MatchCards;
+  /** Saves one side's cards (left out: they can't be changed here). */
+  onCards?: (side: 0 | 1, cards: MatchCard[]) => void;
 }
 
 /** Score box for the final score: green for the winner, red when the score isn't possible. */
@@ -71,8 +114,28 @@ export function ScoreCard({
   onSet,
   onScore,
   onWalkover,
+  cards = [[], []],
+  onCards,
 }: ScoreCardProps) {
   const [choosingWalkover, setChoosingWalkover] = useState(false);
+  const [givingCards, setGivingCards] = useState(false);
+  const canGiveCards = onCards !== undefined && !readOnly;
+  const toggleCard = (side: 0 | 1, card: MatchCard) => {
+    const given = cards[side];
+    const next = given.includes(card)
+      ? // Taking one out takes the ones after it too (AR2 needs AR1, AR1 needs A).
+        given.filter(
+          (other) =>
+            other !== card &&
+            !(card === 'A' && (other === 'AR1' || other === 'AR2')) &&
+            !(card === 'AR1' && other === 'AR2'),
+        )
+      : [...given, card];
+    onCards?.(
+      side,
+      MATCH_CARDS.filter((entry) => next.includes(entry)),
+    );
+  };
   const { summary } = match;
   const { sets } = match.result;
   const score = match.result.score ?? [null, null];
@@ -100,6 +163,27 @@ export function ScoreCard({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">{header}</div>
         <div className="flex items-center gap-2">
+          {canGiveCards && (
+            <button
+              type="button"
+              aria-expanded={givingCards}
+              onClick={() => {
+                setGivingCards((open) => !open);
+              }}
+              title="Amonestaciones y tiempo fuera"
+              className={`flex items-center gap-1 rounded-md border px-2 py-0.5 font-display text-xs font-semibold transition-colors ${
+                givingCards
+                  ? 'border-yellow-400/60 text-yellow-300'
+                  : 'border-neutral-700 text-neutral-300 hover:border-yellow-400/60 hover:text-yellow-300'
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className="inline-block h-3 w-2 rounded-[2px] bg-yellow-400"
+              />
+              Tarjetas
+            </button>
+          )}
           {readOnly ? null : locked ? (
             <span title={lockedReason} className="text-neutral-500">
               <Lock className="size-4" aria-hidden="true" />
@@ -162,6 +246,51 @@ export function ScoreCard({
         </div>
       )}
 
+      {givingCards && canGiveCards && (
+        <div className="mt-3 rounded-xl border border-yellow-400/40 bg-yellow-400/5 p-3">
+          <p className="text-xs text-neutral-400">
+            Toca para dar o quitar. AR1 va después de la amarilla y AR2 después de AR1; los puntos
+            de castigo se anotan en el set. TO: un tiempo fuera por jugador.
+          </p>
+          <div className="mt-2 flex flex-col gap-2">
+            {sides.map(({ player }, index) => {
+              const side = index === 0 ? 0 : 1;
+              const given = cards[side];
+              return (
+                <div key={player.id} className="flex flex-wrap items-center gap-2">
+                  <span className="min-w-0 flex-1 truncate text-sm text-neutral-200">
+                    {player.name}
+                  </span>
+                  {MATCH_CARDS.map((card) => {
+                    const on = given.includes(card);
+                    const allowed = on || cardAllowed(card, given);
+                    return (
+                      <button
+                        key={card}
+                        type="button"
+                        aria-pressed={on}
+                        disabled={!allowed}
+                        onClick={() => {
+                          toggleCard(side, card);
+                        }}
+                        title={`${CARD_NAMES[card]}${allowed ? '' : ' (primero la anterior)'}`}
+                        className={`rounded-md p-0.5 transition ${
+                          on
+                            ? 'ring-2 ring-white/80'
+                            : 'opacity-35 hover:opacity-80 disabled:opacity-15 disabled:hover:opacity-15'
+                        }`}
+                      >
+                        <CardChip card={card} size="md" />
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       <div className="mt-3 overflow-x-auto">
         <table className="w-full text-sm">
           <caption className="sr-only">{caption}</caption>
@@ -194,10 +323,15 @@ export function ScoreCard({
                       {badge}
                       <PlayerBib value={player.bib} />
                       <span className="flex min-w-0 flex-col leading-tight">
-                        <span
-                          className={`truncate ${isWinner ? 'font-semibold text-white' : 'text-neutral-200'}`}
-                        >
-                          {player.name}
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <span
+                            className={`truncate ${isWinner ? 'font-semibold text-white' : 'text-neutral-200'}`}
+                          >
+                            {player.name}
+                          </span>
+                          {cards[side === 0 ? 0 : 1].map((card) => (
+                            <CardChip key={card} card={card} />
+                          ))}
                         </span>
                         <span className="truncate text-xs text-neutral-500">
                           {player.delegation}
@@ -298,9 +432,7 @@ export function ScoreCard({
           Ese marcador no termina el partido: uno de los dos debe llegar a los sets para ganar.
         </p>
       )}
-      {lockedReason && !readOnly && (
-        <p className="mt-2 text-xs text-neutral-500">{lockedReason}</p>
-      )}
+      {lockedReason && !readOnly && <p className="mt-2 text-xs text-neutral-500">{lockedReason}</p>}
     </li>
   );
 }

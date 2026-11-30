@@ -23,6 +23,8 @@ import { PlayerBib } from '../../features/groupStage/PlayerBadges.tsx';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
 import { BracketView, HalfArrow, type SlotInfo } from '../../features/knockout/BracketView.tsx';
 import { ChampionShowcase } from '../../features/knockout/ChampionShowcase.tsx';
+import { ApiError } from '../../api/client.ts';
+import { useToast } from '../../components/toast/toastContext.ts';
 import {
   ManualBracketEditor,
   type BibResolution,
@@ -46,6 +48,7 @@ function KnockoutMatches({
   onScore,
   onWalkover,
   onSchedule,
+  onCards,
   readOnly,
 }: {
   knockout: KnockoutView;
@@ -56,9 +59,11 @@ function KnockoutMatches({
   onScore: Tournament['updateKnockoutScore'];
   onWalkover: Tournament['setKnockoutWalkover'];
   onSchedule: Tournament['setSchedule'];
+  onCards: Tournament['setCards'];
   /** Not the organizer: the scores are shown, not editable. */
   readOnly: boolean;
 }) {
+  const toast = useToast();
   const { thirdPlace } = knockout;
   // The match for 3rd place goes right before the final (it is usually played first).
   const sections = [...knockout.rounds];
@@ -204,6 +209,19 @@ function KnockoutMatches({
                       onWalkover={(absent) => {
                         onWalkover(match.round, match.index, absent);
                       }}
+                      cards={match.cards}
+                      onCards={(side, cards) => {
+                        onCards(
+                          { phase: 'knockout', round: match.round, matchIndex: match.index },
+                          side,
+                          cards,
+                        ).catch((error: unknown) => {
+                          toast.error(
+                            'No se pudieron guardar las tarjetas',
+                            error instanceof ApiError ? error.message : undefined,
+                          );
+                        });
+                      }}
                     />
                   );
                 })}
@@ -294,6 +312,7 @@ export function BracketsPage() {
     updateKnockoutScore,
     setKnockoutWalkover,
     setSchedule,
+    setCards,
   } = useOutletContext<Tournament>();
   const { players, knockout, settings } = view;
   const groups = view.groupStage?.groups;
@@ -587,6 +606,7 @@ export function BracketsPage() {
             onScore={updateKnockoutScore}
             onWalkover={setKnockoutWalkover}
             onSchedule={setSchedule}
+            onCards={setCards}
             readOnly={!canEdit}
           />
           {printingMatch && (

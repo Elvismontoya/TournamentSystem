@@ -12,6 +12,7 @@ import type {
   ImportPreview,
   KnockoutMatchView,
   MatchResult,
+  MatchCard,
   MatchSchedule,
   ScheduleTarget,
   NewPlayer,
@@ -94,6 +95,8 @@ export interface Tournament {
   setKnockoutWalkover: (round: number, matchIndex: number, absent: 0 | 1 | null) => void;
   /** Day, time and table of a match (all empty removes it). Throws ApiError for the form. */
   setSchedule: (target: ScheduleTarget, schedule: MatchSchedule) => Promise<void>;
+  /** Saves the cards and time-out of one side of a match. Throws ApiError. */
+  setCards: (target: ScheduleTarget, side: 0 | 1, cards: MatchCard[]) => Promise<void>;
   /** Saves the event's program and the chosen competition's code (null: default). Throws ApiError. */
   saveProgram: (program: Program, code: string | null) => Promise<void>;
 }
@@ -461,6 +464,8 @@ export function useTournament(
       },
       setSchedule: (target, schedule) =>
         mutate(() => tournamentsApi.setSchedule(id, category, target, schedule)),
+      setCards: (target, side, cards) =>
+        mutate(() => tournamentsApi.setCards(id, category, target, side, cards)),
       saveProgram: (program, code) =>
         mutate(() => tournamentsApi.saveProgram(id, category, program, code)),
     },

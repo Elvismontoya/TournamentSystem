@@ -6,6 +6,7 @@ import type {
   CategoryMap,
   DrawPreview,
   ImportPreview,
+  MatchCard,
   MatchSchedule,
   NewPlayer,
   Player,
@@ -198,5 +199,19 @@ export const tournamentsApi = {
     request<TournamentData>('PUT', `${stage(id, category)}/programacion`, {
       ...target,
       ...schedule,
+    }),
+
+  /** Cards and time-out of one side of a group or knockout match. */
+  setCards: (
+    id: string,
+    category: string,
+    target: ScheduleTarget,
+    side: 0 | 1,
+    cards: MatchCard[],
+  ) =>
+    request<TournamentData>('PUT', `${stage(id, category)}/tarjetas`, {
+      ...target,
+      side,
+      cards,
     }),
 };

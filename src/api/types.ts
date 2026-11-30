@@ -117,6 +117,8 @@ export interface MatchView {
   schedule: ScheduleView | null;
   /** The schedule set on this match by hand (it wins over the program's). */
   ownSchedule: MatchSchedule | null;
+  /** Cards and time-out of each side (A, AR1, AR2, TO). */
+  cards: MatchCards;
 }
 
 /** A match's day, time and table as shown: its own, or the one the program gives it. */
@@ -160,6 +162,16 @@ export interface Program {
 }
 
 /** When and where a match is played (each part may be empty). */
+/**
+ * What the umpire shows a player in a match: A = yellow, AR1 = yellow/red (1 point to the
+ * opponent), AR2 = yellow/red (2 points), TO = time-out.
+ */
+export const MATCH_CARDS = ['A', 'AR1', 'AR2', 'TO'] as const;
+export type MatchCard = (typeof MATCH_CARDS)[number];
+
+/** The cards of each side of a match (side 0 and side 1). */
+export type MatchCards = [MatchCard[], MatchCard[]];
+
 export interface MatchSchedule {
   /** ISO date (YYYY-MM-DD). */
   date: string | null;
@@ -283,6 +295,8 @@ export interface KnockoutMatchView {
   schedule: ScheduleView | null;
   /** The schedule set on this match by hand (it wins over the program's). */
   ownSchedule: MatchSchedule | null;
+  /** Cards and time-out of each side (A, AR1, AR2, TO). */
+  cards: MatchCards;
 }
 
 export interface KnockoutView extends KnockoutDraw {
