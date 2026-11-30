@@ -1,7 +1,8 @@
 import { Lock } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   MATCH_CARDS,
+  type GivenCard,
   type MatchCard,
   type MatchCards,
   type MatchResult,
@@ -35,7 +36,16 @@ const CARD_NAMES: Record<MatchCard, string> = {
 };
 
 /** A card as the umpire shows it: yellow, yellow and red, or the time-out letter. */
-function CardChip({ card, size = 'sm' }: { card: MatchCard; size?: 'sm' | 'md' }) {
+function CardChip({
+  card,
+  reason = null,
+  size = 'sm',
+}: {
+  card: MatchCard;
+  /** Why it was given (shown on hover). */
+  reason?: string | null;
+  size?: 'sm' | 'md';
+}) {
   const box = size === 'sm' ? 'h-4 min-w-4 text-[9px]' : 'h-6 min-w-7 text-[11px]';
   const tone =
     card === 'A'
@@ -45,7 +55,7 @@ function CardChip({ card, size = 'sm' }: { card: MatchCard; size?: 'sm' | 'md' }
         : 'bg-[linear-gradient(135deg,#facc15_50%,#dc2626_50%)] text-neutral-950';
   return (
     <span
-      title={CARD_NAMES[card]}
+      title={reason ? `${CARD_NAMES[card]}: ${reason}` : CARD_NAMES[card]}
       className={`inline-grid place-items-center rounded-[3px] px-0.5 font-display font-bold leading-none ${box} ${tone}`}
     >
       {card}
@@ -56,6 +66,9 @@ function CardChip({ card, size = 'sm' }: { card: MatchCard; size?: 'sm' | 'md' }
 /** Can this card be given now (AR1 after A, AR2 after AR1)? */
 const cardAllowed = (card: MatchCard, given: MatchCard[]) =>
   card === 'AR1' ? given.includes('A') : card === 'AR2' ? given.includes('AR1') : true;
+
+/** Longest reason of a card (as the server takes it). */
+const MAX_REASON = 200;
 
 export interface ScoreCardSide {
   player: Player;
@@ -85,7 +98,7 @@ interface ScoreCardProps {
   /** Cards and time-out of each side (A, AR1, AR2, TO). */
   cards?: MatchCards;
   /** Saves one side's cards (left out: they can't be changed here). */
-  onCards?: (side: 0 | 1, cards: MatchCard[]) => void;
+  onCards?: (side: 0 | 1, cards: GivenCard[]) => void;
 }
 
 /** Score box for the final score: green for the winner, red when the score isn't possible. */
@@ -120,21 +133,50 @@ export function ScoreCard({
   const [choosingWalkover, setChoosingWalkover] = useState(false);
   const [givingCards, setGivingCards] = useState(false);
   const canGiveCards = onCards !== undefined && !readOnly;
+  // A warning card being given: its reason is asked before saving it.
+  const [asking, setAsking] = useState<{ side: 0 | 1; card: MatchCard } | null>(null);
+  const [reason, setReason] = useState('');
+  // The reason box takes the focus when it opens.
+  const reasonInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (asking) reasonInput.current?.focus();
+  }, [asking]);
+  const save = (side: 0 | 1, next: GivenCard[]) => {
+    onCards?.(
+      side,
+      MATCH_CARDS.flatMap((card) => next.filter((given) => given.card === card)),
+    );
+  };
   const toggleCard = (side: 0 | 1, card: MatchCard) => {
     const given = cards[side];
-    const next = given.includes(card)
-      ? // Taking one out takes the ones after it too (AR2 needs AR1, AR1 needs A).
+    if (given.some((entry) => entry.card === card)) {
+      // Taking one out takes the ones after it too (AR2 needs AR1, AR1 needs A).
+      save(
+        side,
         given.filter(
-          (other) =>
+          ({ card: other }) =>
             other !== card &&
             !(card === 'A' && (other === 'AR1' || other === 'AR2')) &&
             !(card === 'AR1' && other === 'AR2'),
-        )
-      : [...given, card];
-    onCards?.(
-      side,
-      MATCH_CARDS.filter((entry) => next.includes(entry)),
-    );
+        ),
+      );
+      if (asking?.side === side) setAsking(null);
+    } else if (card === 'TO') {
+      save(side, [...given, { card, reason: null }]);
+    } else {
+      setAsking({ side, card });
+      setReason('');
+    }
+  };
+  const giveAsked = () => {
+    if (!asking) return;
+    const text = reason.trim();
+    save(asking.side, [
+      ...cards[asking.side],
+      { card: asking.card, reason: text === '' ? null : text },
+    ]);
+    setAsking(null);
+    setReason('');
   };
   const { summary } = match;
   const { sets } = match.result;
@@ -249,41 +291,102 @@ export function ScoreCard({
       {givingCards && canGiveCards && (
         <div className="mt-3 rounded-xl border border-yellow-400/40 bg-yellow-400/5 p-3">
           <p className="text-xs text-neutral-400">
-            Toca para dar o quitar. AR1 va después de la amarilla y AR2 después de AR1; los puntos
-            de castigo se anotan en el set. TO: un tiempo fuera por jugador.
+            Toca para dar o quitar; en A, AR1 y AR2 escribe la razón. AR1 va después de la amarilla
+            y AR2 después de AR1; los puntos de castigo se anotan en el set. TO: un tiempo fuera por
+            jugador.
           </p>
-          <div className="mt-2 flex flex-col gap-2">
+          <div className="mt-2 flex flex-col gap-3">
             {sides.map(({ player }, index) => {
               const side = index === 0 ? 0 : 1;
               const given = cards[side];
+              const givenCards = given.map((entry) => entry.card);
+              const withReason = given.filter((entry) => entry.reason);
               return (
-                <div key={player.id} className="flex flex-wrap items-center gap-2">
-                  <span className="min-w-0 flex-1 truncate text-sm text-neutral-200">
-                    {player.name}
-                  </span>
-                  {MATCH_CARDS.map((card) => {
-                    const on = given.includes(card);
-                    const allowed = on || cardAllowed(card, given);
-                    return (
-                      <button
-                        key={card}
-                        type="button"
-                        aria-pressed={on}
-                        disabled={!allowed}
-                        onClick={() => {
-                          toggleCard(side, card);
+                <div key={player.id} className="flex flex-col gap-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="min-w-0 flex-1 truncate text-sm text-neutral-200">
+                      {player.name}
+                    </span>
+                    {MATCH_CARDS.map((card) => {
+                      const on = givenCards.includes(card);
+                      const allowed = on || cardAllowed(card, givenCards);
+                      const choosing = asking?.side === side && asking.card === card;
+                      return (
+                        <button
+                          key={card}
+                          type="button"
+                          aria-pressed={on}
+                          disabled={!allowed}
+                          onClick={() => {
+                            toggleCard(side, card);
+                          }}
+                          title={`${CARD_NAMES[card]}${allowed ? '' : ' (primero la anterior)'}`}
+                          className={`rounded-md p-0.5 transition ${
+                            on
+                              ? 'ring-2 ring-white/80'
+                              : choosing
+                                ? 'ring-2 ring-yellow-400'
+                                : 'opacity-35 hover:opacity-80 disabled:opacity-15 disabled:hover:opacity-15'
+                          }`}
+                        >
+                          <CardChip card={card} size="md" />
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* The reason of the card being given. */}
+                  {asking?.side === side && (
+                    <form
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        giveAsked();
+                      }}
+                      className="flex flex-wrap items-center gap-2"
+                    >
+                      <input
+                        type="text"
+                        ref={reasonInput}
+                        value={reason}
+                        maxLength={MAX_REASON}
+                        onChange={(event) => {
+                          setReason(event.target.value);
                         }}
-                        title={`${CARD_NAMES[card]}${allowed ? '' : ' (primero la anterior)'}`}
-                        className={`rounded-md p-0.5 transition ${
-                          on
-                            ? 'ring-2 ring-white/80'
-                            : 'opacity-35 hover:opacity-80 disabled:opacity-15 disabled:hover:opacity-15'
-                        }`}
+                        placeholder={`Razón de la ${CARD_NAMES[asking.card].toLowerCase()}`}
+                        aria-label={`Razón de la tarjeta ${asking.card} a ${player.name}`}
+                        className="h-9 min-w-0 flex-1 rounded-lg border border-yellow-400/50 bg-neutral-950/60 px-3 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-yellow-300 focus:outline-none"
+                      />
+                      <button
+                        type="submit"
+                        className="h-9 rounded-lg bg-yellow-400 px-3 font-display text-xs font-semibold text-neutral-950 hover:bg-yellow-300"
                       >
-                        <CardChip card={card} size="md" />
+                        Dar {asking.card}
                       </button>
-                    );
-                  })}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAsking(null);
+                        }}
+                        className="h-9 rounded-lg px-2 text-xs text-neutral-400 hover:text-white"
+                      >
+                        Cancelar
+                      </button>
+                    </form>
+                  )}
+
+                  {withReason.length > 0 && (
+                    <ul className="flex flex-col gap-1 pl-1">
+                      {withReason.map((entry) => (
+                        <li
+                          key={entry.card}
+                          className="flex items-start gap-2 text-xs text-neutral-300"
+                        >
+                          <CardChip card={entry.card} />
+                          <span className="min-w-0 break-words">{entry.reason}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               );
             })}
@@ -329,8 +432,8 @@ export function ScoreCard({
                           >
                             {player.name}
                           </span>
-                          {cards[side === 0 ? 0 : 1].map((card) => (
-                            <CardChip key={card} card={card} />
+                          {cards[side === 0 ? 0 : 1].map(({ card, reason: why }) => (
+                            <CardChip key={card} card={card} reason={why} />
                           ))}
                         </span>
                         <span className="truncate text-xs text-neutral-500">

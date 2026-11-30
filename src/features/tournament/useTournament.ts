@@ -12,7 +12,7 @@ import type {
   ImportPreview,
   KnockoutMatchView,
   MatchResult,
-  MatchCard,
+  GivenCard,
   MatchSchedule,
   ScheduleTarget,
   NewPlayer,
@@ -96,7 +96,7 @@ export interface Tournament {
   /** Day, time and table of a match (all empty removes it). Throws ApiError for the form. */
   setSchedule: (target: ScheduleTarget, schedule: MatchSchedule) => Promise<void>;
   /** Saves the cards and time-out of one side of a match. Throws ApiError. */
-  setCards: (target: ScheduleTarget, side: 0 | 1, cards: MatchCard[]) => Promise<void>;
+  setCards: (target: ScheduleTarget, side: 0 | 1, cards: GivenCard[]) => Promise<void>;
   /** Saves the event's program and the chosen competition's code (null: default). Throws ApiError. */
   saveProgram: (program: Program, code: string | null) => Promise<void>;
 }

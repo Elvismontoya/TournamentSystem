@@ -6,7 +6,7 @@ import type {
   CategoryMap,
   DrawPreview,
   ImportPreview,
-  MatchCard,
+  GivenCard,
   MatchSchedule,
   NewPlayer,
   Player,
@@ -207,7 +207,7 @@ export const tournamentsApi = {
     category: string,
     target: ScheduleTarget,
     side: 0 | 1,
-    cards: MatchCard[],
+    cards: GivenCard[],
   ) =>
     request<TournamentData>('PUT', `${stage(id, category)}/tarjetas`, {
       ...target,
