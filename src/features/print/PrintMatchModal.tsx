@@ -74,33 +74,17 @@ export function PrintMatchModal({
         }}
         className="space-y-5"
       >
-        <div
-          role="radiogroup"
-          aria-label="Qué partidos imprimir"
-          className="flex rounded-full border border-white/10 bg-neutral-900/80 p-1"
-        >
-          {(
-            [
-              [false, 'Por ID'],
-              [true, 'Por ronda'],
-            ] as const
-          ).map(([option, label]) => (
-            <button
-              key={label}
-              type="button"
-              role="radio"
-              aria-checked={all === option}
-              onClick={() => {
-                setAll(option);
-              }}
-              className={`flex-1 rounded-full px-3 py-1.5 font-display text-xs font-semibold tracking-wider whitespace-nowrap uppercase transition-colors ${
-                all === option ? 'bg-primary-600 text-white' : 'text-neutral-400 hover:text-white'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <label className="flex w-fit cursor-pointer items-center gap-2.5 text-sm text-neutral-200">
+          <input
+            type="checkbox"
+            checked={all}
+            onChange={(event) => {
+              setAll(event.target.checked);
+            }}
+            className="size-4 accent-primary-500"
+          />
+          Toda una ronda
+        </label>
 
         {all ? (
           <Field
