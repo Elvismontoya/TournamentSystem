@@ -3,7 +3,7 @@ import { useOutletContext } from 'react-router-dom';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { SectionHeader } from '../../components/ui/SectionHeader.tsx';
-import { ChampionShowcase } from '../../features/knockout/ChampionShowcase.tsx';
+import { Podium } from '../../features/knockout/Podium.tsx';
 import { FinalRanking } from '../../features/knockout/FinalRanking.tsx';
 import { PrintLink } from '../../features/print/PrintLink.tsx';
 import { positionLabels } from '../../features/print/report.ts';
@@ -29,12 +29,10 @@ function missingText({ view }: Tournament): string {
 export function RankingPage() {
   const tournament = useOutletContext<Tournament>();
   const { ranking, settings, singleGroup, champion } = tournament.view;
-  // The whole tournament (every category), like the federation's book of results. With a
-  // champion it goes in the champion's card; before that, next to the title.
+  // The whole tournament (every category), like the federation's book of results.
   const report = (
     <PrintLink competition={tournament.view.category} path="informe" label="Descargar informe" />
   );
-  const inChampionCard = Boolean(ranking && champion);
 
   return (
     <div className="flex flex-col gap-6">
@@ -48,15 +46,12 @@ export function RankingPage() {
               : 'Puestos de todos los jugadores. Sin partido por el 3.er puesto, los perdedores de semifinal comparten el 3.º.'
         }
       >
-        {!inChampionCard && report}
+        {report}
       </SectionHeader>
       {ranking ? (
         <>
-          {champion && (
-            <ChampionShowcase champion={champion} ranking={ranking}>
-              {report}
-            </ChampionShowcase>
-          )}
+          {/* The podium across the width (the full table below has everyone). */}
+          {champion && <Podium ranking={ranking} />}
           <FinalRanking ranking={ranking} labels={positionLabels(tournament.view)} />
           {!singleGroup && (
             <p className="text-sm text-neutral-400">
