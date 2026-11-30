@@ -46,29 +46,28 @@ export function PrintGroupsModal({
   const numbered = numberedGroupMatches(groups);
   // Starts on the next match still to play.
   const [value, setValue] = useState(() => nextPendingId(numbered));
+  // Some scoresheets by their Match ID, or every group match's.
+  const [allMatches, setAllMatches] = useState(false);
+  // One group's sheet, or every group's (one per page).
+  const [allGroups, setAllGroups] = useState(false);
 
-  const ids = parseMatchIds(value);
-  const found = ids.flatMap((id) => numbered.filter((candidate) => candidate.id === id));
+  const ids = allMatches ? [] : parseMatchIds(value);
+  const found = allMatches
+    ? numbered
+    : ids.flatMap((id) => numbered.filter((candidate) => candidate.id === id));
   const missing = ids.filter((id) => !numbered.some((candidate) => candidate.id === id));
   const ready = kind !== 'ids' || (found.length > 0 && missing.length === 0);
 
   const path = () =>
     kind === 'group'
-      ? `grupo/${chosen}`
+      ? `grupo/${allGroups ? ALL : chosen}`
       : matchSheetsPath(found.map(({ groupIndex, match }) => sheetKey(groupIndex, match.index)));
 
-  const options = [
-    ...groups.map((group, index) => ({
-      value: String(index),
-      label: `Grupo ${group.name}`,
-      detail: `${String(group.players.length)} jug. · ${String(group.total)} part.`,
-    })),
-    {
-      value: ALL,
-      label: 'Todos los grupos',
-      detail: 'Una hoja por grupo',
-    },
-  ];
+  const options = groups.map((group, index) => ({
+    value: String(index),
+    label: `Grupo ${group.name}`,
+    detail: `${String(group.players.length)} jug. · ${String(group.total)} part.`,
+  }));
   const kinds = [
     { value: 'group', label: 'Planilla del grupo', detail: 'La tabla y todos sus partidos' },
     {
@@ -136,7 +135,27 @@ export function PrintGroupsModal({
           </fieldset>
         )}
 
-        {kind === 'ids' ? (
+        {kind === 'ids' && (
+          <label className="flex w-fit cursor-pointer items-center gap-2.5 text-sm text-neutral-200">
+            <input
+              type="checkbox"
+              checked={allMatches}
+              onChange={(event) => {
+                setAllMatches(event.target.checked);
+              }}
+              className="size-4 accent-primary-500"
+            />
+            Todos los partidos ({numbered.length})
+          </label>
+        )}
+
+        {kind === 'ids' && allMatches ? (
+          <p className="rounded-xl border border-neutral-700 px-4 py-3 text-sm text-neutral-300">
+            Se imprimen las {numbered.length} planillas de los partidos de grupo, del #{first} al #
+            {last}, en {Math.ceil(numbered.length / 2)}{' '}
+            {Math.ceil(numbered.length / 2) === 1 ? 'hoja' : 'hojas'} (2 por hoja).
+          </p>
+        ) : kind === 'ids' ? (
           <>
             <Field
               id="print-group-match-id"
@@ -190,43 +209,58 @@ export function PrintGroupsModal({
             )}
           </>
         ) : (
-          <fieldset>
-            <legend className="mb-2 font-display text-sm font-medium text-neutral-300">
-              Grupo
-            </legend>
-            {/* Up to 4 groups a row, so a tournament with many groups doesn't get a long list. */}
-            <div className="grid max-h-[50dvh] grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-4">
-              {options.map((option) => {
-                const checked = chosen === option.value;
-                return (
-                  <label
-                    key={option.value}
-                    className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 text-sm transition-colors ${
-                      checked
-                        ? 'border-primary-500/60 bg-primary-500/10'
-                        : 'border-neutral-700 hover:border-neutral-500'
-                    } ${option.value === ALL ? 'col-span-2 sm:col-span-4' : ''}`}
-                  >
-                    <input
-                      type="radio"
-                      name="print-group"
-                      value={option.value}
-                      checked={checked}
-                      aria-label={option.label}
-                      onChange={() => {
-                        setChosen(option.value);
-                      }}
-                      className="size-4 accent-primary-500"
-                    />
-                    <span>
-                      <span className="block font-medium text-white">{option.label}</span>
-                      <span className="text-xs text-neutral-400">{option.detail}</span>
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-          </fieldset>
+          <>
+            <label className="flex w-fit cursor-pointer items-center gap-2.5 text-sm text-neutral-200">
+              <input
+                type="checkbox"
+                checked={allGroups}
+                onChange={(event) => {
+                  setAllGroups(event.target.checked);
+                }}
+                className="size-4 accent-primary-500"
+              />
+              Todos los grupos ({groups.length}) · una hoja por grupo
+            </label>
+            {!allGroups && (
+              <fieldset>
+                <legend className="mb-2 font-display text-sm font-medium text-neutral-300">
+                  Grupo
+                </legend>
+                {/* Up to 4 groups a row, so a tournament with many groups doesn't get a long list. */}
+                <div className="grid max-h-[50dvh] grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-4">
+                  {options.map((option) => {
+                    const checked = chosen === option.value;
+                    return (
+                      <label
+                        key={option.value}
+                        className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 text-sm transition-colors ${
+                          checked
+                            ? 'border-primary-500/60 bg-primary-500/10'
+                            : 'border-neutral-700 hover:border-neutral-500'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="print-group"
+                          value={option.value}
+                          checked={checked}
+                          aria-label={option.label}
+                          onChange={() => {
+                            setChosen(option.value);
+                          }}
+                          className="size-4 accent-primary-500"
+                        />
+                        <span>
+                          <span className="block font-medium text-white">{option.label}</span>
+                          <span className="text-xs text-neutral-400">{option.detail}</span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            )}
+          </>
         )}
 
         <div className="flex justify-end gap-3">
