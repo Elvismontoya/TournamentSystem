@@ -16,9 +16,12 @@ export function ChampionShowcase({
   champion,
   ranking,
   note,
+  compact = false,
   children,
 }: {
   champion: Player;
+  /** A low strip, only as wide as it needs (Llaves: the bracket comes first). */
+  compact?: boolean;
   /** Final ranking, once closed: its 2nd and 3rd(s) are the podium. */
   ranking?: RankingEntry[] | null;
   /** A line under the name (e.g. what is still missing to close the ranking). */
@@ -27,6 +30,58 @@ export function ChampionShowcase({
   children?: ReactNode;
 }) {
   const podium = (ranking ?? []).filter((entry) => entry.position === 2 || entry.position === 3);
+
+  const podiumList = podium.length > 0 && (
+    <ul className="flex flex-wrap gap-2">
+      {podium.map((entry) => (
+        <li
+          key={entry.player.id}
+          className="flex items-center gap-2 rounded-full border border-white/10 bg-neutral-950/50 py-0.5 pr-3 pl-0.5 text-xs backdrop-blur-md"
+        >
+          <span
+            className={`grid size-6 place-items-center rounded-full font-display text-[11px] font-bold ${
+              entry.position === 2
+                ? 'bg-neutral-300/20 text-neutral-100'
+                : 'bg-orange-500/20 text-orange-300'
+            }`}
+          >
+            {PODIUM_LABEL[entry.position]}
+          </span>
+          <span className="font-medium text-white">{entry.player.name}</span>
+        </li>
+      ))}
+    </ul>
+  );
+
+  if (compact) {
+    return (
+      <section
+        aria-label="Campeón"
+        className="relative isolate flex w-fit max-w-full flex-wrap items-center gap-x-4 gap-y-2 overflow-hidden rounded-2xl border border-tertiary-500/30 bg-neutral-900/45 py-1.5 pr-4 pl-1"
+      >
+        <div className="relative size-14 shrink-0">
+          <Suspense fallback={null}>
+            <TrophyScene className="absolute inset-0" />
+          </Suspense>
+        </div>
+        <div className="min-w-0">
+          <p className="font-display text-[10px] font-semibold tracking-[0.25em] text-tertiary-300 uppercase">
+            Campeón
+          </p>
+          <p className="flex items-center gap-2">
+            <span className="truncate font-poster text-lg leading-tight tracking-tight text-white uppercase">
+              {champion.name}
+            </span>
+            <PlayerBib value={champion.bib} />
+            <span className="truncate text-xs text-neutral-400">{champion.delegation}</span>
+          </p>
+          {note && <p className="text-xs text-tertiary-200">{note}</p>}
+        </div>
+        {podiumList}
+        {children}
+      </section>
+    );
+  }
 
   return (
     <section
@@ -59,27 +114,7 @@ export function ChampionShowcase({
           {note && <p className="mt-1.5 text-sm text-tertiary-200">{note}</p>}
         </div>
 
-        {podium.length > 0 && (
-          <ul className="flex flex-wrap gap-2">
-            {podium.map((entry) => (
-              <li
-                key={entry.player.id}
-                className="flex items-center gap-2 rounded-full border border-white/10 bg-neutral-950/50 py-0.5 pr-3 pl-0.5 text-xs backdrop-blur-md"
-              >
-                <span
-                  className={`grid size-6 place-items-center rounded-full font-display text-[11px] font-bold ${
-                    entry.position === 2
-                      ? 'bg-neutral-300/20 text-neutral-100'
-                      : 'bg-orange-500/20 text-orange-300'
-                  }`}
-                >
-                  {PODIUM_LABEL[entry.position]}
-                </span>
-                <span className="font-medium text-white">{entry.player.name}</span>
-              </li>
-            ))}
-          </ul>
-        )}
+        {podiumList}
         {children && <div className="flex flex-wrap gap-3">{children}</div>}
       </div>
     </section>

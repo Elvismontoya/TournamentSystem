@@ -477,6 +477,7 @@ export function BracketsPage() {
         <ChampionShowcase
           champion={knockout.champion}
           ranking={view.ranking}
+          compact
           note={
             knockout.finished
               ? undefined
@@ -484,7 +485,12 @@ export function BracketsPage() {
           }
         >
           {knockout.finished && (
-            <ButtonLink to="../clasificacion" relative="path" variant="soft">
+            <ButtonLink
+              to="../clasificacion"
+              relative="path"
+              variant="soft"
+              className="h-8 px-3 text-xs"
+            >
               Ver clasificación final
             </ButtonLink>
           )}
