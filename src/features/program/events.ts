@@ -352,10 +352,13 @@ export interface ProgramEvent {
   thirdPlace: boolean;
 }
 
+// Each division's colours alternate light and dark (and shift the hue a little), so two
+// categories of the same division side by side are easy to tell apart; all light enough for
+// black text.
 const PALETTES: Record<Division, string[]> = {
-  Masculino: ['#9dc3e6', '#b4c7e7', '#8eb4e3', '#c5d9f1', '#a9c4eb'],
-  Femenino: ['#f8a5d0', '#f4b6d8', '#ee9fc8', '#fbc4e0', '#f2abd3'],
-  Mixto: ['#fcd5a4', '#f9c98f', '#fde2bd', '#f7bf7d', '#fbdcb0'],
+  Masculino: ['#bcd7f2', '#6fa3dc', '#9ad0e0', '#8f9fe8', '#dceaf8', '#5aa0c8'],
+  Femenino: ['#f9c6dd', '#e7729f', '#f3b3e6', '#ef8f86', '#fde3ee', '#c98fd8'],
+  Mixto: ['#fcd9a8', '#ec9a3c', '#f6e58d', '#e8a87c', '#fdebd3', '#d9b45a'],
 };
 
 /** "19" from "Sub 19", "MAY" from "Mayores". */
