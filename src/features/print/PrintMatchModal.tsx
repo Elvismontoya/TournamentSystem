@@ -1,7 +1,7 @@
 import { Printer } from 'lucide-react';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import type { KnockoutView } from '../../api/types.ts';
+import type { KnockoutMatchView, KnockoutView } from '../../api/types.ts';
 import { Modal } from '../../components/Modal.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { Field, Input } from '../../components/ui/form.tsx';
@@ -32,13 +32,28 @@ export function PrintMatchModal({
 }) {
   const { slug = '' } = useParams();
   const matches = numberedMatches(knockout);
-  // Starts on the next match still to play (with both players known).
+  // Some matches by their ID, or every match of one round (byes aren't played).
+  const [all, setAll] = useState(false);
+  // Starts on the next match still to play (with both players known), and on its round.
   const [value, setValue] = useState(() => nextPendingId(matches));
   const first = matches.at(0)?.id ?? 0;
   const last = matches.at(-1)?.id ?? 0;
 
-  const ids = parseMatchIds(value);
-  const found = ids.flatMap((id) => matches.filter((candidate) => candidate.id === id));
+  // The rounds with matches, in order (the 3rd place on its own).
+  const roundOf = (match: KnockoutMatchView) =>
+    match === knockout.thirdPlace ? 'tercero' : String(match.round);
+  const rounds = matches
+    .map(({ match }) => ({ key: roundOf(match), name: match.roundName }))
+    .filter((round, index, list) => list.findIndex((other) => other.key === round.key) === index);
+  const [round, setRound] = useState(() => {
+    const next = matches.find((candidate) => String(candidate.id) === nextPendingId(matches));
+    return next ? roundOf(next.match) : (rounds.at(0)?.key ?? '');
+  });
+
+  const ids = all ? [] : parseMatchIds(value);
+  const found = all
+    ? matches.filter(({ match }) => roundOf(match) === round)
+    : ids.flatMap((id) => matches.filter((candidate) => candidate.id === id));
   const missing = ids.filter((id) => !matches.some((candidate) => candidate.id === id));
   const ready = found.length > 0 && missing.length === 0;
 
@@ -47,7 +62,7 @@ export function PrintMatchModal({
       open
       onClose={onClose}
       title="Imprimir partido"
-      description={`${competition}: escribe el ID de uno o varios partidos (el número de cada partido en las llaves). Se imprimen 2 planillas por hoja.`}
+      description={`${competition}: todos los partidos de una ronda, o uno o varios por su ID (el número de cada partido en las llaves). Se imprimen 2 planillas por hoja.`}
     >
       <form
         onSubmit={(event) => {
@@ -59,54 +74,112 @@ export function PrintMatchModal({
         }}
         className="space-y-5"
       >
-        <Field
-          id="print-match-id"
-          label="ID de los partidos"
-          required
-          hint={`Del ${String(first)} al ${String(last)}. Varios: 5, 6 · rango: ${String(first)}-${String(Math.min(first + 3, last))}.`}
+        <div
+          role="radiogroup"
+          aria-label="Qué partidos imprimir"
+          className="flex rounded-full border border-white/10 bg-neutral-900/80 p-1"
         >
-          <Input
-            id="print-match-id"
-            type="text"
-            inputMode="numeric"
-            value={value}
-            aria-describedby="print-match-id-hint"
-            onChange={(event) => {
-              setValue(event.target.value);
-            }}
-          />
-        </Field>
+          {(
+            [
+              [false, 'Por ID'],
+              [true, 'Por ronda'],
+            ] as const
+          ).map(([option, label]) => (
+            <button
+              key={label}
+              type="button"
+              role="radio"
+              aria-checked={all === option}
+              onClick={() => {
+                setAll(option);
+              }}
+              className={`flex-1 rounded-full px-3 py-1.5 font-display text-xs font-semibold tracking-wider whitespace-nowrap uppercase transition-colors ${
+                all === option ? 'bg-primary-600 text-white' : 'text-neutral-400 hover:text-white'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
 
-        {missing.length > 0 && (
-          <p className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
-            No hay {missing.length === 1 ? 'ningún partido con el ID' : 'partidos con los ID'}{' '}
-            {missing.join(', ')} en estas llaves.
-          </p>
-        )}
-        {found.length > 0 ? (
-          <ul className="flex flex-col gap-2">
-            {found.map(({ id, match, label }) => (
-              <li key={id} className="rounded-xl border border-neutral-700 px-4 py-3 text-sm">
-                <p className="font-display font-semibold text-white">
-                  #{id} · {label}
-                </p>
-                {([0, 1] as const).map((side) => (
-                  <p key={side} className="text-neutral-300">
-                    {entrantText(
-                      match.entrants[side],
-                      entrantSource(knockout, match.round, match.index, side),
-                    )}
-                  </p>
-                ))}
-              </li>
-            ))}
-          </ul>
+        {all ? (
+          <Field
+            id="print-match-round"
+            label="Ronda"
+            hint={
+              found.length > 0
+                ? `Se imprimen sus ${String(found.length)} ${found.length === 1 ? 'planilla' : 'planillas'} (sin los byes), del #${String(found.at(0)?.id ?? 0)} al #${String(found.at(-1)?.id ?? 0)}, en ${String(Math.ceil(found.length / 2))} ${Math.ceil(found.length / 2) === 1 ? 'hoja' : 'hojas'}.`
+                : undefined
+            }
+          >
+            <select
+              id="print-match-round"
+              value={round}
+              onChange={(event) => {
+                setRound(event.target.value);
+              }}
+              className="mt-1 block w-full rounded-xl border border-white/10 bg-neutral-950/60 px-3.5 py-2.5 text-sm text-neutral-100 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/30 focus:outline-none"
+            >
+              {rounds.map((option) => (
+                <option key={option.key} value={option.key}>
+                  {option.name} (
+                  {matches.filter(({ match }) => roundOf(match) === option.key).length})
+                </option>
+              ))}
+            </select>
+          </Field>
         ) : (
-          missing.length === 0 && (
-            <p className="rounded-xl border border-dashed border-neutral-700 px-4 py-3 text-sm text-neutral-400">
-              Escribe un ID.
-            </p>
-          )
+          <>
+            <Field
+              id="print-match-id"
+              label="ID de los partidos"
+              required
+              hint={`Del ${String(first)} al ${String(last)}. Varios: 5, 6 · rango: ${String(first)}-${String(Math.min(first + 3, last))}.`}
+            >
+              <Input
+                id="print-match-id"
+                type="text"
+                inputMode="numeric"
+                value={value}
+                aria-describedby="print-match-id-hint"
+                onChange={(event) => {
+                  setValue(event.target.value);
+                }}
+              />
+            </Field>
+
+            {missing.length > 0 && (
+              <p className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+                No hay {missing.length === 1 ? 'ningún partido con el ID' : 'partidos con los ID'}{' '}
+                {missing.join(', ')} en estas llaves.
+              </p>
+            )}
+            {found.length > 0 ? (
+              <ul className="flex flex-col gap-2">
+                {found.map(({ id, match, label }) => (
+                  <li key={id} className="rounded-xl border border-neutral-700 px-4 py-3 text-sm">
+                    <p className="font-display font-semibold text-white">
+                      #{id} · {label}
+                    </p>
+                    {([0, 1] as const).map((side) => (
+                      <p key={side} className="text-neutral-300">
+                        {entrantText(
+                          match.entrants[side],
+                          entrantSource(knockout, match.round, match.index, side),
+                        )}
+                      </p>
+                    ))}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              missing.length === 0 && (
+                <p className="rounded-xl border border-dashed border-neutral-700 px-4 py-3 text-sm text-neutral-400">
+                  Escribe un ID.
+                </p>
+              )
+            )}
+          </>
         )}
 
         <div className="flex justify-end gap-3">

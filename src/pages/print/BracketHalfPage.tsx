@@ -8,6 +8,7 @@ import type {
   TournamentView,
 } from '../../api/types.ts';
 import { entrantSource, matchNumber } from '../../features/print/printing.ts';
+import { shortDayText } from '../../features/matches/schedule.ts';
 import { knockoutResultText } from '../../features/print/report.ts';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
 import { Sheet } from './PrintLayout.tsx';
@@ -16,12 +17,13 @@ import { Sheet } from './PrintLayout.tsx';
 // left, each player on a line (Nr., name, league code), the match number in a yellow box with
 // room for day, time and table, and each winner moving to the next column with the result
 // under the name, up to the champion. A bracket of up to 16 fits on one sheet; a bigger one
-// is split in two halves ("parte alta" and "parte baja"), each up to its finalist.
+// is split in two halves ("parte alta" and "parte baja"), each up to its finalist, and a
+// third sheet with the final, the champion and the 3rd place.
 
 /** Biggest bracket printed whole on a single sheet (8 first-round matches). */
 const ONE_SHEET_MAX = 16;
 
-type Part = 'alta' | 'baja' | 'completa';
+type Part = 'alta' | 'baja' | 'completa' | 'final';
 
 /** Line colors by division, as in the federation's books (women pink, men light blue). */
 function toneOf(category: string): string {
@@ -91,19 +93,46 @@ function ResultNote({ text }: { text: string | null }) {
   );
 }
 
-/** One match of a column: its two lines joined by the bracket, its number and schedule. */
-function MatchPair({ number, top, bottom }: { number: number; top: ReactNode; bottom: ReactNode }) {
+/**
+ * "05/12 · 08:20 · M3" from a match's schedule, its blanks to fill in by hand (as short as a
+ * filled one, so it fits the narrow columns), or nothing for a bye (it isn't played).
+ */
+function scheduleNote(match: KnockoutMatchView | null | undefined): string {
+  if (match?.entrants.some((entrant) => entrant.kind === 'bye')) return '';
+  const schedule = match?.schedule;
+  return [
+    schedule?.date ? shortDayText(schedule.date) : '__/__',
+    schedule?.time ?? '__:__',
+    `M${schedule?.table == null ? '__' : String(schedule.table)}`,
+  ].join(' · ');
+}
+
+/**
+ * One match of a column: its two lines joined by the bracket, and its number with its day,
+ * time and table in the gap between the lines (so they never overlap, however small the
+ * pair: a bracket of 64 has 16 pairs per half).
+ */
+function MatchPair({
+  number,
+  match,
+  top,
+  bottom,
+}: {
+  number: number;
+  match: KnockoutMatchView | null | undefined;
+  top: ReactNode;
+  bottom: ReactNode;
+}) {
   return (
     <div className="relative flex-1">
       <div className="absolute inset-x-0 top-1/4 -translate-y-[4.2mm]">{top}</div>
       <div className="absolute inset-x-0 top-3/4 -translate-y-[4.2mm]">{bottom}</div>
       {/* The bracket: from the top line down to the bottom one. */}
       <div className="absolute top-1/4 right-0 bottom-1/4 border-r border-black" />
-      <div className="absolute top-1/2 left-[5mm] flex -translate-y-1/2 items-center gap-1">
-        <span className="bg-[#ffc000] px-1 text-[8px] leading-tight font-bold">{number}</span>
-        <span className="text-[6.5px] whitespace-nowrap text-red-600">
-          Día ____ Hora ____ Mesa __
-        </span>
+      {/* Between the top line (its bottom at 25%) and the bottom one (its top 4.2mm above 75%). */}
+      <div className="absolute top-[calc(50%-2.1mm)] left-[5mm] flex -translate-y-1/2 items-center gap-1 leading-none">
+        <span className="bg-[#ffc000] px-1 text-[7.5px] leading-[1.15] font-bold">{number}</span>
+        <span className="text-[6px] whitespace-nowrap text-red-600">{scheduleNote(match)}</span>
       </div>
     </div>
   );
@@ -119,20 +148,126 @@ export function BracketSheets({
   knockout: KnockoutView;
   half?: string;
 }) {
+  const split = knockout.size > ONE_SHEET_MAX;
   const parts: Part[] =
     half === 'alta'
       ? ['alta']
       : half === 'baja'
         ? ['baja']
-        : knockout.size <= ONE_SHEET_MAX
-          ? ['completa']
-          : ['alta', 'baja'];
+        : half === 'final' && split
+          ? ['final']
+          : split
+            ? ['alta', 'baja', 'final']
+            : ['completa'];
   return (
     <>
-      {parts.map((part) => (
-        <BracketSheet key={part} view={view} knockout={knockout} part={part} />
-      ))}
+      {parts.map((part) =>
+        part === 'final' ? (
+          <FinalSheet key={part} view={view} knockout={knockout} />
+        ) : (
+          <BracketSheet key={part} view={view} knockout={knockout} part={part} />
+        ),
+      )}
     </>
+  );
+}
+
+/**
+ * The final of a bracket printed in halves (each half ends on its finalist): the two
+ * finalists, the final with its number, schedule and result, the champion, and the 3rd place.
+ */
+function FinalSheet({
+  view,
+  knockout,
+}: {
+  view: Pick<TournamentView, 'name' | 'category'>;
+  knockout: KnockoutView;
+}) {
+  const tone = toneOf(view.category);
+  const rounds = knockout.rounds.length;
+  const final = knockout.rounds.at(-1)?.at(0);
+  const champion = final?.advances.kind === 'player' ? final.advances : null;
+  const third = knockout.thirdPlace;
+  const thirds = third ? [] : sharedThirds(knockout);
+  return (
+    <Sheet>
+      <h1 className="text-center text-base font-bold uppercase">{view.category} · final</h1>
+      <p className="text-center text-[10px]">{view.name}</p>
+
+      <div className="mx-auto mt-[30mm] flex w-[170mm] items-center gap-[6mm]">
+        <div className="flex-[1.3]">
+          <p className="mb-1 text-center text-[9px] font-semibold uppercase">Final</p>
+          <div className="relative flex h-[40mm] flex-col">
+            <MatchPair
+              number={matchNumber(knockout, rounds - 1, 0)}
+              match={final}
+              top={
+                <PlayerLine
+                  entrant={final?.entrants[0] ?? null}
+                  from={entrantSource(knockout, rounds - 1, 0, 0)}
+                  tone={tone}
+                />
+              }
+              bottom={
+                <PlayerLine
+                  entrant={final?.entrants[1] ?? null}
+                  from={entrantSource(knockout, rounds - 1, 0, 1)}
+                  tone={tone}
+                />
+              }
+            />
+          </div>
+        </div>
+        <div className="flex-1">
+          <p className="mb-1 text-[11px] font-black uppercase">Campeón:</p>
+          <PlayerLine
+            entrant={champion}
+            from={`Ganador P${String(matchNumber(knockout, rounds - 1, 0))}`}
+            tone={tone}
+          />
+          {final && <ResultNote text={knockoutResultText(final)} />}
+        </div>
+      </div>
+
+      {(third || thirds.length > 0) && (
+        <div className="mx-auto mt-[20mm] w-[170mm]">
+          <p className="mb-1 text-[9px] font-black uppercase">
+            {third ? 'Tercer puesto:' : 'Terceros:'}
+          </p>
+          {third ? (
+            <div className="relative flex h-[22mm] w-[95mm] flex-col">
+              <MatchPair
+                number={matchNumber(knockout, rounds - 1, 1)}
+                match={third}
+                top={
+                  <PlayerLine
+                    entrant={third.entrants[0]}
+                    from={entrantSource(knockout, rounds - 1, 1, 0)}
+                    tone={tone}
+                  />
+                }
+                bottom={
+                  <PlayerLine
+                    entrant={third.entrants[1]}
+                    from={entrantSource(knockout, rounds - 1, 1, 1)}
+                    tone={tone}
+                  />
+                }
+              />
+              <div className="absolute top-full left-0">
+                <ResultNote text={knockoutResultText(third)} />
+              </div>
+            </div>
+          ) : (
+            <div className="flex w-[95mm] flex-col gap-1">
+              {thirds.map((player) => (
+                <PlayerLine key={player.id} entrant={player} from="" tone={tone} />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </Sheet>
   );
 }
 
@@ -245,6 +380,7 @@ function BracketSheet({
                   <MatchPair
                     key={pair}
                     number={matchNumber(knockout, column, first + pair)}
+                    match={matchAt(column, first + pair)}
                     top={
                       <>
                         {top.node}
@@ -290,6 +426,7 @@ function BracketSheet({
             <div className="relative flex h-[16mm] flex-col">
               <MatchPair
                 number={matchNumber(knockout, rounds - 1, 1)}
+                match={third}
                 top={
                   <PlayerLine
                     entrant={third.entrants[0]}
