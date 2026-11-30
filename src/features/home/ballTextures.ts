@@ -147,7 +147,19 @@ export function volleyballTexture(): HTMLCanvasElement {
   });
 }
 
-/** Table tennis: a plain orange ball with a faint printed band. */
+/** Table tennis: a plain white ball with a faint printed band. */
 export function tableTennisTexture(): HTMLCanvasElement {
-  return paint((_x, y) => (Math.abs(y - 0.35) < 0.012 ? [236, 120, 40] : [255, 140, 52]));
+  return paint((_x, y) => (Math.abs(y - 0.35) < 0.012 ? [214, 214, 210] : [248, 248, 244]));
+}
+
+/**
+ * Tennis: fluorescent yellow felt with its white curved seam. The seam is where the sphere
+ * meets a saddle (z = k·(x² − y²)): a closed line that goes up and down twice around the ball,
+ * like the real one.
+ */
+export function tennisTexture(): HTMLCanvasElement {
+  return paint((x, y, z) => {
+    if (Math.abs(z - 0.95 * (x * x - y * y)) < 0.03) return grain([246, 246, 238], 6);
+    return grain([206, 230, 58], 22);
+  });
 }
