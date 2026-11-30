@@ -355,7 +355,7 @@ export function ProgramPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <SectionHeader title="Programación" text={text}>
+      <SectionHeader title="Programación" text="">
         {program.days.length > 0 && (
           <Button
             variant="outlined"
