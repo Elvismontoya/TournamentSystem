@@ -39,11 +39,11 @@ import { useTournament } from '../features/tournament/useTournament.ts';
 
 const SECTIONS: { to: string; label: string; icon: LucideIcon }[] = [
   { to: '.', label: 'Resumen', icon: LayoutDashboard },
+  { to: 'programacion', label: 'Programación', icon: CalendarClock },
   { to: 'participantes', label: 'Participantes', icon: Users },
   { to: 'grupos', label: 'Grupos', icon: ListOrdered },
   { to: 'partidos', label: 'Partidos', icon: CalendarDays },
   { to: 'llaves', label: 'Llaves', icon: Network },
-  { to: 'programacion', label: 'Programación', icon: CalendarClock },
   { to: 'clasificacion', label: 'Clasificación', icon: Medal },
   { to: 'configuracion', label: 'Configuración', icon: Settings },
 ];
