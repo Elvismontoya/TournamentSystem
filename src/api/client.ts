@@ -24,6 +24,9 @@ export class ApiError extends Error {
 const UNREACHABLE =
   'No se pudo conectar con el servidor. Revisa que el backend (TournamentSystem-backend) esté corriendo.';
 
+const NO_API =
+  'No se encontró el servidor de la app en esta dirección. Si está publicada, revisa que VITE_API_URL apunte al backend (…/api).';
+
 export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   // The session's token goes with every request (the API says who may change what).
   const token = getToken();
@@ -58,6 +61,11 @@ export async function request<T>(method: string, path: string, body?: unknown): 
     if (typeof error.error !== 'string' && [502, 503, 504].includes(response.status)) {
       // No answer from the API itself (e.g. Vite's dev proxy with the backend stopped).
       throw new ApiError(response.status, UNREACHABLE);
+    }
+    if (typeof error.error !== 'string' && [404, 405].includes(response.status)) {
+      // Not the API answering (it always says why in JSON): the app's own host got the request,
+      // e.g. a deploy without VITE_API_URL.
+      throw new ApiError(response.status, NO_API);
     }
     throw new ApiError(
       response.status,
