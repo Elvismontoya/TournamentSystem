@@ -125,7 +125,7 @@ function racketMesh(front: 'red' | 'black'): THREE.Group {
   return group;
 }
 
-/** The set: the red racket below, the black one crossing over it, the ball by their blades. */
+/** The set: the red racket below, the black one crossing over it, the ball resting on it. */
 function racketSetMesh(ball: THREE.Mesh): THREE.Group {
   const set = new THREE.Group();
   const red = racketMesh('red');
@@ -136,7 +136,9 @@ function racketSetMesh(ball: THREE.Mesh): THREE.Group {
   black.position.set(0.35, -0.1, 0.07);
   black.rotation.z = -0.95;
   set.add(black);
-  ball.position.set(1.15, 0.95, 0.05);
+  // Resting on the black rubber: its surface is at z = 0.07 + 0.035 + 0.015 = 0.12, so the
+  // ball (radius 0.3) touches it with its center at 0.42, over the blade's middle.
+  ball.position.set(0.3, 0.05, 0.42);
   set.add(ball);
   set.rotation.set(...RACKET_SET.tilt);
   set.position.set(...RACKET_SET.position);
