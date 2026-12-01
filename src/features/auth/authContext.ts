@@ -11,6 +11,8 @@ export interface Auth {
   login: (email: string, password: string, remember: boolean) => Promise<User>;
   /** Keeps a session the API already opened (confirming the email logs in). */
   adopt: (session: Session) => void;
+  /** The account changed (its name, from Mi perfil): the menu shows it right away. */
+  updateUser: (user: User) => void;
   logout: () => Promise<void>;
 }
 

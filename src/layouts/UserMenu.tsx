@@ -1,19 +1,12 @@
-import { LogOut, Settings, User, type LucideIcon } from 'lucide-react';
+import { LogOut, User, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import type { User as Account } from '../api/auth.ts';
+import { initials } from '../features/auth/initials.ts';
 
 interface UserMenuProps {
   user: Account;
   onLogout: () => void;
-}
-
-/** "AS" from "Ana Sánchez" (one letter for a single name). */
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  return parts
-    .slice(0, 2)
-    .map((part) => part.charAt(0).toLocaleUpperCase('es'))
-    .join('');
 }
 
 interface MenuItem {
@@ -26,10 +19,12 @@ interface MenuItem {
 }
 
 /**
- * Account menu: a round profile picture in the navbar that opens Mi perfil, Configuración
- * (of the account) and Cerrar sesión. Closes on Escape, on a click outside, or after choosing.
+ * Account menu: a round profile picture in the navbar that opens Mi perfil (the account's
+ * name, password and sessions) and Cerrar sesión. Closes on Escape, on a click outside, or
+ * after choosing.
  */
 export function UserMenu({ user, onLogout }: UserMenuProps) {
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const container = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -54,8 +49,13 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
   }, [open]);
 
   const items: MenuItem[] = [
-    { label: 'Mi perfil', icon: User, soon: true },
-    { label: 'Configuración', icon: Settings, soon: true },
+    {
+      label: 'Mi perfil',
+      icon: User,
+      onSelect: () => {
+        void navigate('/perfil');
+      },
+    },
     { label: 'Cerrar sesión', icon: LogOut, onSelect: onLogout, danger: true },
   ];
 

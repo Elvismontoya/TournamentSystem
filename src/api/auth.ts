@@ -27,6 +27,33 @@ export const authApi = {
 /** Answers with a message to show ("Te enviamos un enlace…"). */
 type Message = { message: string };
 
+/** What the profile shows of the account's activity. */
+export interface ProfileSummary {
+  tournaments: number;
+  /** Tournaments whose every competition has its champion. */
+  finished: number;
+  players: number;
+  /** Matches already played (groups and knockout). */
+  matches: number;
+  /** Sessions open, this one included. */
+  sessions: number;
+}
+
+export interface Profile {
+  user: User;
+  summary: ProfileSummary;
+}
+
+/** The logged-in organizer's own account (Mi perfil). Throws ApiError. */
+export const profileApi = {
+  get: () => request<Profile>('GET', '/cuenta'),
+  rename: (name: string) => request<User>('PATCH', '/cuenta', { name }),
+  /** Closes the session on every other device: how many were closed. */
+  changePassword: (current: string, password: string) =>
+    request<{ closed: number }>('PUT', '/cuenta/contrasena', { current, password }),
+  logoutOthers: () => request<{ closed: number }>('DELETE', '/cuenta/sesiones'),
+};
+
 export const accountApi = {
   register: (name: string, email: string, password: string) =>
     request<Message>('POST', '/cuenta/registro', { name, email, password }),
