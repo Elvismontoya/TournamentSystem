@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { User } from '../../api/auth.ts';
+import type { Session, User } from '../../api/auth.ts';
 
 // Who is logged in, shared by the whole app (AuthProvider). `checking` while a saved session
 // is being confirmed with the server on load.
@@ -9,6 +9,8 @@ export interface Auth {
   checking: boolean;
   /** Throws ApiError (wrong email or password, server down). */
   login: (email: string, password: string, remember: boolean) => Promise<User>;
+  /** Keeps a session the API already opened (confirming the email logs in). */
+  adopt: (session: Session) => void;
   logout: () => Promise<void>;
 }
 

@@ -10,11 +10,14 @@ export class ApiError extends Error {
   readonly status: number;
   /** Extra detail, e.g. one message per invalid line of an imported list. */
   readonly details: string[];
+  /** A fixed name to react to (e.g. "correo-sin-confirmar"), when the API gives one. */
+  readonly code: string | undefined;
 
-  constructor(status: number, message: string, details: string[] = []) {
+  constructor(status: number, message: string, details: string[] = [], code?: string) {
     super(message);
     this.status = status;
     this.details = details;
+    this.code = code;
   }
 }
 
@@ -50,7 +53,7 @@ export async function request<T>(method: string, path: string, body?: unknown): 
   if (!response.ok) {
     const error =
       typeof data === 'object' && data !== null
-        ? (data as { error?: unknown; details?: unknown })
+        ? (data as { error?: unknown; details?: unknown; code?: unknown })
         : {};
     if (typeof error.error !== 'string' && [502, 503, 504].includes(response.status)) {
       // No answer from the API itself (e.g. Vite's dev proxy with the backend stopped).
@@ -62,6 +65,7 @@ export async function request<T>(method: string, path: string, body?: unknown): 
         ? error.error
         : `Error del servidor (${String(response.status)}).`,
       Array.isArray(error.details) ? error.details.map(String) : [],
+      typeof error.code === 'string' ? error.code : undefined,
     );
   }
   return data as T;

@@ -1,15 +1,27 @@
-import { LogIn, TriangleAlert } from 'lucide-react';
-import { useState } from 'react';
-import type { User } from '../../api/auth.ts';
+import { LogIn, MailCheck, TriangleAlert, UserPlus } from 'lucide-react';
+import { useState, type SyntheticEvent } from 'react';
+import { accountApi, UNCONFIRMED_EMAIL, type User } from '../../api/auth.ts';
 import { ApiError } from '../../api/client.ts';
 import { Modal } from '../../components/Modal.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { Field, Input } from '../../components/ui/form.tsx';
 import { useAuth } from '../../features/auth/authContext.ts';
 
+type Mode = 'login' | 'register' | 'recover';
+
+const TITLES: Record<Mode, string> = {
+  login: 'Iniciar sesión',
+  register: 'Crear cuenta',
+  recover: 'Recuperar contraseña',
+};
+
+const linkClass =
+  'font-medium text-primary-300 underline-offset-4 hover:text-primary-200 hover:underline';
+
 /**
- * Logs an organizer in with their email and password. There is no sign-up: the accounts are
- * created by the administrator. `reason` says why it opened (e.g. to create a tournament).
+ * Logs an organizer in, creates an account (confirmed by a link sent to the email) or sends a
+ * link to choose a new password, all in the same window. `reason` says why it opened (e.g. to
+ * create a tournament).
  */
 export function LoginModal({
   open,
@@ -24,48 +36,126 @@ export function LoginModal({
   onLoggedIn?: (user: User) => void;
 }) {
   const { login } = useAuth();
+  const [mode, setMode] = useState<Mode>('login');
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  // Signing up: the password typed twice, so a typo doesn't lock the account out.
+  const [repeated, setRepeated] = useState('');
+  const mismatch = mode === 'register' && repeated !== '' && repeated !== password;
   const [remember, setRemember] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The account exists but its email isn't confirmed: offer a new link.
+  const [unconfirmed, setUnconfirmed] = useState(false);
+  // What the server answered after sending an email ("Te enviamos un enlace…").
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const switchTo = (next: Mode) => {
+    setMode(next);
+    setError(null);
+    setNotice(null);
+    setUnconfirmed(false);
+    setPassword('');
+    setRepeated('');
+  };
 
   const close = () => {
-    setPassword('');
-    setError(null);
+    switchTo('login');
     onClose();
   };
 
+  const fail = (failure: unknown, fallback: string) => {
+    setSending(false);
+    setUnconfirmed(failure instanceof ApiError && failure.code === UNCONFIRMED_EMAIL);
+    setError(failure instanceof ApiError ? failure.message : fallback);
+  };
+
+  const sent = (message: string) => {
+    setSending(false);
+    setError(null);
+    setUnconfirmed(false);
+    setNotice(message);
+    setPassword('');
+    setRepeated('');
+  };
+
+  const submit = (event: SyntheticEvent) => {
+    event.preventDefault();
+    if (sending || mismatch) return;
+    setSending(true);
+    setError(null);
+    setNotice(null);
+    if (mode === 'login') {
+      login(email, password, remember).then(
+        (user) => {
+          setSending(false);
+          setPassword('');
+          onClose();
+          onLoggedIn?.(user);
+        },
+        (failure: unknown) => {
+          fail(failure, 'No se pudo iniciar sesión.');
+        },
+      );
+    } else if (mode === 'register') {
+      accountApi.register(name, email, password).then(
+        ({ message }) => {
+          sent(`${message} Ábrelo para activar tu cuenta.`);
+        },
+        (failure: unknown) => {
+          fail(failure, 'No se pudo crear la cuenta.');
+        },
+      );
+    } else {
+      accountApi.requestPasswordReset(email).then(
+        ({ message }) => {
+          sent(message);
+        },
+        (failure: unknown) => {
+          fail(failure, 'No se pudo enviar el enlace.');
+        },
+      );
+    }
+  };
+
+  const resend = () => {
+    setSending(true);
+    accountApi.resendVerification(email).then(
+      ({ message }) => {
+        sent(message);
+      },
+      (failure: unknown) => {
+        fail(failure, 'No se pudo enviar el enlace.');
+      },
+    );
+  };
+
+  const description =
+    mode === 'login'
+      ? (reason ?? 'Entra para crear y administrar tus torneos.')
+      : mode === 'register'
+        ? 'Crea tu cuenta de organizador. Te enviaremos un enlace para confirmar tu correo.'
+        : 'Escribe el correo de tu cuenta y te enviaremos un enlace para elegir una contraseña nueva.';
+
   return (
-    <Modal
-      open={open}
-      onClose={close}
-      title="Iniciar sesión"
-      description={reason ?? 'Entra para crear y administrar tus torneos.'}
-    >
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (sending) return;
-          setSending(true);
-          setError(null);
-          login(email, password, remember).then(
-            (user) => {
-              setSending(false);
-              setPassword('');
-              onClose();
-              onLoggedIn?.(user);
-            },
-            (failure: unknown) => {
-              setSending(false);
-              setError(
-                failure instanceof ApiError ? failure.message : 'No se pudo iniciar sesión.',
-              );
-            },
-          );
-        }}
-        className="space-y-5"
-      >
+    <Modal open={open} onClose={close} title={TITLES[mode]} description={description}>
+      <form onSubmit={submit} className="space-y-5">
+        {mode === 'register' && (
+          <Field id="login-name" label="Nombre" required>
+            <Input
+              id="login-name"
+              name="name"
+              required
+              autoComplete="name"
+              placeholder="Tu nombre o el de tu club"
+              value={name}
+              onChange={(event) => {
+                setName(event.target.value);
+              }}
+            />
+          </Field>
+        )}
         <Field id="login-email" label="Correo electrónico" required>
           <Input
             id="login-email"
@@ -80,51 +170,148 @@ export function LoginModal({
             }}
           />
         </Field>
-        <Field id="login-password" label="Contraseña" required>
-          <Input
+        {mode !== 'recover' && (
+          <Field
             id="login-password"
-            name="password"
-            type="password"
+            label="Contraseña"
             required
-            autoComplete="current-password"
-            placeholder="••••••••"
-            value={password}
-            onChange={(event) => {
-              setPassword(event.target.value);
-            }}
-          />
-        </Field>
+            hint={mode === 'register' ? 'De 8 caracteres o más.' : undefined}
+          >
+            <Input
+              id="login-password"
+              name="password"
+              type="password"
+              required
+              minLength={mode === 'register' ? 8 : undefined}
+              autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+              placeholder="••••••••"
+              value={password}
+              onChange={(event) => {
+                setPassword(event.target.value);
+              }}
+            />
+          </Field>
+        )}
 
-        <label className="flex items-center gap-2 text-sm text-neutral-400">
-          <input
-            type="checkbox"
-            name="remember"
-            checked={remember}
-            onChange={(event) => {
-              setRemember(event.target.checked);
-            }}
-            className="size-4 accent-primary-500"
-          />
-          Recordarme en este equipo
-        </label>
+        {mode === 'register' && (
+          <Field
+            id="login-repeat"
+            label="Repite la contraseña"
+            required
+            error={mismatch ? 'No coincide con la contraseña.' : undefined}
+          >
+            <Input
+              id="login-repeat"
+              name="repeat"
+              type="password"
+              required
+              autoComplete="new-password"
+              placeholder="••••••••"
+              value={repeated}
+              onChange={(event) => {
+                setRepeated(event.target.value);
+              }}
+            />
+          </Field>
+        )}
+
+        {mode === 'login' && (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <label className="flex items-center gap-2 text-sm text-neutral-400">
+              <input
+                type="checkbox"
+                name="remember"
+                checked={remember}
+                onChange={(event) => {
+                  setRemember(event.target.checked);
+                }}
+                className="size-4 accent-primary-500"
+              />
+              Recordarme en este equipo
+            </label>
+            <button
+              type="button"
+              onClick={() => {
+                switchTo('recover');
+              }}
+              className={`text-sm ${linkClass}`}
+            >
+              ¿Olvidaste tu contraseña?
+            </button>
+          </div>
+        )}
 
         {error && (
-          <p
+          <div
             role="alert"
             className="flex items-start gap-2 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200"
           >
             <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            {error}
+            <div className="flex flex-col items-start gap-2">
+              {error}
+              {unconfirmed && (
+                <button type="button" onClick={resend} disabled={sending} className={linkClass}>
+                  Enviarme otro enlace
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+        {notice && (
+          <p
+            role="status"
+            className="flex items-start gap-2 rounded-xl border border-secondary-500/40 bg-secondary-500/10 px-4 py-3 text-sm text-secondary-100"
+          >
+            <MailCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            {notice}
           </p>
         )}
 
-        <Button type="submit" disabled={sending} className="w-full">
-          <LogIn className="size-4" aria-hidden="true" />
-          {sending ? 'Entrando…' : 'Iniciar sesión'}
+        <Button type="submit" disabled={sending || mismatch} className="w-full">
+          {mode === 'register' ? (
+            <UserPlus className="size-4" aria-hidden="true" />
+          ) : mode === 'login' ? (
+            <LogIn className="size-4" aria-hidden="true" />
+          ) : (
+            <MailCheck className="size-4" aria-hidden="true" />
+          )}
+          {sending
+            ? 'Enviando…'
+            : mode === 'login'
+              ? 'Iniciar sesión'
+              : mode === 'register'
+                ? 'Crear cuenta'
+                : 'Enviarme el enlace'}
         </Button>
 
         <p className="text-center text-sm text-neutral-500">
-          ¿No tienes cuenta? Pídela al administrador de la plataforma.
+          {mode === 'login' ? (
+            <>
+              ¿No tienes cuenta?{' '}
+              <button
+                type="button"
+                onClick={() => {
+                  switchTo('register');
+                }}
+                className={linkClass}
+              >
+                Crear cuenta
+              </button>
+            </>
+          ) : (
+            <>
+              {mode === 'register' ? '¿Ya tienes cuenta? ' : ''}
+              <button
+                type="button"
+                onClick={() => {
+                  switchTo('login');
+                }}
+                className={linkClass}
+              >
+                {mode === 'register' ? 'Iniciar sesión' : 'Volver a iniciar sesión'}
+              </button>
+            </>
+          )}
         </p>
       </form>
     </Modal>

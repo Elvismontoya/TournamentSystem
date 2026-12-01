@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { authApi, type User } from '../../api/auth.ts';
+import { authApi, type Session, type User } from '../../api/auth.ts';
 import { clearToken, getToken, saveToken, SESSION_EXPIRED } from '../../api/sessionToken.ts';
 import { AuthContext, type Auth } from './authContext.ts';
 
@@ -50,6 +50,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return session.user;
   }, []);
 
+  const adopt = useCallback((session: Session) => {
+    saveToken(session.token, false);
+    setUser(session.user);
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await authApi.logout();
@@ -61,8 +66,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<Auth>(
-    () => ({ user, checking, login, logout }),
-    [user, checking, login, logout],
+    () => ({ user, checking, login, adopt, logout }),
+    [user, checking, login, adopt, logout],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

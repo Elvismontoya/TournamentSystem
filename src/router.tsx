@@ -2,6 +2,7 @@ import { createBrowserRouter } from 'react-router-dom';
 import { AppLayout } from './layouts/AppLayout.tsx';
 import { TournamentLayout } from './layouts/TournamentLayout.tsx';
 import { TournamentsPage } from './pages/admin/TournamentsPage.tsx';
+import { ResetPasswordPage, VerifyEmailPage } from './pages/auth/AccountLinkPages.tsx';
 import { HomePage } from './pages/HomePage.tsx';
 import { NotFoundPage } from './pages/NotFoundPage.tsx';
 import { BracketHalfPage } from './pages/print/BracketHalfPage.tsx';
@@ -30,6 +31,9 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <HomePage /> },
       { path: 'mis-torneos', element: <TournamentsPage /> },
+      // The links of the account emails.
+      { path: 'verificar', element: <VerifyEmailPage /> },
+      { path: 'restablecer', element: <ResetPasswordPage /> },
       {
         // Tournament dashboard: where everything about one tournament is managed
         path: 'torneos/:slug',
