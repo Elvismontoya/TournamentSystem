@@ -12,8 +12,9 @@ interface ModalProps {
 }
 
 /**
- * Popup built on the native <dialog>: closes with Esc or a click on the backdrop,
- * and keeps keyboard focus inside while open.
+ * Popup built on the native <dialog>: closes with its ✕ button, its own buttons (Cancelar…) or
+ * Esc, never with a click outside it (a stray click would lose what was typed). Keeps keyboard
+ * focus inside while open.
  */
 export function Modal({ open, onClose, title, description, size = 'md', children }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -27,16 +28,10 @@ export function Modal({ open, onClose, title, description, size = 'md', children
   }, [open]);
 
   return (
-    // Backdrop click is a mouse convenience; keyboard users close with Esc (native) or the ✕ button.
-    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
       onClose={onClose}
-      onClick={(event) => {
-        // Only the backdrop area has the <dialog> itself as target.
-        if (event.target === event.currentTarget) onClose();
-      }}
       className={`m-auto w-[calc(100%-2rem)] ${size === 'lg' ? 'max-w-3xl' : 'max-w-xl'} max-h-[calc(100dvh-2rem)] animate-pop overflow-y-auto rounded-3xl border border-white/10 bg-neutral-900 p-0 text-neutral-200 shadow-2xl shadow-black/60 backdrop:bg-black/75 backdrop:backdrop-blur-sm`}
     >
       <div className="p-6 sm:p-7">
