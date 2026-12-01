@@ -1,4 +1,4 @@
-import { CalendarPlus, Clock, Coffee, Printer, Trash2 } from 'lucide-react';
+import { CalendarPlus, Clock, Coffee, Printer, Trash2, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { useOutletContext, useParams } from 'react-router-dom';
 import type { Program, ProgramDay, ProgramItem, ProgramRow } from '../../api/types.ts';
@@ -11,12 +11,14 @@ import { useToast } from '../../components/toast/toastContext.ts';
 import { ApiError } from '../../api/client.ts';
 import { printInPage, printUrl } from '../../features/print/printing.ts';
 import { CellModal } from '../../features/program/CellModal.tsx';
+import { programClashes, type ClashEntry } from '../../features/program/clashes.ts';
 import {
   dayTitle,
   isDrawn,
   minutesOf,
-  placeBlock,
   placeItems,
+  placeTurns,
+  turnQueue,
   type Placement,
   roundKey,
   PAUSE_MINUTES,
@@ -177,6 +179,40 @@ function EventCode({
   );
 }
 
+/** Clashes shown before this many lines are folded into "y N más". */
+const CLASHES_SHOWN = 6;
+
+/** Players programmed in two tables at the same time: a warning above the grids. */
+function ClashList({ clashes }: { clashes: ClashEntry[] }) {
+  if (clashes.length === 0) return null;
+  const hidden = clashes.length - CLASHES_SHOWN;
+  return (
+    <section
+      role="alert"
+      className="flex flex-col gap-2 rounded-2xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-100"
+    >
+      <p className="flex items-center gap-2 font-semibold">
+        <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
+        {clashes.length === 1
+          ? 'Un jugador juega en dos mesas a la vez'
+          : `${String(clashes.length)} veces un jugador juega en dos mesas a la vez`}
+        <span className="font-normal text-red-200/80">(marcadas en rojo en la grilla)</span>
+      </p>
+      <ul className="flex flex-col gap-1 text-xs text-red-100/90">
+        {clashes.slice(0, CLASHES_SHOWN).map(({ date, time, player, seats }) => (
+          <li key={`${date}|${time}|${player.id}`}>
+            <span className="font-semibold">
+              {dayTitle(date).toLocaleLowerCase('es')} · {time} · {player.name}:
+            </span>{' '}
+            {seats.map((seat) => `mesa ${String(seat.table)} (${seat.where})`).join(', ')}
+          </li>
+        ))}
+      </ul>
+      {hidden > 0 && <p className="text-xs text-red-200/80">Y {hidden} más.</p>}
+    </section>
+  );
+}
+
 interface EditingCell {
   dayId: string;
   rowId: string;
@@ -194,6 +230,8 @@ export function ProgramPage() {
   const competition = view.category;
   const { program } = data;
   const allEvents = programEvents(data);
+  // Players in two tables of the same row (a warning: nothing is blocked).
+  const clashes = programClashes(data);
   const event = allEvents.find((entry) => entry.key === competition);
   const tables = settings.tables;
   const used = new Set(
@@ -406,6 +444,8 @@ export function ProgramPage() {
         />
       )}
 
+      <ClashList clashes={clashes.list} />
+
       {days.length === 0 && (
         <EmptyState
           icon={CalendarPlus}
@@ -480,6 +520,7 @@ export function ProgramPage() {
               day={day}
               tables={tables}
               events={allEvents}
+              clashes={clashes.byCell}
               editing={
                 canEdit
                   ? {
@@ -511,7 +552,17 @@ export function ProgramPage() {
           events={drawnEvents}
           defaultCompetition={competition}
           placed={{ groups: placedGroups, matches: placedMatches, rounds: placedRounds }}
-          width={tables - editing.table + 1}
+          {...(() => {
+            // This row's empty tables from the chosen one on ("Solo esta ronda").
+            const free = Array.from(
+              { length: tables - editing.table + 1 },
+              (_, step) => editing.table + step,
+            ).filter((table) => table === editing.table || !editingRow.cells[String(table)]);
+            return {
+              rowFree: free.length,
+              rowTables: { first: editing.table, last: free.at(-1) ?? editing.table },
+            };
+          })()}
           onClose={() => {
             setEditing(null);
           }}
@@ -530,15 +581,16 @@ export function ProgramPage() {
               // A line: this cell and the next empty ones (what doesn't fit goes on in the next
               // rows, or new ones). A block (every group's matches): rows across the tables.
               const newRow = (current: ProgramDay) => nextRow(current, null);
-              const first =
-                placement.kind === 'line'
-                  ? placement.items.at(0)
-                  : placement.lines.flat().find((cell) => cell !== null);
+              const queue =
+                placement.kind === 'turns'
+                  ? turnQueue(placement.competition, placement.groups)
+                  : [];
+              const first = placement.kind === 'line' ? placement.items.at(0) : queue.at(0)?.item;
               if (first && refuse(orderProblem(first, editingRow.id))) return;
               changeDay(editingDay.id, (day) =>
                 placement.kind === 'line'
                   ? placeItems(day, editingRow.id, editing.table, placement.items, tables, newRow)
-                  : placeBlock(day, editingRow.id, editing.table, placement.lines, tables, newRow),
+                  : placeTurns(day, editingRow.id, editing.table, queue, tables, newRow),
               );
             }
             setEditing(null);

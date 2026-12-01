@@ -1,6 +1,7 @@
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { ProgramDay, ProgramRow } from '../../api/types.ts';
+import { clashText, rowKey, type RowClashes } from './clashes.ts';
 import { dayTitle, itemLabel, minutesOf, rowMinutes, timeOf, type ProgramEvent } from './events.ts';
 
 // One day of the event's program (every category) as the federation's sheets show it: the
@@ -83,12 +84,15 @@ export function ProgramGrid({
   tables,
   events,
   editing,
+  clashes,
 }: {
   day: ProgramDay;
   tables: number;
   events: ProgramEvent[];
   /** Left out: a printed (read-only) grid. */
   editing?: GridEditing;
+  /** Players in two tables of a row (marked in red, on screen). */
+  clashes?: RowClashes;
 }) {
   const eventOf = (key: string) => events.find((event) => event.key === key);
   // The cell a drag is over ("rowId|table"), to mark it.
@@ -179,12 +183,22 @@ export function ProgramGrid({
                 // dropped on, whatever its category.
                 const own = editing;
                 const key = `${row.id}|${String(table)}`;
+                // A player of this cell also plays on another table of the row.
+                const clash = item
+                  ? clashes?.get(rowKey(day.date, row.start))?.get(table)
+                  : undefined;
+                const warning = clash ? `Choque: ${clashText(clash)}` : undefined;
                 return (
                   <td
                     key={table}
                     style={item ? { backgroundColor: event?.color ?? '#d9d9d9' } : undefined}
+                    title={warning}
                     className={`${cell} font-medium whitespace-nowrap ${
-                      over === key ? 'outline-2 -outline-offset-2 outline-primary-600' : ''
+                      over === key
+                        ? 'outline-2 -outline-offset-2 outline-primary-600'
+                        : clash
+                          ? 'outline-2 -outline-offset-2 outline-red-600'
+                          : ''
                     }`}
                     onDragOver={
                       own
@@ -231,14 +245,22 @@ export function ProgramGrid({
                         onClick={() => {
                           editing.onCell(row, table);
                         }}
-                        aria-label={`${row.start}, mesa ${String(table)}: ${label || 'vacía'}`}
-                        title={item ? 'Toca para cambiarla o arrástrala a otra mesa' : undefined}
+                        aria-label={`${row.start}, mesa ${String(table)}: ${label || 'vacía'}${warning ? `. ${warning}` : ''}`}
+                        title={
+                          warning ??
+                          (item ? 'Toca para cambiarla o arrástrala a otra mesa' : undefined)
+                        }
                         className={`block h-full min-h-7 w-full px-1 ${
                           item
                             ? 'cursor-grab hover:brightness-95 active:cursor-grabbing'
                             : 'text-neutral-300 hover:bg-primary-50 hover:text-primary-600'
                         }`}
                       >
+                        {clash && (
+                          <span className="mr-1 font-bold text-red-700" aria-hidden="true">
+                            ⚠
+                          </span>
+                        )}
                         {label || '+'}
                       </button>
                     ) : (

@@ -114,52 +114,12 @@ function placeRest(
 }
 
 /**
- * The day with a block of `lines` placed from a cell on: each line in a row (the cell's row,
- * then the next ones, pauses skipped, new rows at the end if needed), its items across the
- * tables from that one (null leaves a table as it is). An item whose table is taken, or beyond
- * the last, goes to the first empty table after the block.
- */
-export function placeBlock(
-  day: ProgramDay,
-  rowId: string,
-  table: number,
-  lines: (ProgramItem | null)[][],
-  tables: number,
-  newRow: (day: ProgramDay) => ProgramRow,
-): ProgramDay {
-  const start = day.rows.findIndex((row) => row.id === rowId);
-  if (start < 0 || tables < 1) return day;
-  let result: ProgramDay = {
-    ...day,
-    rows: day.rows.map((row) => ({ ...row, cells: { ...row.cells } })),
-  };
-  const leftovers: ProgramItem[] = [];
-  let index = start;
-  for (const line of lines) {
-    while (index < result.rows.length && result.rows.at(index)?.pause !== null) index++;
-    let row = result.rows.at(index);
-    if (index >= result.rows.length || !row) {
-      row = newRow(result);
-      result = { ...result, rows: [...result.rows, row] };
-      index = result.rows.length - 1;
-    }
-    for (const [offset, item] of line.entries()) {
-      if (!item) continue;
-      const number = table + offset;
-      if (number > tables || row.cells[String(number)]) leftovers.push(item);
-      else row.cells[String(number)] = item;
-    }
-    index++;
-  }
-  return placeRest(result, index, leftovers, tables, newRow);
-}
-
-/**
- * What a cell brings: a line of items (this cell, then the next empty ones: placeItems) or a
- * block of rows across the tables from this one (placeBlock).
+ * What a cell brings: a line of items (this cell, then the next empty ones: placeItems), or
+ * every group's matches turn by turn (placeTurns).
  */
 export type Placement =
-  { kind: 'line'; items: ProgramItem[] } | { kind: 'block'; lines: (ProgramItem | null)[][] };
+  | { kind: 'line'; items: ProgramItem[] }
+  | { kind: 'turns'; competition: string; groups: GroupTurns[] };
 
 /**
  * Matches of a group played at the same time (a "turn" of its order of play): half its
@@ -171,60 +131,104 @@ export const groupTurnSize = (players: number) => Math.max(1, Math.floor(players
 export const groupPlayers = (matches: readonly (readonly [number, number])[]) =>
   matches.reduce((size, [home, away]) => Math.max(size, home + 1, away + 1), 0);
 
+/** Every group's matches still to program, for turnQueue (see TurnQueue). */
+export interface GroupTurns {
+  groupIndex: number;
+  /** Its matches not in the program yet, by their place in the order of play. */
+  matchIndexes: number[];
+  /** Matches it plays at the same time (groupTurnSize). */
+  perTurn: number;
+}
+
+type TurnEntry = { group: number; round: number; slot: number; item: ProgramItem };
+
 /**
- * Every group's matches as a block of rows, turn by turn: each group plays its matches in
- * order of play, a turn at a time (`perTurn` matches that share no player: 1-3 and 2-4 in a
- * group of 4). First every group's 1st turn (GR1, GR2… across the tables, then the next row),
- * then every group's 2nd turn, and so on. Each row is filled up to `width` tables with the next
- * matches that can be played: a group only plays a turn once its previous one is in an earlier
- * row, and never two turns in the same row.
+ * Every group's matches in the order they go into the rows, turn by turn: each group plays
+ * its matches in order of play, a turn at a time (`perTurn` matches that share no player: 1-3
+ * and 2-4 in a group of 4). First every group's 1st turn (GR1 1-3, GR2 1-3… GR1 2-4, GR2
+ * 2-4…), then every group's 2nd turn, and so on. A match's turn comes from its place in the
+ * order of play, so matches already in the program don't shift the rest.
  */
-export function groupMatchBlock(
-  competition: string,
-  groups: { groupIndex: number; matchIndexes: number[]; perTurn: number }[],
-  width: number,
-): ProgramItem[][] {
-  // In order: turn by turn; inside a turn, its 1st match of every group, then its 2nd…
-  // (GR1 1-3, GR2 1-3… GR1 2-4, GR2 2-4…). A match's turn comes from its place in the order
-  // of play, so matches already in the program don't shift the rest.
-  const turnOf = (perTurn: number, matchIndex: number) => ({
-    round: Math.floor(matchIndex / Math.max(1, perTurn)),
-    slot: matchIndex % Math.max(1, perTurn),
-  });
-  const pending = groups
+export function turnQueue(competition: string, groups: GroupTurns[]): TurnEntry[] {
+  return groups
     .flatMap((entry, group) =>
-      entry.matchIndexes.map((matchIndex) => {
-        const item: ProgramItem = {
-          kind: 'match',
-          competition,
-          groupIndex: entry.groupIndex,
-          matchIndex,
+      entry.matchIndexes.map((matchIndex): TurnEntry => {
+        const perTurn = Math.max(1, entry.perTurn);
+        return {
+          group,
+          round: Math.floor(matchIndex / perTurn),
+          slot: matchIndex % perTurn,
+          item: { kind: 'match', competition, groupIndex: entry.groupIndex, matchIndex },
         };
-        return { group, ...turnOf(entry.perTurn, matchIndex), item };
       }),
     )
     .toSorted((a, b) => a.round - b.round || a.slot - b.slot || a.group - b.group);
-  const lines: ProgramItem[][] = [];
-  while (pending.length > 0) {
-    // The round each group can play in this row: its first with matches still to place.
-    const next = new Map<number, number>();
-    for (const entry of pending) {
-      next.set(entry.group, Math.min(next.get(entry.group) ?? entry.round, entry.round));
-    }
-    // A later round waits for a later row (the group's previous one is still being placed).
-    const line: ProgramItem[] = [];
-    for (let index = 0; index < pending.length && line.length < width;) {
-      const entry = pending.at(index);
-      if (entry && next.get(entry.group) === entry.round) {
-        line.push(entry.item);
-        pending.splice(index, 1);
-      } else {
-        index++;
-      }
-    }
-    lines.push(line);
+}
+
+/**
+ * The next matches of `queue` for one row of `count` tables (taking them out of it): a group
+ * only plays a turn once its previous one is in an earlier row, and never two turns in a row.
+ */
+export function takeTurnRow(queue: TurnEntry[], count: number): ProgramItem[] {
+  // The turn each group can play in this row: its first with matches still to place.
+  const next = new Map<number, number>();
+  for (const entry of queue) {
+    next.set(entry.group, Math.min(next.get(entry.group) ?? entry.round, entry.round));
   }
-  return lines;
+  const line: ProgramItem[] = [];
+  for (let index = 0; index < queue.length && line.length < count;) {
+    const entry = queue.at(index);
+    if (entry && next.get(entry.group) === entry.round) {
+      line.push(entry.item);
+      queue.splice(index, 1);
+    } else {
+      index++;
+    }
+  }
+  return line;
+}
+
+/**
+ * The day with every group's matches placed turn by turn (turnQueue) in the empty tables of
+ * its rows: in the chosen row from the chosen table on, then in every row after it from table
+ * 1 (what other categories left free too), pauses skipped, and new rows at the end when they
+ * don't fit.
+ */
+export function placeTurns(
+  day: ProgramDay,
+  rowId: string,
+  table: number,
+  queue: TurnEntry[],
+  tables: number,
+  newRow: (day: ProgramDay) => ProgramRow,
+): ProgramDay {
+  const start = day.rows.findIndex((row) => row.id === rowId);
+  if (start < 0 || tables < 1) return day;
+  let result: ProgramDay = {
+    ...day,
+    rows: day.rows.map((row) => ({ ...row, cells: { ...row.cells } })),
+  };
+  const pending = [...queue];
+  let index = start;
+  while (pending.length > 0) {
+    while (index < result.rows.length && result.rows.at(index)?.pause !== null) index++;
+    let row = result.rows.at(index);
+    if (index >= result.rows.length || !row) {
+      row = newRow(result);
+      result = { ...result, rows: [...result.rows, row] };
+      index = result.rows.length - 1;
+    }
+    const from = index === start ? table : 1;
+    const target = row;
+    const free = Array.from({ length: tables - from + 1 }, (_, step) => from + step).filter(
+      (number) => !target.cells[String(number)],
+    );
+    takeTurnRow(pending, free.length).forEach((item, at) => {
+      target.cells[String(free[at] ?? 0)] = item;
+    });
+    index++;
+  }
+  return result;
 }
 
 /** Order of each row in the program (by day, then its place in the day), by its id. */

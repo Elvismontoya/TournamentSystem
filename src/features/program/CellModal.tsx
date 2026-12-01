@@ -4,12 +4,13 @@ import { Modal } from '../../components/Modal.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { Field } from '../../components/ui/form.tsx';
 import {
-  groupMatchBlock,
   groupMatchLabel,
   groupPlayers,
   groupTurnSize,
   roundKey,
   roundName,
+  takeTurnRow,
+  turnQueue,
   type Placement,
   type ProgramEvent,
 } from './events.ts';
@@ -49,7 +50,8 @@ export function CellModal({
   events,
   defaultCompetition,
   placed,
-  width,
+  rowFree,
+  rowTables,
   onSave,
   onClose,
 }: {
@@ -61,8 +63,10 @@ export function CellModal({
   /** The one chosen for a new cell (the page's category). */
   defaultCompetition: string;
   placed: Placed;
-  /** Tables from this one to the last (how wide a block of groups can be). */
-  width: number;
+  /** Empty tables of this row from this one on (this one included): "Solo esta ronda". */
+  rowFree: number;
+  /** "Mesa 3" to "Mesa 8": where "Solo esta ronda" puts them. */
+  rowTables: { first: number; last: number };
   /** What goes from this cell on (null clears this cell). */
   onSave: (placement: Placement | null) => void;
   onClose: () => void;
@@ -143,6 +147,8 @@ export function CellModal({
   const nothingLeft = kinds.length === 0;
   const [allGroups, setAllGroups] = useState(!item);
   const [descending, setDescending] = useState(false);
+  // Only this row's empty tables (one round of matches), not the next rows.
+  const [oneRow, setOneRow] = useState(false);
   const [match, setMatch] = useState(String((item?.kind === 'match' ? item.matchIndex : 0) + 1));
   const [chosenRound, setRound] = useState(
     item?.kind === 'round' ? roundValue(item.players, item.thirdPlace) : '',
@@ -182,6 +188,18 @@ export function CellModal({
   const roundCells = item ? 1 : Math.max(1, roundTotal - roundPlaced);
 
   const build = (): Placement => {
+    const placement = fullPlacement();
+    if (!oneRow) return placement;
+    // Only this row: the first ones that fit its empty tables (for every group's matches,
+    // only their next turn, so no group plays twice in the row); the rest wait.
+    const items =
+      placement.kind === 'line'
+        ? placement.items.slice(0, rowFree)
+        : takeTurnRow(turnQueue(placement.competition, placement.groups), rowFree);
+    return { kind: 'line', items };
+  };
+
+  const fullPlacement = (): Placement => {
     if (kind === 'group') {
       const indexes = everyGroup ? inOrder(freeGroups) : [groupNumber - 1];
       return {
@@ -191,10 +209,7 @@ export function CellModal({
     }
     if (kind === 'match') {
       if (everyGroup) {
-        return {
-          kind: 'block',
-          lines: groupMatchBlock(competition, inOrder(freeMatches), width),
-        };
+        return { kind: 'turns', competition, groups: inOrder(freeMatches) };
       }
       return {
         kind: 'line',
@@ -219,13 +234,31 @@ export function CellModal({
     : 'Solo este grupo, en esta mesa. Los marcados con ✓ ya están en la programación.';
   const matchCount = freeMatches.reduce((sum, entry) => sum + entry.matchIndexes.length, 0);
   const matchNote = everyGroup
-    ? `Van los ${plural(matchCount, 'partido', 'partidos')} de ${plural(freeMatches.length, 'grupo', 'grupos')} que aún no están en la programación, llenando solas las ${plural(width, 'mesa', 'mesas')} desde esta, fila por fila. Cada grupo juega a la vez los partidos que no comparten jugador (1-3 y 2-4 en un grupo de 4; uno en un grupo de 3), en su orden de juego: primero ese turno de todos los grupos, luego el siguiente, y así (se agregan rondas si hace falta).`
+    ? `Van los ${plural(matchCount, 'partido', 'partidos')} de ${plural(freeMatches.length, 'grupo', 'grupos')} que aún no están en la programación, llenando solas las mesas libres: en esta fila desde esta mesa, y en las siguientes desde la mesa 1 (también las que dejó libres otra categoría). Cada grupo juega a la vez los partidos que no comparten jugador (1-3 y 2-4 en un grupo de 4; uno en un grupo de 3), en su orden de juego: primero ese turno de todos los grupos, luego el siguiente, y así (se agregan rondas si hace falta).`
     : 'Solo este partido, en esta mesa. En el orden de juego del grupo; los marcados con ✓ ya están en la programación.';
   // What a new round will take, said before saving.
   const roundNote =
     roundTotal - roundPlaced <= 0
       ? `Los ${plural(roundTotal, 'partido', 'partidos')} de esta ronda ya están en la programación: se agrega una mesa más.`
       : `${roundPlaced > 0 ? `Faltan ${plural(roundTotal - roundPlaced, 'partido', 'partidos')} de ${String(roundTotal)}` : `La ronda tiene ${plural(roundTotal, 'partido', 'partidos')}`}: ${roundCells === 1 ? 'ocupa esta mesa' : `ocupa ${String(roundCells)} mesas, ${spread}`}.`;
+
+  // "Solo esta ronda": offered on a new cell when more than one thing would be placed.
+  const fullCount = (() => {
+    if (item || !valid) return 0;
+    const placement = fullPlacement();
+    return placement.kind === 'line'
+      ? placement.items.length
+      : placement.groups.reduce((sum, group) => sum + group.matchIndexes.length, 0);
+  })();
+  const rowCount = (() => {
+    if (!oneRow || fullCount === 0) return 0;
+    const placement = build();
+    return placement.kind === 'line' ? placement.items.length : 0;
+  })();
+  const tablesText =
+    rowTables.first === rowTables.last
+      ? `la mesa ${String(rowTables.first)}`
+      : `las mesas ${String(rowTables.first)} a ${String(rowTables.last)}`;
 
   return (
     <Modal open onClose={onClose} title="Celda de la programación" description={title}>
@@ -418,6 +451,33 @@ export function CellModal({
               ))}
             </select>
           </Field>
+        )}
+
+        {fullCount > 1 && (
+          <div className="flex flex-col gap-1.5">
+            <label className="flex w-fit cursor-pointer items-center gap-2.5 text-sm text-neutral-200">
+              <input
+                type="checkbox"
+                checked={oneRow}
+                onChange={(change) => {
+                  setOneRow(change.target.checked);
+                }}
+                className="size-4 accent-primary-500"
+              />
+              Solo esta ronda ({tablesText})
+            </label>
+            {oneRow && (
+              <p className="text-xs text-neutral-400">
+                Van{' '}
+                {kind === 'group'
+                  ? plural(rowCount, 'grupo', 'grupos')
+                  : plural(rowCount, 'partido', 'partidos')}{' '}
+                en las mesas libres de esta fila
+                {kind === 'match' && everyGroup ? ' (el siguiente turno de cada grupo)' : ''}; lo
+                que no quepa queda sin programar para ponerlo en otra fila.
+              </p>
+            )}
+          </div>
         )}
 
         <div className="flex flex-wrap justify-end gap-3">
