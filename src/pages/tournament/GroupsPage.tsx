@@ -17,8 +17,6 @@ import { Button } from '../../components/ui/Button.tsx';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
 import { Card } from '../../components/ui/Card.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
-import { Pagination } from '../../components/ui/Pagination.tsx';
-import { pageCount, pageOf } from '../../components/ui/pageSize.ts';
 import { SectionHeader } from '../../components/ui/SectionHeader.tsx';
 import {
   groupMatchesQuery,
@@ -32,9 +30,6 @@ import { GroupPosition, PlayerBib } from '../../features/groupStage/PlayerBadges
 import { TieBreakPanel } from '../../features/groupStage/TieBreakPanel.tsx';
 import { TieOrderModal } from '../../features/groupStage/TieOrderModal.tsx';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
-
-/** Groups shown at a time. */
-const GROUPS_PER_PAGE = 4;
 
 /** "4 grupos de 4" or "5 grupos: 1 de 4 y 4 de 3". */
 function describeSizes(sizes: number[]): string {
@@ -150,7 +145,9 @@ function DrawSetup({
               <p className="font-display text-xs font-semibold tracking-[0.18em] text-neutral-500 uppercase">
                 {label}
               </p>
-              <p className="mt-1 font-poster text-3xl tracking-tight text-white uppercase">{value}</p>
+              <p className="mt-1 font-poster text-3xl tracking-tight text-white uppercase">
+                {value}
+              </p>
             </div>
           ))}
         </div>
@@ -587,9 +584,6 @@ export function GroupsPage() {
   // "Volver a sortear" goes back to the draw setup to choose the group size again.
   const [redrawing, setRedrawing] = useState(false);
   const [printing, setPrinting] = useState(false);
-  const [page, setPage] = useState(1);
-  // Groups per page: 4 to start, any number typed, or SHOW_ALL («Todos»).
-  const [pageSize, setPageSize] = useState(GROUPS_PER_PAGE);
 
   if (!groupStage) {
     // Only the organizer draws; anyone else just sees that there are no groups yet.
@@ -629,15 +623,12 @@ export function GroupsPage() {
     );
   }
 
-  const matchingGroups = groups
+  // Every group (the search narrows them down).
+  const visibleGroups = groups
     .map((group, groupIndex) => ({ group, groupIndex }))
     .filter(({ group }) => groupMatchesQuery(group, query));
-  // Up to GROUPS_PER_PAGE groups at a time (or all of them); the page kept within the pages.
-  const currentPage = Math.min(page, pageCount(matchingGroups.length, pageSize));
-  const visibleGroups = pageOf(matchingGroups, currentPage, pageSize);
   // Only highlight names for a player search, not for a group number search.
   const playerQuery = groupNumberFromQuery(query) === null ? query : '';
-
 
   return (
     <div className="flex flex-col gap-6">
@@ -695,13 +686,7 @@ export function GroupsPage() {
           <span className="text-sm text-neutral-400">de {totalMatches} partidos jugados</span>
         </p>
         <div className="w-full sm:w-auto">
-          <GroupFilterBar
-            query={query}
-            onQueryChange={(value) => {
-              setQuery(value);
-              setPage(1);
-            }}
-          />
+          <GroupFilterBar query={query} onQueryChange={setQuery} />
         </div>
       </div>
 
@@ -746,23 +731,6 @@ export function GroupsPage() {
               />
             ))}
           </div>
-        </div>
-      )}
-
-      {(matchingGroups.length > GROUPS_PER_PAGE || pageSize !== GROUPS_PER_PAGE) && (
-        <div className="overflow-hidden rounded-3xl border border-white/10 bg-neutral-900/45 [&>nav]:border-t-0">
-          <Pagination
-            page={currentPage}
-            pageSize={pageSize}
-            freeSize
-            total={matchingGroups.length}
-            label="grupos"
-            onPageChange={setPage}
-            onPageSizeChange={(size) => {
-              setPageSize(size);
-              setPage(1);
-            }}
-          />
         </div>
       )}
 

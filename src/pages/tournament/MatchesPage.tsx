@@ -1,7 +1,5 @@
 import { ChevronDown, Info, Printer, Shuffle } from 'lucide-react';
 import { Button } from '../../components/ui/Button.tsx';
-import { Pagination } from '../../components/ui/Pagination.tsx';
-import { pageCount, pageOf } from '../../components/ui/pageSize.ts';
 import { PrintGroupsModal } from '../../features/print/PrintGroupsModal.tsx';
 import { PrintLink } from '../../features/print/PrintLink.tsx';
 import { groupMatchNumber } from '../../features/print/printing.ts';
@@ -24,9 +22,6 @@ import { MatchScheduleControl } from '../../features/matches/MatchScheduleContro
 import { ScoreCard } from '../../features/matches/ScoreCard.tsx';
 import { bestOfLabel, setRuleText, walkoverText } from '../../features/tournament/settingsText.ts';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
-
-/** Groups shown at a time, each with its matches (as in Grupos). */
-const GROUPS_PER_PAGE = 4;
 
 const KNOCKOUT_STARTED =
   'Las llaves ya tienen resultados: los partidos de grupo no se pueden cambiar.';
@@ -137,9 +132,6 @@ export function MatchesPage() {
     useOutletContext<Tournament>();
   const [query, setQuery] = useState('');
   const [printing, setPrinting] = useState(false);
-  const [page, setPage] = useState(1);
-  // Groups per page: 4 to start, any number typed, or SHOW_ALL («Todos»).
-  const [pageSize, setPageSize] = useState(GROUPS_PER_PAGE);
   // Groups opened or closed by hand; the others follow whether all their matches are played.
   const [opened, setOpened] = useState<Partial<Record<string, boolean>>>({});
   const groups = view.groupStage?.groups;
@@ -167,7 +159,7 @@ export function MatchesPage() {
   // A bare number ("3") is group 3 (all its matches) as well as the player with Nr. 3.
   const groupNumber = groupNumberFromQuery(query);
   const bareNumber = bareNumberFromQuery(query);
-  const matchingGroups = groups
+  const visibleGroups = groups
     .map((group, groupIndex) => ({
       group,
       groupIndex,
@@ -180,9 +172,6 @@ export function MatchesPage() {
       }),
     }))
     .filter(({ matches }) => matches.length > 0);
-  // Up to GROUPS_PER_PAGE groups (with their matches) at a time, or all of them.
-  const currentPage = Math.min(page, pageCount(matchingGroups.length, pageSize));
-  const visibleGroups = pageOf(matchingGroups, currentPage, pageSize);
 
   return (
     <div className="flex flex-col gap-6">
@@ -220,13 +209,7 @@ export function MatchesPage() {
       {/* The search stays under the top bar (h-16 + its border) while scrolling the matches.
           Only the box floats: the strip around it is see-through and lets clicks pass. */}
       <div className="pointer-events-none sticky top-[65px] z-10 -my-3 py-3 [&_input]:shadow-lg [&_input]:shadow-black/40 [&_label]:pointer-events-auto">
-        <GroupFilterBar
-          query={query}
-          onQueryChange={(value) => {
-            setQuery(value);
-            setPage(1);
-          }}
-        />
+        <GroupFilterBar query={query} onQueryChange={setQuery} />
       </div>
 
       {visibleGroups.length === 0 && (
@@ -304,27 +287,6 @@ export function MatchesPage() {
           );
         })}
       </div>
-
-      {(matchingGroups.length > GROUPS_PER_PAGE || pageSize !== GROUPS_PER_PAGE) && (
-        <div className="overflow-hidden rounded-3xl border border-white/10 bg-neutral-900/45 [&>nav]:border-t-0">
-          <Pagination
-            page={currentPage}
-            pageSize={pageSize}
-            freeSize
-            total={matchingGroups.length}
-            label="grupos"
-            onPageChange={(next) => {
-              setPage(next);
-              // The pages are long (every match of six groups): start the new one at the top.
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            onPageSizeChange={(size) => {
-              setPageSize(size);
-              setPage(1);
-            }}
-          />
-        </div>
-      )}
 
       <p className="flex items-start gap-2 text-sm text-neutral-400">
         <Info className="mt-0.5 size-4 shrink-0 text-primary-300" aria-hidden="true" />
