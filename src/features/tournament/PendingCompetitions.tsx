@@ -1,0 +1,143 @@
+import { ArrowRight, Check, Trophy } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import type { CategoryView } from '../../api/types.ts';
+import { Card } from '../../components/ui/Card.tsx';
+
+/** What a competition still lacks, and the section where it's done. */
+interface Pending {
+  competition: CategoryView;
+  /** "Falta sortear los grupos", "Grupos: 12 de 30 partidos"… */
+  text: string;
+  /** Section to go to (relative to the tournament). */
+  to: 'grupos' | 'partidos' | 'llaves';
+  /** 0 to 1: how far along it is (for the bar). */
+  progress: number;
+}
+
+function pendingOf(competition: CategoryView): Pending | null {
+  const { groupStage, knockout } = competition;
+  if (competition.finished) return null;
+  if (!groupStage) {
+    return { competition, text: 'Falta sortear los grupos', to: 'grupos', progress: 0 };
+  }
+  if (groupStage.played < groupStage.total || competition.singleGroup) {
+    // The groups are half the way; with a single group, the whole way (there's no bracket).
+    const share = competition.singleGroup ? 1 : 0.5;
+    return {
+      competition,
+      text: `Grupos: ${String(groupStage.played)} de ${String(groupStage.total)} partidos`,
+      to: 'partidos',
+      progress: groupStage.total === 0 ? 0 : (groupStage.played / groupStage.total) * share,
+    };
+  }
+  if (!knockout) {
+    return { competition, text: 'Falta sortear las llaves', to: 'llaves', progress: 0.5 };
+  }
+  return {
+    competition,
+    text: `Llaves: ${String(knockout.played)} de ${String(knockout.playable)} partidos`,
+    to: 'llaves',
+    progress: 0.5 + (knockout.playable === 0 ? 0 : (knockout.played / knockout.playable) * 0.5),
+  };
+}
+
+/**
+ * The tournament's competitions (category × division) with players that are not over yet:
+ * what each one lacks, with a shortcut to it. The finished ones are listed below, with their
+ * champion.
+ */
+export function PendingCompetitions({
+  competitions,
+  onSelect,
+}: {
+  /** Every competition of the tournament. */
+  competitions: CategoryView[];
+  /** Shows that competition in every section. */
+  onSelect: (competition: string) => void;
+}) {
+  const navigate = useNavigate();
+  const playing = competitions.filter((competition) => competition.registered > 0);
+  const pending = playing.map(pendingOf).filter((entry): entry is Pending => entry !== null);
+  const finished = playing.filter((competition) => competition.finished);
+  // Nobody registered yet: no category is played.
+  if (playing.length === 0) return null;
+
+  return (
+    <section aria-labelledby="pending-heading" className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h2 id="pending-heading" className="text-lg font-semibold">
+          {pending.length === 0 ? 'Todas las categorías terminadas' : 'Categorías por completar'}
+        </h2>
+        <p className="font-display text-sm text-neutral-300">
+          {finished.length} de {playing.length} terminadas
+        </p>
+      </div>
+
+      {pending.length > 0 && (
+        <Card className="p-0">
+          <ul className="divide-y divide-white/10">
+            {pending.map(({ competition, text, to, progress }) => (
+              <li key={competition.name}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSelect(competition.name);
+                    void navigate(to);
+                  }}
+                  className="group grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-5 py-3 text-left transition-colors hover:bg-white/5 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_8rem_auto]"
+                >
+                  <span className="truncate font-display font-medium text-white">
+                    {competition.name}
+                    <span className="ml-2 text-xs font-normal text-neutral-500">
+                      {competition.registered} jug.
+                    </span>
+                  </span>
+                  <span className="col-start-1 text-sm text-neutral-400 sm:col-start-auto">
+                    {text}
+                  </span>
+                  <span
+                    className="col-start-1 h-1.5 overflow-hidden rounded-full bg-neutral-800 sm:col-start-auto"
+                    role="progressbar"
+                    aria-label={`Avance de ${competition.name}`}
+                    aria-valuenow={Math.round(progress * 100)}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                  >
+                    <span
+                      className="block h-full rounded-full bg-primary-500"
+                      style={{ width: `${String(Math.round(progress * 100))}%` }}
+                    />
+                  </span>
+                  <ArrowRight
+                    className="col-start-2 row-span-3 row-start-1 size-4 text-neutral-500 transition-transform group-hover:translate-x-0.5 group-hover:text-white sm:col-start-auto sm:row-span-1 sm:row-start-auto"
+                    aria-hidden="true"
+                  />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {finished.length > 0 && (
+        <ul className="flex flex-wrap gap-2">
+          {finished.map((competition) => (
+            <li
+              key={competition.name}
+              className="flex items-center gap-1.5 rounded-full border border-secondary-500/30 bg-secondary-500/10 px-3 py-1 text-xs text-secondary-200"
+            >
+              <Check className="size-3.5" aria-hidden="true" />
+              <span className="font-medium">{competition.name}</span>
+              {competition.champion && (
+                <>
+                  <Trophy className="ml-1 size-3 text-secondary-300" aria-hidden="true" />
+                  <span className="text-secondary-300">{competition.champion.name}</span>
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

@@ -20,7 +20,15 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import { Link, NavLink, Outlet, useLocation, useOutletContext, useParams } from 'react-router-dom';
+import {
+  Link,
+  NavLink,
+  Outlet,
+  useLocation,
+  useMatch,
+  useOutletContext,
+  useParams,
+} from 'react-router-dom';
 import { Badge } from '../components/ui/Badge.tsx';
 import { ButtonLink } from '../components/ui/ButtonLink.tsx';
 import { useAuth } from '../features/auth/authContext.ts';
@@ -105,6 +113,8 @@ function TournamentPages() {
   const { pathname } = useLocation();
   // Loaded once here and shared by every section (Outlet context).
   const state = useTournament(slug);
+  // The summary is the whole tournament's: no competition to choose there.
+  const onSummary = useMatch('/torneos/:slug') !== null;
   // On a phone the sections are a row that scrolls sideways: keep the current one in view.
   const sectionsRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -144,7 +154,7 @@ function TournamentPages() {
 
   const { tournament } = state;
   const { name, settings } = tournament.view;
-  const status = tournamentStatus(tournament.view);
+  const status = tournamentStatus(tournament.data);
   const details: [LucideIcon, string | null][] = [
     [Table2, settings.sport],
     [ListOrdered, settings.format],
@@ -187,8 +197,9 @@ function TournamentPages() {
         </div>
       </PhotoBanner>
 
-      {/* Each category and division plays its own competition: every section shows the chosen one. */}
-      <CompetitionPicker tournament={tournament} />
+      {/* Each category and division plays its own competition: every section shows the chosen
+          one (but the summary, which is the whole tournament's). */}
+      {!onSummary && <CompetitionPicker tournament={tournament} />}
 
       <div className="mt-6 flex flex-col gap-6 lg:flex-row lg:gap-8 2xl:gap-12">
         <nav

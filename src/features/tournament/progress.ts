@@ -1,9 +1,23 @@
-// Where the tournament stands, derived from the API's view (no extra requests): status,
-// setup steps and the start countdown. Display only: the rules
-// (who won, who advances) are already decided by the server.
+// Where the whole tournament stands (every category), derived from what the API returned (no
+// extra requests): status, setup steps and the start countdown. Display only: the rules (who
+// won, who advances) are already decided by the server.
 
-import type { TournamentView } from '../../api/types.ts';
+import type { CategoryView, Settings, TournamentData } from '../../api/types.ts';
 import { dateRangeText } from './settingsText.ts';
+
+/**
+ * The competitions (category × division) that are played: those with players. While nobody
+ * is registered, none.
+ */
+export function playedCompetitions(data: TournamentData): CategoryView[] {
+  return data.categories.filter((competition) => competition.registered > 0);
+}
+
+/** Every competition played is over (and there is at least one). */
+export function tournamentFinished(data: TournamentData): boolean {
+  const played = playedCompetitions(data);
+  return played.length > 0 && played.every((competition) => competition.finished);
+}
 
 /* ---------- Status ---------- */
 
@@ -17,18 +31,16 @@ export const STATUS_LABEL: Record<TournamentStatus, string> = {
 };
 
 /**
- * Borrador (nobody registered) → Inscripciones → En curso (first result) → Finalizado
- * (knockout decided with its 3rd place if played, or a single group fully played).
+ * Borrador (nobody registered) → Inscripciones → En curso (a first result in any category) →
+ * Finalizado (every category with players is over).
  */
-export function tournamentStatus({
-  players,
-  groupStage,
-  knockout,
-  finished,
-}: TournamentView): TournamentStatus {
-  if (finished) return 'finished';
-  if (groupStage?.hasResults || knockout?.hasResults) return 'playing';
-  if (players.length > 0) return 'registration';
+export function tournamentStatus(data: TournamentData): TournamentStatus {
+  if (tournamentFinished(data)) return 'finished';
+  const started = data.categories.some(
+    ({ groupStage, knockout }) => groupStage?.hasResults || knockout?.hasResults,
+  );
+  if (started) return 'playing';
+  if (data.players.length > 0) return 'registration';
   return 'draft';
 }
 
@@ -43,74 +55,98 @@ export interface SetupStep {
   action?: { label: string; to: string };
 }
 
+/** "1 categoría", "3 categorías". */
+const categoriesText = (count: number) =>
+  `${String(count)} ${count === 1 ? 'categoría' : 'categorías'}`;
+
 /**
- * Steps from registration to the champion. The first one not done is the current one.
- * A single group has no knockout: once its matches are played, the competition is over.
+ * Steps of the whole tournament, from registration to the last bracket: each step is done when
+ * every category with players has done it. The first one not done is the current one.
+ * A single group has no knockout: once its matches are played, its category is over.
  */
-export function setupSteps(view: TournamentView): SetupStep[] {
-  const { players, settings, groupStage, knockout, singleGroup, champion } = view;
-  const enough = players.length >= settings.minGroupSize;
+export function setupSteps(data: TournamentData): SetupStep[] {
+  const { players, settings } = data;
+  const played = playedCompetitions(data);
+  const drawn = played.filter((competition) => competition.groupStage !== null);
+  // Categories that go on to a bracket (not a single group).
+  const withBracket = played.filter((competition) => !competition.singleGroup);
+  const bracketDrawn = withBracket.filter((competition) => competition.knockout !== null);
+  const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
+  const groupPlayed = sum(drawn.map((competition) => competition.groupStage?.played ?? 0));
+  const groupTotal = sum(drawn.map((competition) => competition.groupStage?.total ?? 0));
+  const bracketPlayed = sum(bracketDrawn.map((competition) => competition.knockout?.played ?? 0));
+  const bracketTotal = sum(bracketDrawn.map((competition) => competition.knockout?.playable ?? 0));
+  // Each category needs enough players for a group (or is already drawn).
+  const short = played.filter(
+    (competition) =>
+      competition.groupStage === null && competition.registered < settings.minGroupSize,
+  );
   const groupsDone =
-    groupStage !== null && groupStage.total > 0 && groupStage.played === groupStage.total;
+    drawn.length === played.length &&
+    played.every(
+      ({ groupStage }) =>
+        groupStage !== null && groupStage.total > 0 && groupStage.played === groupStage.total,
+    );
+
+  let registration = `${String(players.length)} inscritos en ${categoriesText(played.length)}.`;
+  if (played.length === 0) registration = 'Aún no hay inscritos.';
+  else if (short.length > 0) {
+    const names = short.map((competition) => competition.name).join(', ');
+    registration = `${String(players.length)} inscritos. Con menos de ${String(settings.minGroupSize)} no se sortea: ${names}.`;
+  }
+  const drawText = settings.seeded
+    ? 'Los mejores del ranking encabezan los grupos; el resto va en serpiente por ranking, separando delegaciones.'
+    : 'Todos los jugadores se reparten al azar, separando delegaciones.';
 
   const steps: (Omit<SetupStep, 'state'> & { done: boolean })[] = [
     {
       title: 'Inscribir participantes',
-      text: enough
-        ? `${String(players.length)} inscritos.`
-        : `Se necesitan al menos ${String(settings.minGroupSize)} para sortear (hay ${String(players.length)}).`,
-      done: enough || groupStage !== null,
+      text: registration,
+      done: played.length > 0 && short.length === 0,
       action: { label: 'Añadir participantes', to: 'participantes' },
     },
     {
       title: 'Sortear los grupos',
-      text: groupStage
-        ? singleGroup
-          ? 'Grupo único: su tabla es el resultado final (no hay llaves).'
-          : `${String(groupStage.groups.length)} grupos sorteados.`
-        : settings.seeded
-          ? 'Los mejores del ranking encabezan los grupos; el resto va en serpiente por ranking, separando delegaciones.'
-          : 'Todos los jugadores se reparten al azar, separando delegaciones.',
-      done: groupStage !== null,
+      text:
+        played.length === 0
+          ? drawText
+          : `${String(drawn.length)} de ${categoriesText(played.length)} con grupos sorteados.`,
+      done: played.length > 0 && drawn.length === played.length,
       action: { label: 'Sortear grupos', to: 'grupos' },
     },
     {
-      title: singleGroup ? 'Jugar el grupo único' : 'Jugar la fase de grupos',
+      title: 'Jugar la fase de grupos',
       text:
-        singleGroup && groupsDone && champion
-          ? `Campeón: ${champion.name}.`
-          : groupStage
-            ? `${String(groupStage.played)} de ${String(groupStage.total)} partidos jugados.`
-            : 'Carga los resultados set por set; las tablas se calculan solas.',
-      done: groupsDone,
+        groupTotal > 0
+          ? `${String(groupPlayed)} de ${String(groupTotal)} partidos jugados.`
+          : 'Carga los resultados set por set; las tablas se calculan solas.',
+      done: played.length > 0 && groupsDone,
       action: { label: 'Ir a partidos', to: 'partidos' },
     },
   ];
-  if (!singleGroup) {
+  // Every category a single group: there are no brackets.
+  if (played.length === 0 || withBracket.length > 0) {
     steps.push(
       {
         title: 'Sortear las llaves',
-        text: knockout
-          ? `Cuadro de ${String(knockout.size)} armado.`
-          : `Pasan los ${String(settings.qualifiersPerGroup)} primeros de cada grupo al cuadro principal.`,
-        done: knockout !== null,
+        text:
+          withBracket.length === 0
+            ? `Pasan los ${String(settings.qualifiersPerGroup)} primeros de cada grupo al cuadro principal.`
+            : `${String(bracketDrawn.length)} de ${categoriesText(withBracket.length)} con cuadro armado.`,
+        done: withBracket.length > 0 && bracketDrawn.length === withBracket.length,
         action: { label: 'Sortear llaves', to: 'llaves' },
       },
       {
         title: 'Jugar las llaves',
-        text: knockout?.finished
-          ? `Campeón: ${knockout.champion?.name ?? '—'}.`
-          : knockout?.champion
-            ? `Campeón: ${knockout.champion.name}. Falta el partido por el 3.er puesto.`
-            : knockout
-              ? `${String(knockout.played)} de ${String(knockout.playable)} partidos jugados.`
-              : 'El ganador de cada partido pasa solo a la ronda siguiente.',
-        done: Boolean(knockout?.finished),
+        text:
+          bracketTotal > 0
+            ? `${String(bracketPlayed)} de ${String(bracketTotal)} partidos jugados.`
+            : 'El ganador de cada partido pasa solo a la ronda siguiente.',
+        done: withBracket.length > 0 && withBracket.every((competition) => competition.finished),
         action: { label: 'Ir a las llaves', to: 'llaves' },
       },
     );
   }
-
   const current = steps.findIndex((step) => !step.done);
   return steps.map(({ done, ...step }, index) => ({
     ...step,
@@ -133,11 +169,16 @@ function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / day);
 }
 
-/** The "Inicio" stat: days to go, ongoing or over (by dates, or by the champion). */
-export function startStat(view: TournamentView): { value: string; detail: string } {
-  const { settings, finished } = view;
+/**
+ * The "Inicio" stat: days to go, ongoing or over (by dates, or once every category has its
+ * champion).
+ */
+export function startStat(
+  settings: Settings,
+  finished: boolean,
+): { value: string; detail: string } {
   const range = dateRangeText(settings);
-  if (finished) return { value: 'Finalizado', detail: range ?? 'Ya hay campeón' };
+  if (finished) return { value: 'Finalizado', detail: range ?? 'Todas las categorías con campeón' };
   if (!settings.startDate) return { value: '—', detail: 'Sin fecha de inicio (Configuración)' };
 
   const today = todayIso();
