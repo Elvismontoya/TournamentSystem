@@ -11,11 +11,15 @@ export function GroupPosition({ value }: { value: number }) {
 }
 
 /** Player's registration number ("Nr."), fixed for the whole tournament. */
-export function PlayerBib({ value }: { value: number }) {
+export function PlayerBib({ value, highlight = false }: { value: number; highlight?: boolean }) {
   return (
     <span
       title="Número del jugador (Nr.)"
-      className="inline-grid h-5 min-w-7 shrink-0 place-items-center rounded bg-primary-500/15 px-1 font-mono text-[11px] font-medium text-primary-200 tabular-nums"
+      className={`inline-grid h-5 min-w-7 shrink-0 place-items-center rounded px-1 font-mono text-[11px] font-medium tabular-nums ${
+        highlight
+          ? 'bg-yellow-300 font-bold text-neutral-950 ring-2 ring-yellow-300/40'
+          : 'bg-primary-500/15 text-primary-200'
+      }`}
     >
       {value}
     </span>

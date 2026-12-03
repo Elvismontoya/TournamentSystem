@@ -8,8 +8,15 @@ function normalize(text: string): string {
   return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 }
 
-// The search box takes a name or league ("mejia", "CUN"), a player's Nr. ("12", "nr 12",
-// "#12") or a group ("g3", "grupo 3"). A bare number ("3") is both: group 3 and Nr. 3.
+// The search box takes a name or league ("mejia", "CUN"), a player's Nr. ("12", "nr 12"), a
+// group ("g3", "grupo 3") or, in Partidos, a match by its Match ID ("#23", as on the
+// scoresheets). A bare number ("3") is both group 3 and Nr. 3.
+
+/** Match ID asked for ("#23", "p23", "partido 23"), or null. */
+export function matchIdFromQuery(query: string): number | null {
+  const match = /^(?:#|partido|p)\s*(\d+)$/.exec(normalize(query));
+  return match ? Number(match[1]) : null;
+}
 
 /** Group asked for explicitly ("g3", "grupo 3"), or null. */
 export function groupNumberFromQuery(query: string): string | null {
@@ -23,9 +30,9 @@ export function bareNumberFromQuery(query: string): string | null {
   return match ? match[1] : null;
 }
 
-/** Player's Nr. typed: "nr 12", "#12" or a bare "12". Null otherwise. */
+/** Player's Nr. typed: "nr 12" or a bare "12" ("#12" is a Match ID). Null otherwise. */
 function bibFromQuery(query: string): number | null {
-  const match = /^(?:nr\.?|#)?\s*(\d+)$/.exec(normalize(query));
+  const match = /^(?:nr\.?)?\s*(\d+)$/.exec(normalize(query));
   return match ? Number(match[1]) : null;
 }
 

@@ -99,6 +99,8 @@ interface ScoreCardProps {
   cards?: MatchCards;
   /** Saves one side's cards (left out: they can't be changed here). */
   onCards?: (side: 0 | 1, cards: GivenCard[]) => void;
+  /** A player's Nr. being searched: highlighted where it shows. */
+  highlightBib?: number | null;
 }
 
 /** Score box for the final score: green for the winner, red when the score isn't possible. */
@@ -129,6 +131,7 @@ export function ScoreCard({
   onWalkover,
   cards = [[], []],
   onCards,
+  highlightBib = null,
 }: ScoreCardProps) {
   const [choosingWalkover, setChoosingWalkover] = useState(false);
   const [givingCards, setGivingCards] = useState(false);
@@ -138,6 +141,26 @@ export function ScoreCard({
   const [reason, setReason] = useState('');
   // The reason box takes the focus when it opens.
   const reasonInput = useRef<HTMLInputElement>(null);
+  // The set boxes, by "set-side": Tab and Enter go set by set as the paper sheet reads
+  // (S1 player 1 → S1 player 2 → S2 player 1…), not down one player's row first.
+  const setInputs = useRef(new Map<string, HTMLInputElement>());
+  const moveFromSet = (setIndex: number, side: 0 | 1, back: boolean): boolean => {
+    const order: string[] = [];
+    for (let index = 0; index < match.result.sets.length; index++) {
+      order.push(`${String(index)}-0`, `${String(index)}-1`);
+    }
+    const here = order.indexOf(`${String(setIndex)}-${String(side)}`);
+    const step = back ? -1 : 1;
+    for (let at = here + step; at >= 0 && at < order.length; at += step) {
+      const box = setInputs.current.get(order.at(at) ?? '');
+      if (box && !box.disabled) {
+        box.focus();
+        box.select();
+        return true;
+      }
+    }
+    return false;
+  };
   useEffect(() => {
     if (asking) reasonInput.current?.focus();
   }, [asking]);
@@ -424,7 +447,7 @@ export function ScoreCard({
                   >
                     <span className="flex items-center gap-2">
                       {badge}
-                      <PlayerBib value={player.bib} />
+                      <PlayerBib value={player.bib} highlight={player.bib === highlightBib} />
                       <span className="flex min-w-0 flex-col leading-tight">
                         <span className="flex min-w-0 items-center gap-1.5">
                           <span
@@ -472,6 +495,22 @@ export function ScoreCard({
                             readOnly={readOnly}
                             tabIndex={readOnly ? -1 : undefined}
                             aria-label={`${player.name}, set ${String(setIndex + 1)}`}
+                            ref={(box) => {
+                              const key = `${String(setIndex)}-${String(side)}`;
+                              if (box) setInputs.current.set(key, box);
+                              else setInputs.current.delete(key);
+                            }}
+                            onKeyDown={(event) => {
+                              // Tab / Shift+Tab / Enter: next or previous box, set by set. Off
+                              // the last box, Tab leaves the card as usual.
+                              const enter = event.key === 'Enter';
+                              if (event.key !== 'Tab' && !enter) return;
+                              if (moveFromSet(setIndex, side === 0 ? 0 : 1, event.shiftKey)) {
+                                event.preventDefault();
+                              } else if (enter) {
+                                event.currentTarget.blur();
+                              }
+                            }}
                             onChange={(event) => {
                               const digits = event.target.value.replace(/\D/g, '');
                               onSet(
