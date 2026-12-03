@@ -454,40 +454,40 @@ export function HomePage() {
         {/* The headline on the left, the 3D balls on the right (under the text on a phone). */}
         <div className="page-container grid items-center gap-4 py-16 lg:grid-cols-[1.05fr_1fr] lg:gap-8">
           <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
-          <p className="inline-flex animate-enter items-center gap-2 rounded-full border border-white/15 bg-neutral-950/50 px-4 py-1.5 text-xs font-semibold tracking-[0.18em] text-neutral-200 uppercase backdrop-blur-md">
-            <LiveDot />
-            Tenis de mesa · más deportes pronto
-          </p>
-          <h1
-            style={delay(100)}
-            className="mt-8 animate-enter font-poster text-[clamp(3.5rem,17vw,11.5rem)] leading-[0.98] tracking-tight text-white uppercase lg:text-[clamp(5rem,8.5vw,10rem)]"
-          >
-            Del sorteo
-            <br />
-            <span className="bg-linear-to-r from-primary-300 via-white to-secondary-300 bg-clip-text text-transparent">
-              a la final
-            </span>
-          </h1>
-          <p
-            style={delay(200)}
-            className="mt-6 animate-enter font-display text-sm font-semibold tracking-[0.35em] text-neutral-300 uppercase italic sm:text-base"
-          >
-            Grupos · Llaves · Resultados en vivo
-          </p>
-          <div
-            style={delay(300)}
-            className="mt-10 flex animate-enter flex-col items-center gap-5 lg:items-start"
-          >
-            <button type="button" onClick={openCreateTournament} className={pillPrimary}>
+            <p className="inline-flex animate-enter items-center gap-2 rounded-full border border-white/15 bg-neutral-950/50 px-4 py-1.5 text-xs font-semibold tracking-[0.18em] text-neutral-200 uppercase backdrop-blur-md">
               <LiveDot />
-              Crea tu torneo
-            </button>
-            <div className="flex flex-wrap justify-center gap-4">
-              <a href="#como-funciona" className={pillOutline('secondary')}>
-                Cómo funciona
-              </a>
+              Tenis de mesa · más deportes pronto
+            </p>
+            <h1
+              style={delay(100)}
+              className="mt-8 animate-enter font-poster text-[clamp(3.5rem,17vw,11.5rem)] leading-[0.98] tracking-tight text-white uppercase lg:text-[clamp(5rem,8.5vw,10rem)]"
+            >
+              Del sorteo
+              <br />
+              <span className="bg-linear-to-r from-primary-300 via-white to-secondary-300 bg-clip-text text-transparent">
+                a la final
+              </span>
+            </h1>
+            <p
+              style={delay(200)}
+              className="mt-6 animate-enter font-display text-sm font-semibold tracking-[0.35em] text-neutral-300 uppercase italic sm:text-base"
+            >
+              Grupos · Llaves · Resultados en vivo
+            </p>
+            <div
+              style={delay(300)}
+              className="mt-10 flex animate-enter flex-col items-center gap-5 lg:items-start"
+            >
+              <button type="button" onClick={openCreateTournament} className={pillPrimary}>
+                <LiveDot />
+                Crea tu torneo
+              </button>
+              <div className="flex flex-wrap justify-center gap-4">
+                <a href="#como-funciona" className={pillOutline('secondary')}>
+                  Cómo funciona
+                </a>
+              </div>
             </div>
-          </div>
           </div>
 
           {/* The 3D model: the balls of the sports, over a cobalt and green glow. */}
@@ -608,32 +608,30 @@ export function HomePage() {
               after={index * 90}
               className="group lift grain relative isolate flex aspect-[4/3] flex-col sm:aspect-[4/5] justify-end overflow-hidden rounded-3xl border border-white/10 p-6"
             >
-                <img
-                  src={`${PHOTOS}/${photo}`}
-                  alt=""
-                  loading="lazy"
-                  className={`absolute inset-0 -z-20 size-full object-cover transition duration-700 ease-out group-hover:scale-105 motion-reduce:transform-none ${
-                    available ? '' : 'grayscale group-hover:grayscale-0'
-                  }`}
-                />
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 -z-10 bg-linear-to-t from-neutral-950 via-neutral-950/50 to-neutral-950/10"
-                />
-                <span
-                  className={`mb-auto self-start rounded-full px-3 py-1 text-[11px] font-semibold tracking-wide uppercase backdrop-blur-md ${
-                    available
-                      ? 'flex items-center gap-2 bg-secondary-500/20 text-secondary-200'
-                      : 'bg-neutral-950/60 text-neutral-300'
-                  }`}
-                >
-                  {available && <LiveDot />}
-                  {available ? 'Disponible' : 'Próximamente'}
-                </span>
-                <h3 className="font-poster text-4xl tracking-tight text-white uppercase">
-                  {name}
-                </h3>
-                <p className="mt-1 text-sm text-neutral-300">{detail}</p>
+              <img
+                src={`${PHOTOS}/${photo}`}
+                alt=""
+                loading="lazy"
+                className={`absolute inset-0 -z-20 size-full object-cover transition duration-700 ease-out group-hover:scale-105 motion-reduce:transform-none ${
+                  available ? '' : 'grayscale group-hover:grayscale-0'
+                }`}
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 -z-10 bg-linear-to-t from-neutral-950 via-neutral-950/50 to-neutral-950/10"
+              />
+              <span
+                className={`mb-auto self-start rounded-full px-3 py-1 text-[11px] font-semibold tracking-wide uppercase backdrop-blur-md ${
+                  available
+                    ? 'flex items-center gap-2 bg-secondary-500/20 text-secondary-200'
+                    : 'bg-neutral-950/60 text-neutral-300'
+                }`}
+              >
+                {available && <LiveDot />}
+                {available ? 'Disponible' : 'Próximamente'}
+              </span>
+              <h3 className="font-poster text-4xl tracking-tight text-white uppercase">{name}</h3>
+              <p className="mt-1 text-sm text-neutral-300">{detail}</p>
             </Reveal>
           ))}
         </ul>
@@ -658,20 +656,20 @@ export function HomePage() {
               Tu torneo, en vivo para todos
             </h2>
             <p className="mt-5 max-w-lg text-lg text-neutral-300">
-              Olvídate de las planillas sueltas: la plataforma calcula grupos, desempates y
-              cruces por ti, y todos lo siguen desde su celular.
+              Olvídate de las planillas sueltas: la plataforma calcula grupos, desempates y cruces
+              por ti, y todos lo siguen desde su celular.
             </p>
           </Reveal>
           <ul className="mt-12 grid max-w-3xl gap-x-10 gap-y-8 sm:grid-cols-2">
             {FEATURES.map(({ title, text, icon: Icon }, index) => (
               <Reveal key={title} as="li" after={index * 90} className="flex gap-4">
-                  <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary-500/20 text-primary-200 ring-1 ring-primary-400/40 backdrop-blur-md">
-                    <Icon className="size-5" aria-hidden="true" />
-                  </span>
-                  <div>
-                    <h3 className="font-semibold text-white">{title}</h3>
-                    <p className="mt-1 text-sm text-neutral-300">{text}</p>
-                  </div>
+                <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary-500/20 text-primary-200 ring-1 ring-primary-400/40 backdrop-blur-md">
+                  <Icon className="size-5" aria-hidden="true" />
+                </span>
+                <div>
+                  <h3 className="font-semibold text-white">{title}</h3>
+                  <p className="mt-1 text-sm text-neutral-300">{text}</p>
+                </div>
               </Reveal>
             ))}
           </ul>
@@ -833,9 +831,7 @@ export function HomePage() {
             </div>
             <div className="max-w-md text-right text-xs">
               <p>© 2026 Tournament System</p>
-              <p className="mt-1">
-                Fotos de Unsplash: {PHOTO_CREDITS.join(', ')}.
-              </p>
+              <p className="mt-1">Fotos de Unsplash: {PHOTO_CREDITS.join(', ')}.</p>
             </div>
           </div>
         </div>
