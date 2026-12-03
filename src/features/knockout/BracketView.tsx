@@ -5,10 +5,13 @@ import { BookBracket, type BookPart } from './BookBracket.tsx';
 
 /** What to show for a bracket position. */
 export interface SlotInfo {
-  /** "1.º G1", "2.º G3"… or "Bye". */
+  /** "1.º G1", "2.º G3"…, a pair's seed ("S1") or "Bye". */
   label: string;
   place: 1 | 2 | null;
-  /** Player once the group is decided; null while pending. */
+  /**
+   * Player once the group is decided (null while pending); for a pair, both names and the Nr.
+   * of its first player (typing either player's Nr. finds the pair).
+   */
   player: { name: string; delegation: string; bib: number } | null;
 }
 

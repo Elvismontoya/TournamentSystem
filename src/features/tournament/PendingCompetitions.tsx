@@ -1,6 +1,6 @@
 import { ArrowRight, Check, Trophy } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import type { CategoryView } from '../../api/types.ts';
+import { isDirectKnockout, participantName, type CategoryView } from '../../api/types.ts';
 import { Card } from '../../components/ui/Card.tsx';
 
 /** What a competition still lacks, and the section where it's done. */
@@ -9,7 +9,7 @@ interface Pending {
   /** "Falta sortear los grupos", "Grupos: 12 de 30 partidos"… */
   text: string;
   /** Section to go to (relative to the tournament). */
-  to: 'grupos' | 'partidos' | 'llaves';
+  to: 'grupos' | 'llaves' | 'partidos/grupos' | 'partidos/llaves';
   /** 0 to 1: how far along it is (for the bar). */
   progress: number;
 }
@@ -17,6 +17,18 @@ interface Pending {
 function pendingOf(competition: CategoryView): Pending | null {
   const { groupStage, knockout } = competition;
   if (competition.finished) return null;
+  // Doubles: no groups, the whole way is the bracket.
+  if (isDirectKnockout(competition)) {
+    if (!knockout) {
+      return { competition, text: 'Falta sortear la llave', to: 'llaves', progress: 0 };
+    }
+    return {
+      competition,
+      text: `Llave: ${String(knockout.played)} de ${String(knockout.playable)} partidos`,
+      to: 'partidos/llaves',
+      progress: knockout.playable === 0 ? 0 : knockout.played / knockout.playable,
+    };
+  }
   if (!groupStage) {
     return { competition, text: 'Falta sortear los grupos', to: 'grupos', progress: 0 };
   }
@@ -26,7 +38,7 @@ function pendingOf(competition: CategoryView): Pending | null {
     return {
       competition,
       text: `Grupos: ${String(groupStage.played)} de ${String(groupStage.total)} partidos`,
-      to: 'partidos',
+      to: 'partidos/grupos',
       progress: groupStage.total === 0 ? 0 : (groupStage.played / groupStage.total) * share,
     };
   }
@@ -36,7 +48,7 @@ function pendingOf(competition: CategoryView): Pending | null {
   return {
     competition,
     text: `Llaves: ${String(knockout.played)} de ${String(knockout.playable)} partidos`,
-    to: 'llaves',
+    to: 'partidos/llaves',
     progress: 0.5 + (knockout.playable === 0 ? 0 : (knockout.played / knockout.playable) * 0.5),
   };
 }
@@ -89,7 +101,7 @@ export function PendingCompetitions({
                   <span className="truncate font-display font-medium text-white">
                     {competition.name}
                     <span className="ml-2 text-xs font-normal text-neutral-500">
-                      {competition.registered} jug.
+                      {competition.registered} {isDirectKnockout(competition) ? 'parejas' : 'jug.'}
                     </span>
                   </span>
                   <span className="col-start-1 text-sm text-neutral-400 sm:col-start-auto">
@@ -131,7 +143,9 @@ export function PendingCompetitions({
               {competition.champion && (
                 <>
                   <Trophy className="ml-1 size-3 text-secondary-300" aria-hidden="true" />
-                  <span className="text-secondary-300">{competition.champion.name}</span>
+                  <span className="text-secondary-300">
+                    {participantName(competition.champion)}
+                  </span>
                 </>
               )}
             </li>

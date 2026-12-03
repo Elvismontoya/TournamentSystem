@@ -181,7 +181,7 @@ export function GeneralFields({
         onChange={(selected) => {
           set('modalities', selected);
         }}
-        hint="Por ahora solo individual; dobles y equipos llegarán más adelante."
+        hint="Dobles y dobles mixtos se juegan por llave directa (sin grupos); equipos llegará más adelante."
       />
       <CheckboxGroup
         legend="Categorías"
@@ -330,7 +330,7 @@ export function FormatFields({ idPrefix, values, set, limits }: SectionProps) {
         </label>
         <p className="pl-7 text-xs text-neutral-500">
           {limits.thirdPlaceLocked
-            ? 'Ya tiene resultados: bórralos en Llaves para poder quitarlo.'
+            ? 'Ya tiene resultados: bórralos en Partidos › Llaves para poder quitarlo.'
             : 'Lo juegan los perdedores de semifinal. Si no se juega, los dos comparten el 3.er puesto.'}
         </p>
       </div>

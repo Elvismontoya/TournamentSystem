@@ -1,5 +1,11 @@
 import { lazy, Suspense, type ReactNode } from 'react';
-import type { Player, RankingEntry } from '../../api/types.ts';
+import {
+  participantBib,
+  participantDelegation,
+  participantName,
+  type Participant,
+  type RankingEntry,
+} from '../../api/types.ts';
 import { PlayerBib } from '../groupStage/PlayerBadges.tsx';
 
 // The champion's moment: the 3D trophy turning next to the winner's name as a poster headline,
@@ -19,7 +25,7 @@ export function ChampionShowcase({
   compact = false,
   children,
 }: {
-  champion: Player;
+  champion: Participant;
   /** A low strip, only as wide as it needs (Llaves: the bracket comes first). */
   compact?: boolean;
   /** Final ranking, once closed: its 2nd and 3rd(s) are the podium. */
@@ -47,7 +53,7 @@ export function ChampionShowcase({
           >
             {PODIUM_LABEL[entry.position]}
           </span>
-          <span className="font-medium text-white">{entry.player.name}</span>
+          <span className="font-medium text-white">{participantName(entry.player)}</span>
         </li>
       ))}
     </ul>
@@ -70,10 +76,12 @@ export function ChampionShowcase({
           </p>
           <p className="flex items-center gap-2">
             <span className="truncate font-poster text-lg leading-tight tracking-tight text-white uppercase">
-              {champion.name}
+              {participantName(champion)}
             </span>
-            <PlayerBib value={champion.bib} />
-            <span className="truncate text-xs text-neutral-400">{champion.delegation}</span>
+            <PlayerBib value={participantBib(champion)} />
+            <span className="truncate text-xs text-neutral-400">
+              {participantDelegation(champion)}
+            </span>
           </p>
           {note && <p className="text-xs text-tertiary-200">{note}</p>}
         </div>
@@ -105,11 +113,11 @@ export function ChampionShowcase({
             Campeón
           </p>
           <h3 className="mt-1 font-poster text-[clamp(1.5rem,2.5vw,2rem)] leading-[0.95] tracking-tight text-white uppercase">
-            {champion.name}
+            {participantName(champion)}
           </h3>
           <p className="mt-1.5 flex items-center gap-2 text-sm text-neutral-300">
-            <PlayerBib value={champion.bib} />
-            {champion.delegation}
+            <PlayerBib value={participantBib(champion)} />
+            {participantDelegation(champion)}
           </p>
           {note && <p className="mt-1.5 text-sm text-tertiary-200">{note}</p>}
         </div>

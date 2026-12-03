@@ -1,4 +1,4 @@
-import type { Player, ScheduleView, TournamentData } from '../../api/types.ts';
+import { playersOf, type Player, type ScheduleView, type TournamentData } from '../../api/types.ts';
 
 // Players in two tables of the same time row of the program: someone in two categories
 // programmed at the same time, or group matches of the same player put together by hand. Read
@@ -79,7 +79,10 @@ export function programClashes(data: TournamentData): ProgramClashes {
     for (const match of matches) {
       seat(
         match.schedule,
-        match.entrants.map((entrant) => (entrant.kind === 'player' ? entrant.player : null)),
+        // Each player of a pair counts: they can't be at two tables either.
+        match.entrants.flatMap((entrant) =>
+          entrant.kind === 'player' ? playersOf(entrant.player) : [],
+        ),
         `${competition.name} · ${match.roundName}`,
       );
     }

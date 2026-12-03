@@ -11,10 +11,17 @@ import {
 import { useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { ApiError } from '../../api/client.ts';
-import type { DrawPreview, GroupView, Player, Scoring } from '../../api/types.ts';
+import {
+  isDirectKnockout,
+  type DrawPreview,
+  type GroupView,
+  type Player,
+  type Scoring,
+} from '../../api/types.ts';
 import { Modal } from '../../components/Modal.tsx';
 import { Badge } from '../../components/ui/Badge.tsx';
 import { Button } from '../../components/ui/Button.tsx';
+import { PairsPage } from './PairsPage.tsx';
 import { iconButtonClass } from '../../components/ui/buttonStyles.ts';
 import { PageToolbar, PlayedCounter } from '../../components/ui/PageToolbar.tsx';
 import { Card } from '../../components/ui/Card.tsx';
@@ -588,6 +595,10 @@ export function GroupsPage() {
   // Asked first: a redraw replaces every group.
   const [confirmingRedraw, setConfirmingRedraw] = useState(false);
   const [printing, setPrinting] = useState(false);
+
+  // Doubles and mixed doubles have no groups (the pairs go straight into the bracket): this
+  // section is where their pairs are formed.
+  if (isDirectKnockout(view.competition)) return <PairsPage tournament={tournament} />;
 
   if (!groupStage) {
     // Only the organizer draws; anyone else just sees that there are no groups yet.

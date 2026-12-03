@@ -10,17 +10,23 @@ export type BibResolution = { slot: BracketSlot } | { error: string };
 interface ManualBracketEditorProps {
   draw: KnockoutDraw;
   describe: (slot: BracketSlot) => SlotInfo;
-  /** Finds which qualifier (1.º/2.º of a group) the player with this Nr. is. */
+  /**
+   * Finds the slot of the player with this Nr.: the qualifier (1.º/2.º of a group) they are,
+   * or, in doubles, their pair.
+   */
   resolveBib: (bib: number) => BibResolution;
   onMove: (position: number, slot: BracketSlot) => void;
   onDone: () => void;
+  /**
+   * A bracket of pairs without groups (doubles): seeds 1 and 2 are fixed only when the draw is
+   * seeded (`seeded`), and there is no 1.º/2.º rule to check.
+   */
+  direct?: boolean;
+  seeded?: boolean;
 }
 
 type ByPosition = Partial<Record<number, string>>;
 
-/** Seeds 1 and 2 (winners of groups 1 and 2) stay at the top and the bottom. */
-const isFixedSeed = (slot: BracketSlot) =>
-  slot.kind === 'qualifier' && slot.place === 1 && slot.groupIndex <= 1;
 const FIXED_SEED = 'Es la siembra 1 o 2: su posición es fija (arriba o abajo del todo).';
 
 function without(record: ByPosition, key: number): ByPosition {
@@ -39,9 +45,23 @@ export function ManualBracketEditor({
   resolveBib,
   onMove,
   onDone,
+  direct = false,
+  seeded = true,
 }: ManualBracketEditorProps) {
   const idPrefix = useId();
   const { size, slots, warnings } = draw;
+  const fixedPositions = !direct || seeded;
+  /** Seeds 1 and 2 (winners of groups 1 and 2, or the two best pairs) stay top and bottom. */
+  const isFixedSeed = (slot: BracketSlot) => {
+    if (direct) {
+      const key = JSON.stringify(slot);
+      return (
+        fixedPositions &&
+        [slots.at(0), slots.at(size - 1)].some((fixed) => JSON.stringify(fixed) === key)
+      );
+    }
+    return slot.kind === 'qualifier' && slot.place === 1 && slot.groupIndex <= 1;
+  };
   // Nr. being typed per position (applied on Enter or when leaving the box) and errors.
   const [drafts, setDrafts] = useState<ByPosition>({});
   const [errors, setErrors] = useState<ByPosition>({});
@@ -73,7 +93,7 @@ export function ManualBracketEditor({
     const info = describe(slot);
     const bibId = `${idPrefix}-nr-${String(position)}`;
     const error = errors[position];
-    const fixed = position === 1 || position === size;
+    const fixed = fixedPositions && (position === 1 || position === size);
     const bibValue = drafts[position] ?? (info.player ? String(info.player.bib) : '');
 
     return (
@@ -131,7 +151,7 @@ export function ManualBracketEditor({
             className={`w-16 shrink-0 rounded-md px-1.5 py-1 text-center font-display text-xs font-semibold ${
               slot.kind === 'bye'
                 ? 'bg-neutral-800 text-neutral-500'
-                : slot.place === 1
+                : info.place === 1 || (direct && slot.kind === 'entry')
                   ? 'bg-primary-500/20 text-primary-200'
                   : 'bg-neutral-700 text-neutral-200'
             }`}
@@ -163,14 +183,24 @@ export function ManualBracketEditor({
 
   return (
     <div className="flex flex-col gap-5">
-      <p className="text-sm text-neutral-400">
-        Escribe el <strong className="text-neutral-200">Nr.</strong> del jugador en la posición
-        donde va (se aplica al pulsar Enter o salir de la casilla); su puesto (1.º G1, 2.º G3…) se
-        define solo. Si ese jugador ya estaba en otra posición, se intercambian (también con un
-        bye). Las siembras 1 y 2 (arriba y abajo del todo) son fijas.
-      </p>
+      {direct ? (
+        <p className="text-sm text-neutral-400">
+          Escribe el <strong className="text-neutral-200">Nr.</strong> de uno de los dos jugadores
+          de la pareja en la posición donde va (se aplica al pulsar Enter o salir de la casilla). Si
+          esa pareja ya estaba en otra posición, se intercambian (también con un bye); una pareja
+          que no está en la llave solo puede ocupar un bye.
+          {fixedPositions && ' Las siembras 1 y 2 (arriba y abajo del todo) son fijas.'}
+        </p>
+      ) : (
+        <p className="text-sm text-neutral-400">
+          Escribe el <strong className="text-neutral-200">Nr.</strong> del jugador en la posición
+          donde va (se aplica al pulsar Enter o salir de la casilla); su puesto (1.º G1, 2.º G3…) se
+          define solo. Si ese jugador ya estaba en otra posición, se intercambian (también con un
+          bye). Las siembras 1 y 2 (arriba y abajo del todo) son fijas.
+        </p>
+      )}
 
-      {warnings.length > 0 ? (
+      {direct && warnings.length === 0 ? null : warnings.length > 0 ? (
         <ul className="flex flex-col gap-1 rounded-xl border border-tertiary-500/40 bg-tertiary-500/10 px-4 py-3 text-sm text-tertiary-200">
           {warnings.map((warning) => (
             <li key={warning} className="flex items-start gap-2">

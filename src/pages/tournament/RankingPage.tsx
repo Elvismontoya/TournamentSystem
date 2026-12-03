@@ -1,5 +1,6 @@
 import { Medal } from 'lucide-react';
 import { useOutletContext } from 'react-router-dom';
+import { isDirectKnockout } from '../../api/types.ts';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { SectionHeader } from '../../components/ui/SectionHeader.tsx';
@@ -15,8 +16,11 @@ import type { Tournament } from '../../features/tournament/useTournament.ts';
 /** What is still missing before the ranking can be shown. */
 function missingText({ view }: Tournament): string {
   const { groupStage, knockout, singleGroup } = view;
-  if (!groupStage) return 'Primero hay que sortear y jugar la fase de grupos.';
-  if (singleGroup) {
+  if (isDirectKnockout(view.competition) && !knockout) {
+    return 'Sin grupos en dobles: sortea la llave de parejas y juégala.';
+  }
+  if (!groupStage && !knockout) return 'Primero hay que sortear y jugar la fase de grupos.';
+  if (singleGroup && groupStage) {
     return `Es un grupo único: su tabla es el resultado final. Se completa al jugar todos sus partidos (${String(groupStage.played)} de ${String(groupStage.total)}).`;
   }
   if (!knockout) return 'Cuando terminen los grupos, sortea las llaves y juégalas.';
@@ -56,9 +60,9 @@ export function RankingPage() {
           {!singleGroup && (
             <p className="text-sm text-neutral-400">
               Como en los libros de la federación, los que pierden en la misma ronda comparten el
-              rango de puestos (los de cuartos, «5 a 8»; los de octavos, «9 a 16»). Los eliminados
-              en grupos van después del cuadro según su puesto en el grupo: con un cuadro de 16, los
-              3.º quedan «17 a 32» y los 4.º «33 a 64».
+              rango de puestos (los de cuartos, «5 a 8»; los de octavos, «9 a 16»).
+              {!isDirectKnockout(tournament.view.competition) &&
+                ' Los eliminados en grupos van después del cuadro según su puesto en el grupo: con un cuadro de 16, los 3.º quedan «17 a 32» y los 4.º «33 a 64».'}
             </p>
           )}
         </>

@@ -5,7 +5,7 @@ import { PrintGroupsModal } from '../../features/print/PrintGroupsModal.tsx';
 import { PrintLink } from '../../features/print/PrintLink.tsx';
 import { groupMatchNumber, numberedMatches } from '../../features/print/printing.ts';
 import { useState } from 'react';
-import { Link, useOutletContext } from 'react-router-dom';
+import { Link, Navigate, useOutletContext, useParams } from 'react-router-dom';
 import { ApiError } from '../../api/client.ts';
 import { useToast } from '../../components/toast/toastContext.ts';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
@@ -31,6 +31,8 @@ import {
 import { StateFilterBar } from '../../features/matches/StateFilterBar.tsx';
 import { bestOfLabel, setRuleText, walkoverText } from '../../features/tournament/settingsText.ts';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
+import { defaultMatchPhase, matchPhasesOf } from '../../features/matches/matchPhases.ts';
+import { KnockoutMatchesPage } from './KnockoutMatchesPage.tsx';
 
 const KNOCKOUT_STARTED =
   'Las llaves ya tienen resultados: los partidos de grupo no se pueden cambiar.';
@@ -148,9 +150,27 @@ function MatchCard({
   );
 }
 
+/**
+ * Partidos: one page per phase, chosen in the menu (Partidos › Grupos, Partidos › Llaves).
+ * Without a phase (or one this competition doesn't play), it opens the current one.
+ */
 export function MatchesPage() {
-  const { view, canEdit, updateSet, updateScore, setWalkover, setSchedule, setCards } =
-    useOutletContext<Tournament>();
+  const tournament = useOutletContext<Tournament>();
+  const { fase } = useParams();
+  const phase = matchPhasesOf(tournament.view).find((candidate) => candidate === fase);
+  if (!phase) {
+    return <Navigate to={`../partidos/${defaultMatchPhase(tournament.view)}`} replace />;
+  }
+  return phase === 'llaves' ? (
+    <KnockoutMatchesPage tournament={tournament} />
+  ) : (
+    <GroupMatchesPage tournament={tournament} />
+  );
+}
+
+/** Partidos › Grupos: the matches of each group (Individual). */
+function GroupMatchesPage({ tournament }: { tournament: Tournament }) {
+  const { view, canEdit, updateSet, updateScore, setWalkover, setSchedule, setCards } = tournament;
   const [query, setQuery] = useState('');
   const [state, setState] = useState<StateFilter>('todos');
   const [printing, setPrinting] = useState(false);
@@ -168,7 +188,7 @@ export function MatchesPage() {
           title="Primero sortea los grupos"
           text="Los partidos de cada grupo se generan al hacer el sorteo, en el orden 1-3, 2-4, 1-2, 3-4, 1-4, 2-3."
         >
-          <ButtonLink to="../grupos" relative="path" variant="soft">
+          <ButtonLink to="../grupos" variant="soft">
             Ir a grupos
           </ButtonLink>
         </EmptyState>
@@ -241,12 +261,7 @@ export function MatchesPage() {
         start={<StateFilterBar state={state} counts={counts} onChange={setState} />}
         actions={
           <>
-            <Link
-              to="../grupos"
-              relative="path"
-              title="Ver tablas de grupos"
-              className={iconButtonClass}
-            >
+            <Link to="../grupos" title="Ver tablas de grupos" className={iconButtonClass}>
               <Table2 className="size-4" aria-hidden="true" />
               <span className="sr-only">Ver tablas de grupos</span>
             </Link>
@@ -261,15 +276,12 @@ export function MatchesPage() {
               <Printer className="size-4" aria-hidden="true" />
               <span className="sr-only">Imprimir planilla</span>
             </button>
-            <Link
-              to="../llaves"
-              relative="path"
-              title="Partidos de llaves"
-              className={iconButtonClass}
-            >
-              <Network className="size-4" aria-hidden="true" />
-              <span className="sr-only">Partidos de llaves</span>
-            </Link>
+            {!view.singleGroup && (
+              <Link to="../partidos/llaves" title="Partidos de llaves" className={iconButtonClass}>
+                <Network className="size-4" aria-hidden="true" />
+                <span className="sr-only">Partidos de llaves</span>
+              </Link>
+            )}
           </>
         }
         search={<GroupFilterBar query={query} onQueryChange={setQuery} byMatchId />}
@@ -277,7 +289,7 @@ export function MatchesPage() {
 
       {locked && canEdit && (
         <p className="rounded-xl border border-tertiary-500/40 bg-tertiary-500/10 px-4 py-3 text-sm text-tertiary-200">
-          {KNOCKOUT_STARTED} Los partidos de llaves se cargan en la sección Llaves.
+          {KNOCKOUT_STARTED} Los partidos de llaves se cargan en Partidos › Llaves.
         </p>
       )}
 
@@ -286,8 +298,11 @@ export function MatchesPage() {
           <span>
             El partido #{knockoutMatch.id} es de las llaves: {knockoutMatch.label}.
           </span>
-          <ButtonLink to="../llaves" relative="path" variant="soft">
-            Ir a llaves
+          <ButtonLink
+            to={`../partidos/llaves?buscar=${encodeURIComponent(`#${String(knockoutMatch.id)}`)}`}
+            variant="soft"
+          >
+            Ver en Partidos › Llaves
           </ButtonLink>
         </div>
       )}

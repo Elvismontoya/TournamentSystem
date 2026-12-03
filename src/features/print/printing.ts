@@ -1,5 +1,6 @@
 // Print pages: where they live and how knockout matches are numbered on paper.
 
+import { participantBib, participantName } from '../../api/types.ts';
 import type {
   Entrant,
   GroupView,
@@ -186,6 +187,8 @@ export function entrantSource(
   if (round === 0) {
     const slot = knockout.slots.at(index * 2 + side);
     if (!slot || slot.kind === 'bye') return 'Bye';
+    // A pair placed directly (doubles) is always known: this is only a fallback.
+    if (slot.kind === 'entry') return `Posición ${String(index * 2 + side + 1)}`;
     return `${String(slot.place)}.º G${String(slot.groupIndex + 1)}`;
   }
   return `Ganador P${String(matchNumber(knockout, round - 1, index * 2 + side))}`;
@@ -216,9 +219,14 @@ export function numberedMatches(knockout: KnockoutView): NumberedMatch[] {
     .sort((a, b) => a.id - b.id);
 }
 
-/** "12 · Juan Pérez" for a known player; for the others, where they come from. */
+/**
+ * "12 · Juan Pérez" for a known player ("12 / 15 · Juan Pérez / Luis Gil" for a pair); for
+ * the others, where they come from.
+ */
 export function entrantText(entrant: Entrant, from: string): string {
-  if (entrant.kind === 'player') return `${String(entrant.player.bib)} · ${entrant.player.name}`;
+  if (entrant.kind === 'player') {
+    return `${participantBib(entrant.player)} · ${participantName(entrant.player)}`;
+  }
   if (entrant.kind === 'bye') return 'Bye';
   return from;
 }

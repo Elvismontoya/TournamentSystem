@@ -41,6 +41,63 @@ export function categoriesOf(player: Pick<Player, 'category' | 'categories'>): s
   return player.category === null ? [] : [player.category];
 }
 
+/** "Individual" and the modalities played in pairs. */
+export type PlayedModality = 'Individual' | PairModality;
+export const PAIR_MODALITIES = ['Dobles', 'Dobles mixtos'] as const;
+export type PairModality = (typeof PAIR_MODALITIES)[number];
+
+/**
+ * Two registered players who play doubles or mixed doubles together, in one category (the
+ * older of the two players' own ones).
+ */
+export interface Pair {
+  id: string;
+  modality: PairModality;
+  category: string;
+  /** Its label in the federation's list ("DM1", "DX2"); null when made by hand. */
+  label: string | null;
+  members: [Player, Player];
+}
+
+/** Who plays a competition: a player (Individual) or a pair (Dobles, Dobles mixtos). */
+export type Participant = Player | Pair;
+
+export function isPair(participant: Participant): participant is Pair {
+  return 'members' in participant;
+}
+
+/** The players of a participant: the player, or the pair's two. */
+export function playersOf(participant: Participant): Player[] {
+  return isPair(participant) ? participant.members : [participant];
+}
+
+/** "Ana Pérez", or "Ana Pérez / Eva Gil" for a pair. */
+export function participantName(participant: Participant): string {
+  return playersOf(participant)
+    .map((player) => player.name)
+    .join(' / ');
+}
+
+/** Nr. of a player, or of both players of a pair ("12 / 15"): pairs have no Nr. of their own. */
+export function participantBib(participant: Participant): string {
+  return playersOf(participant)
+    .map((player) => String(player.bib))
+    .join(' / ');
+}
+
+/** Delegation of a player, or of a pair ("ANDES", or "ANDES / BELLO" for two leagues). */
+export function participantDelegation(participant: Participant): string {
+  return [...new Set(playersOf(participant).map((player) => player.delegation))].join(' / ');
+}
+
+/** Ranking used to seed: the player's, or the sum of the pair's two (null if neither has one). */
+export function participantRanking(participant: Participant): number | null {
+  const rankings = playersOf(participant)
+    .map((player) => player.ranking)
+    .filter((ranking): ranking is number => ranking !== null);
+  return rankings.length === 0 ? null : rankings.reduce((total, ranking) => total + ranking, 0);
+}
+
 /** Body of POST /participantes (a player added by hand; the Nr. is assigned). */
 export interface NewPlayer {
   name: string;
@@ -259,8 +316,14 @@ export interface GroupStageView {
   knockoutSize: number;
 }
 
-/** What occupies a bracket position: a group qualifier (1st or 2nd of a group) or a bye. */
-export type BracketSlot = { kind: 'qualifier'; place: 1 | 2; groupIndex: number } | { kind: 'bye' };
+/**
+ * What occupies a bracket position: a group qualifier (1st or 2nd of a group), a pair placed
+ * directly (doubles have no groups: by its id) or a bye.
+ */
+export type BracketSlot =
+  | { kind: 'qualifier'; place: 1 | 2; groupIndex: number }
+  | { kind: 'entry'; id: string }
+  | { kind: 'bye' };
 
 export interface KnockoutDraw {
   /** Bracket size (power of 2): 8, 16, 32, 64… */
@@ -271,9 +334,9 @@ export interface KnockoutDraw {
   warnings: string[];
 }
 
-/** Who occupies one side of a knockout match. */
+/** Who occupies one side of a knockout match ("player": a player or, in doubles, a pair). */
 export type Entrant =
-  | { kind: 'player'; player: Player }
+  | { kind: 'player'; player: Participant }
   /** Empty position: the other side passes straight through. */
   | { kind: 'bye' }
   /** Not known yet (group not finished, or the previous match not played). */
@@ -313,7 +376,7 @@ export interface KnockoutView extends KnockoutDraw {
    * or null if it isn't played (then both share 3rd place).
    */
   thirdPlace: KnockoutMatchView | null;
-  champion: Player | null;
+  champion: Participant | null;
   /** Final decided and, if it is played, the match for 3rd place too. */
   finished: boolean;
   /** Any knockout result entered: the draw and the group stage can't change. */
@@ -412,7 +475,8 @@ export interface TournamentSummary {
 export interface RankingEntry {
   /** Shared by players eliminated in the same round (e.g. every quarterfinal loser is 5th). */
   position: number;
-  player: Player;
+  /** A player, or a pair in doubles. */
+  player: Participant;
   /** Where they finished: "Campeón", "Subcampeón", "Cuartos de final"… */
   reached: string;
 }
@@ -422,13 +486,21 @@ export interface RankingEntry {
  * each has its own draw, matches, bracket and ranking.
  */
 export interface CategoryView {
-  /** "Sub 19 · Femenino": the competition's key (used in the routes). */
+  /** "Sub 19 · Femenino", "Dobles · Sub 15 · Masculino", "Mixtos · Sub 13": the key (in the routes). */
   name: string;
+  modality: PlayedModality;
   category: string;
   division: Division;
-  /** Players of this competition. */
+  /** Players of this competition (pairs, in doubles). */
   registered: number;
-  /** Seeded players (top of the ranking, one per group), in seed order. */
+  /** Pairs of this competition (none in Individual). */
+  pairs: Pair[];
+  /** Pairs formed after the bracket was drawn: not in it until redrawn or put on a bye. */
+  withoutBracket: Pair[];
+  /**
+   * Seeds in seed order: top of the ranking, one per group (Individual); the best pairs by the
+   * sum of their rankings (doubles).
+   */
   seedIds: string[];
   groupStage: GroupStageView | null;
   knockout: KnockoutView | null;
@@ -436,10 +508,15 @@ export interface CategoryView {
   ranking: RankingEntry[] | null;
   /** A single group: no knockout, its table is the final result. */
   singleGroup: boolean;
-  /** Winner of the competition (knockout final, or 1st of a single group). */
-  champion: Player | null;
+  /** Winner of the competition (knockout final, or 1st of a single group): a player or a pair. */
+  champion: Participant | null;
   /** Over: knockout decided (with 3rd place if played), or single group fully played. */
   finished: boolean;
+}
+
+/** Doubles and mixed doubles have no groups: their pairs go straight into the bracket. */
+export function isDirectKnockout(competition: { modality: PlayedModality }): boolean {
+  return competition.modality !== 'Individual';
 }
 
 /** What the API returns for a tournament: every category's competition. */
@@ -451,9 +528,11 @@ export interface TournamentData {
   settings: Settings;
   /** Registered players of every category, highest ranking first. */
   players: Player[];
+  /** Pairs of doubles and mixed doubles of every category (their players are in `players`). */
+  pairs: Pair[];
   /** Nr. a new player gets if none is given (unique in the whole tournament). */
   nextBib: number;
-  /** One competition per category and division. */
+  /** One competition per modality, category and division. */
   categories: CategoryView[];
   /** The event's program, shared by every competition (days × time rows × tables). */
   program: Program;
@@ -471,16 +550,22 @@ export interface TournamentView {
   /** Account that created it: only its owner can change it (anyone can see it). */
   ownerId: string;
   settings: Settings;
-  /** Key of the competition shown ("Sub 19 · Femenino"). */
+  /** Key of the competition shown ("Sub 19 · Femenino", "Dobles · Sub 15 · Masculino"). */
   category: string;
-  /** Its category and division. */
-  competition: { category: string; division: Division };
-  /** Players of this competition, highest ranking first. */
+  /** Its modality, category and division. */
+  competition: { modality: PlayedModality; category: string; division: Division };
+  /** Players of this competition (Individual), highest ranking first; none in doubles. */
   players: Player[];
+  /** Pairs of this competition (doubles), highest ranking first; none in Individual. */
+  pairs: Pair[];
+  /** Pairs of this competition not in its drawn bracket (formed after the draw). */
+  withoutBracket: Pair[];
   /** Players of every category (e.g. to check a Nr. is free). */
   allPlayers: Player[];
+  /** Pairs of every competition. */
+  allPairs: Pair[];
   nextBib: number;
-  /** Seeded players (top of the ranking, one per group), in seed order. */
+  /** Seeds (players, or pairs in doubles), in seed order. */
   seedIds: string[];
   groupStage: GroupStageView | null;
   knockout: KnockoutView | null;
@@ -488,8 +573,8 @@ export interface TournamentView {
   ranking: RankingEntry[] | null;
   /** A single group: no knockout, its table is the final result. */
   singleGroup: boolean;
-  /** Winner of the competition (knockout final, or 1st of a single group). */
-  champion: Player | null;
+  /** Winner of the competition (knockout final, or 1st of a single group): a player or a pair. */
+  champion: Participant | null;
   /** Over: knockout decided (with 3rd place if played), or single group fully played. */
   finished: boolean;
 }
@@ -535,14 +620,34 @@ export interface ImportPreview {
   players: ImportedPlayer[];
   /** One message per row with a problem. */
   errors: string[];
-  /** Rows without an X in IND (other modalities only): not imported for now. */
+  /**
+   * Rows that play nothing of this tournament: no X in IND, and no DB/DX label of a modality
+   * it plays.
+   */
   skipped: number;
   /** Players of file categories marked "No importar". */
   skippedByCategory: number;
   /** Rows of players already registered (same name and category): not added again. */
   skippedExisting: number;
-  /** Players already registered who get new categories (newly marked with an X). */
-  updates: { playerId: string; name: string; add: string[] }[];
+  /**
+   * Players already registered that the file signs up for more: categories newly marked,
+   * individual, or a doubles (DB) / mixed (DX) label they didn't have.
+   */
+  updates: {
+    playerId: string;
+    name: string;
+    add: string[];
+    individual?: true;
+    doubles?: string;
+    mixed?: string;
+  }[];
+  /** Pairs the labels form (same delegation, category and DB/DX label). */
+  pairs: { modality: PairModality; category: string; label: string; names: [string, string] }[];
+  /**
+   * Labels that form no pair (alone, three or more, genders…): they don't block the import;
+   * those pairs can be made by hand.
+   */
+  pairNotices: string[];
   /** What the import does on its own, without blocking it (a Nr. already taken, changed). */
   notices: string[];
   /** Categories found in the file and where each goes. */

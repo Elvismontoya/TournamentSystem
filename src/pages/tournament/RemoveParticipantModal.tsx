@@ -2,7 +2,7 @@ import { LoaderCircle, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError } from '../../api/client.ts';
-import type { Player } from '../../api/types.ts';
+import type { Pair, Player } from '../../api/types.ts';
 import { Modal } from '../../components/Modal.tsx';
 import { useToast } from '../../components/toast/toastContext.ts';
 import { Button } from '../../components/ui/Button.tsx';
@@ -11,6 +11,10 @@ interface RemoveParticipantModalProps {
   player: Player;
   /** Name of the group the player is in ("3"), or null if in none. */
   groupName: string | null;
+  /** The player's pairs (doubles, mixed): they separate with the removal. */
+  pairs?: Pair[];
+  /** One of those pairs is in a drawn bracket: the player can't be removed. */
+  pairInBracket?: boolean;
   onClose: () => void;
   /** Removes on the server; rejects with ApiError. */
   onRemove: (playerId: string) => Promise<void>;
@@ -23,9 +27,18 @@ interface RemoveParticipantModalProps {
 export function RemoveParticipantModal({
   player,
   groupName,
+  pairs = [],
+  pairInBracket = false,
   onClose,
   onRemove,
 }: RemoveParticipantModalProps) {
+  // "con Eva Gil (Dobles)", the partners that stay without a pair.
+  const partners = pairs
+    .map((pair) => {
+      const partner = pair.members.find((member) => member.id !== player.id);
+      return `${partner?.name ?? '—'} (${pair.modality.toLowerCase()})`;
+    })
+    .join(' y ');
   const toast = useToast();
   const [removing, setRemoving] = useState(false);
 
@@ -72,6 +85,31 @@ export function RemoveParticipantModal({
     );
   }
 
+  if (pairInBracket) {
+    return (
+      <Modal
+        open
+        onClose={onClose}
+        title="No se puede eliminar todavía"
+        description={`${player.name} juega en pareja con ${partners}, y esa pareja ya está en una llave sorteada.`}
+      >
+        <p className="text-sm text-neutral-300">
+          Primero cambia a {player.name} por otro jugador en su pareja (sección Parejas de esa
+          competencia de dobles), o borra el sorteo de esa llave en{' '}
+          <Link to="../llaves" relative="path" className="font-medium text-primary-300 underline">
+            Llaves
+          </Link>
+          . Después podrás eliminarlo desde aquí.
+        </p>
+        <div className="mt-5 flex justify-end">
+          <Button variant="outlined" onClick={onClose}>
+            Entendido
+          </Button>
+        </div>
+      </Modal>
+    );
+  }
+
   return (
     <Modal
       open
@@ -79,7 +117,9 @@ export function RemoveParticipantModal({
         if (!removing) onClose();
       }}
       title="¿Eliminar jugador?"
-      description={`${player.name} (Nr. ${String(player.bib)}) dejará de estar inscrito y se libera su cupo.`}
+      description={`${player.name} (Nr. ${String(player.bib)}) dejará de estar inscrito y se libera su cupo.${
+        pairs.length > 0 ? ` También se separa su pareja con ${partners}.` : ''
+      }`}
     >
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="outlined" disabled={removing} onClick={onClose}>

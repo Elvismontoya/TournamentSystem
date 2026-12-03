@@ -28,8 +28,8 @@ export const FORMATS: CatalogItem[] = [
 /** How players take part ("modalidad"). */
 export const MODALITIES: CatalogItem[] = [
   { id: 'individual', name: 'Individual', available: true },
-  { id: 'dobles', name: 'Dobles', available: false },
-  { id: 'dobles-mixtos', name: 'Dobles mixtos', available: false },
+  { id: 'dobles', name: 'Dobles', available: true },
+  { id: 'dobles-mixtos', name: 'Dobles mixtos', available: true },
   { id: 'equipos', name: 'Equipos', available: false },
 ];
 

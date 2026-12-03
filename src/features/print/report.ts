@@ -9,13 +9,17 @@ import type {
   GroupStageView,
   KnockoutMatchView,
   MatchView,
+  Pair,
+  PlayedModality,
   Player,
   RankingEntry,
   TournamentData,
 } from '../../api/types.ts';
+import { delegationCodeOf } from '../participants/delegations.ts';
 
 /** Women first, as in the federation's books. */
 const DIVISION_ORDER: Division[] = ['Femenino', 'Masculino', 'Mixto'];
+const MODALITY_ORDER: PlayedModality[] = ['Individual', 'Dobles', 'Dobles mixtos'];
 
 /** A category of the report and its competitions with players (one per division). */
 export interface ReportCategory {
@@ -30,17 +34,30 @@ export function reportCategories(data: TournamentData): ReportCategory[] {
       category,
       competitions: data.categories
         .filter((competition) => competition.category === category && competition.registered > 0)
+        // Individual, then doubles, then mixed doubles; women first in each.
         .toSorted(
-          (a, b) => DIVISION_ORDER.indexOf(a.division) - DIVISION_ORDER.indexOf(b.division),
+          (a, b) =>
+            MODALITY_ORDER.indexOf(a.modality) - MODALITY_ORDER.indexOf(b.modality) ||
+            DIVISION_ORDER.indexOf(a.division) - DIVISION_ORDER.indexOf(b.division),
         ),
     }))
     .filter((entry) => entry.competitions.length > 0);
 }
 
-/** "FEMENINO SUB 13"; "SUB 13" for a mixed competition. */
-export function competitionTitle(competition: Pick<CategoryView, 'category' | 'division'>) {
+/**
+ * "FEMENINO SUB 13"; "SUB 13" for a mixed competition; "DOBLES FEMENINO SUB 13" and "DOBLES
+ * MIXTOS SUB 13" for doubles.
+ */
+export function competitionTitle(
+  competition: Pick<CategoryView, 'category' | 'division'> &
+    Partial<Pick<CategoryView, 'modality'>>,
+) {
+  if (competition.modality === 'Dobles mixtos') {
+    return `Dobles mixtos ${competition.category}`.toLocaleUpperCase('es');
+  }
+  const doubles = competition.modality === 'Dobles' ? 'Dobles ' : '';
   const division = competition.division === 'Mixto' ? '' : `${competition.division} `;
-  return `${division}${competition.category}`.toLocaleUpperCase('es');
+  return `${doubles}${division}${competition.category}`.toLocaleUpperCase('es');
 }
 
 /** A participating delegation ("liga") and its code. */
@@ -62,9 +79,14 @@ export function reportLeagues(players: Player[]): ReportLeague[] {
   return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name, 'es'));
 }
 
-/** How a player's league shows in the tables: its code, or the name when there's none. */
-export const leagueOf = (player: Pick<Player, 'delegation' | 'delegationCode'>) =>
-  player.delegationCode ?? player.delegation;
+/**
+ * How a player's league shows in the tables: its code, or the name when there's none; a pair
+ * of two leagues shows both ("ANT/BOG").
+ */
+export const leagueOf = (player: Pick<Player, 'delegation' | 'delegationCode'> | Pair) =>
+  'members' in player
+    ? (delegationCodeOf(player) ?? '')
+    : (player.delegationCode ?? player.delegation);
 
 /** "1ra", "2da", "3ra" (women) or "1ro", "2do", "3ro" (men and mixed). */
 export function medalLabel(position: number, division: Division): string {

@@ -1,7 +1,7 @@
 // Display helpers (not tournament rules: those live in the backend): the search box, round
 // names and keys for the bracket selects.
 
-import type { BracketSlot, Player } from '../../api/types.ts';
+import { playersOf, type BracketSlot, type Participant, type Player } from '../../api/types.ts';
 
 /** Lowercase without accents, so "mejia" matches "Mejía". */
 function normalize(text: string): string {
@@ -48,18 +48,19 @@ export function groupMatchesQuery(group: { name: string; players: Player[] }, qu
 }
 
 /**
- * True when the player passes the search (empty = everyone): their Nr. ("12", "nr 12",
- * "#12"), or their name or league containing the text.
+ * True when the player (or either player of a pair) passes the search (empty = everyone):
+ * their Nr. ("12", "nr 12", "#12"), or their name or league containing the text.
  */
-export function matchesPlayer(player: Player, query: string): boolean {
+export function matchesPlayer(participant: Participant, query: string): boolean {
   const needle = normalize(query);
   if (needle === '') return true;
   const bib = bibFromQuery(query);
-  if (bib !== null) return player.bib === bib;
-  return (
-    normalize(player.name).includes(needle) ||
-    normalize(player.delegation).includes(needle) ||
-    normalize(player.delegationCode ?? '').includes(needle)
+  return playersOf(participant).some((player) =>
+    bib !== null
+      ? player.bib === bib
+      : normalize(player.name).includes(needle) ||
+        normalize(player.delegation).includes(needle) ||
+        normalize(player.delegationCode ?? '').includes(needle),
   );
 }
 
@@ -79,7 +80,12 @@ export function roundName(players: number): string {
   }
 }
 
-/** Stable key for a bracket slot: "1-0" = 1st of group 1, "2-3" = 2nd of group 4, "bye". */
+/**
+ * Stable key for a bracket slot: "1-0" = 1st of group 1, "2-3" = 2nd of group 4, "e:<id>" = a
+ * pair placed directly (doubles), "bye".
+ */
 export function slotKey(slot: BracketSlot): string {
-  return slot.kind === 'bye' ? 'bye' : `${String(slot.place)}-${String(slot.groupIndex)}`;
+  if (slot.kind === 'bye') return 'bye';
+  if (slot.kind === 'entry') return `e:${slot.id}`;
+  return `${String(slot.place)}-${String(slot.groupIndex)}`;
 }

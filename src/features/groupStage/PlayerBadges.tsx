@@ -10,8 +10,17 @@ export function GroupPosition({ value }: { value: number }) {
   );
 }
 
-/** Player's registration number ("Nr."), fixed for the whole tournament. */
-export function PlayerBib({ value, highlight = false }: { value: number; highlight?: boolean }) {
+/**
+ * Player's registration number ("Nr."), fixed for the whole tournament; a pair shows both
+ * players' ("12 / 15").
+ */
+export function PlayerBib({
+  value,
+  highlight = false,
+}: {
+  value: number | string;
+  highlight?: boolean;
+}) {
   return (
     <span
       title="Número del jugador (Nr.)"

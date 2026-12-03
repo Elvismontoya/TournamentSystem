@@ -1,5 +1,11 @@
-import type { MatchSchedule, Player } from '../../api/types.ts';
+import {
+  participantBib,
+  participantName,
+  type MatchSchedule,
+  type Participant,
+} from '../../api/types.ts';
 import { shortDayText } from '../matches/schedule.ts';
+import { delegationCodeOf } from '../participants/delegations.ts';
 
 // Individual match scoresheet, like the federation's ("PLANILLA PARTIDO INDIVIDUAL"): the
 // tournament on top, match number, event, stage, day, time and table; player A on the left
@@ -13,9 +19,9 @@ const MARKS = ['Serv', 'A', 'AR1', 'AR2', 'T O'];
 const MARKS_X = ['T O', 'A', 'AR1', 'AR2', 'Serv'];
 const GAMES = ['1ro', '2do', '3ro', '4to', '5to', '6to', '7mo', '8vo', '9no'];
 
-/** One side of the sheet: the player, or where they come from while unknown. */
+/** One side of the sheet: the player (or pair), or where they come from while unknown. */
 export interface ScoreCardSide {
-  player: Player | null;
+  player: Participant | null;
   /** Shown while the player isn't known ("1.º G3", "Ganador #5"). */
   from: string;
   /** The player's place in the group (1, 2, 3…) for a group match: on the sheet's outer edge. */
@@ -61,11 +67,13 @@ function PlayerBlock({
       >
         {player ? (
           <>
-            <p className="text-[11px] leading-tight font-semibold">{player.bib}</p>
+            <p className="text-[11px] leading-tight font-semibold">{participantBib(player)}</p>
             <p className={`${gap} text-[10px] leading-tight font-semibold uppercase`}>
-              {player.delegationCode ?? player.delegation}
+              {delegationCodeOf(player)}
             </p>
-            <p className={`${gap} w-full text-[12px] leading-tight font-bold`}>{player.name}</p>
+            <p className={`${gap} w-full text-[12px] leading-tight font-bold`}>
+              {participantName(player)}
+            </p>
           </>
         ) : (
           <p className="w-full text-[11px] text-neutral-600 italic">{side.from}</p>

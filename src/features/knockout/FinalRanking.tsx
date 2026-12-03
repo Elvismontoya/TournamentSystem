@@ -1,5 +1,11 @@
 import { Medal } from 'lucide-react';
-import type { RankingEntry } from '../../api/types.ts';
+import {
+  isPair,
+  participantBib,
+  participantDelegation,
+  participantName,
+  type RankingEntry,
+} from '../../api/types.ts';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
 import { PlayerBib } from '../groupStage/PlayerBadges.tsx';
 
@@ -44,7 +50,7 @@ export function FinalRanking({ ranking, limit, fullTo, labels }: FinalRankingPro
               Puesto
             </th>
             <th scope="col" className="px-3 py-3 font-medium">
-              Jugador
+              {ranking.some((entry) => isPair(entry.player)) ? 'Pareja' : 'Jugador'}
             </th>
             <th scope="col" className="hidden px-3 py-3 font-medium sm:table-cell">
               Llegó a
@@ -68,13 +74,15 @@ export function FinalRanking({ ranking, limit, fullTo, labels }: FinalRankingPro
                 </td>
                 <td className="px-3 py-3">
                   <div className="flex min-w-0 items-center gap-2">
-                    <PlayerBib value={entry.player.bib} />
+                    <PlayerBib value={participantBib(entry.player)} />
                     <div className="min-w-0">
-                      <p className="truncate font-medium text-white">{entry.player.name}</p>
+                      <p className="truncate font-medium text-white">
+                        {participantName(entry.player)}
+                      </p>
                       <p className="truncate text-xs text-neutral-500">
-                        {entry.player.delegation}
+                        {participantDelegation(entry.player)}
                         <span className="sm:hidden">
-                          {entry.player.delegation ? ' · ' : ''}
+                          {participantDelegation(entry.player) ? ' · ' : ''}
                           {entry.reached}
                         </span>
                       </p>
@@ -89,9 +97,7 @@ export function FinalRanking({ ranking, limit, fullTo, labels }: FinalRankingPro
       </table>
       {hidden > 0 && fullTo && (
         <div className="flex items-center justify-between gap-3 border-t border-white/10 px-5 py-3 text-xs text-neutral-500">
-          <span>
-            Y {hidden} {hidden === 1 ? 'jugador más' : 'jugadores más'}.
-          </span>
+          <span>Y {hidden} más.</span>
           <ButtonLink to={fullTo} variant="ghost" className="h-8 px-3 text-xs">
             Ver completa
           </ButtonLink>

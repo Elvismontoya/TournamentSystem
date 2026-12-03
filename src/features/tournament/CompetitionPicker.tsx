@@ -4,10 +4,15 @@ import type { Division } from '../../api/types.ts';
 import { MODALITIES } from '../../constants/catalog.ts';
 import type { Tournament } from './useTournament.ts';
 
-// Compact picker for the competition shown in every section: the modality (only individual
-// for now) and one menu per division (Masculino, Femenino, Mixto) with its categories.
+// Compact picker for the competition shown in every section: the modality (Individual,
+// Dobles, Dobles mixtos) and one menu per division of it (Masculino, Femenino, Mixto) with
+// its categories.
 
 const DIVISION_ORDER: Division[] = ['Masculino', 'Femenino', 'Mixto'];
+
+/** Players (pairs, in doubles) of these competitions. */
+const sumRegistered = (competitions: { registered: number }[]) =>
+  competitions.reduce((total, competition) => total + competition.registered, 0);
 
 /** A button that opens a small menu below it; closes on Escape, a click outside or a choice. */
 function Menu({
@@ -85,12 +90,15 @@ function MenuItem({
   count,
   selected,
   disabled,
+  disabledText = 'Próximamente',
   onSelect,
 }: {
   label: string;
   count?: number;
   selected: boolean;
   disabled?: boolean;
+  /** Why it can't be chosen. */
+  disabledText?: string;
   onSelect?: () => void;
 }) {
   return (
@@ -112,17 +120,20 @@ function MenuItem({
           {count}
         </span>
       )}
-      {disabled && <span className="text-[11px] text-neutral-600">Próximamente</span>}
+      {disabled && <span className="text-[11px] text-neutral-600">{disabledText}</span>}
     </button>
   );
 }
 
 /** Modality and division/category of the competition shown in every section. */
 export function CompetitionPicker({ tournament }: { tournament: Tournament }) {
-  const { competitions, view, selectCategory } = tournament;
+  const { competitions, view, selectCategory, data } = tournament;
   const shown = competitions.find((competition) => competition.name === view.category);
+  const modality = shown?.modality ?? view.competition.modality;
+  // The division menus are those of the modality shown.
+  const ofModality = competitions.filter((competition) => competition.modality === modality);
   const divisions = DIVISION_ORDER.filter((division) =>
-    competitions.some((competition) => competition.division === division),
+    ofModality.some((competition) => competition.division === division),
   );
 
   return (
@@ -131,27 +142,50 @@ export function CompetitionPicker({ tournament }: { tournament: Tournament }) {
         active={false}
         label={
           <>
-            <span className="text-neutral-500">Modalidad:</span> Individual
+            <span className="text-neutral-500">Modalidad:</span> {modality}
           </>
         }
       >
         {(close) =>
-          MODALITIES.map((modality) => (
-            <MenuItem
-              key={modality.id}
-              label={modality.name}
-              selected={modality.name === 'Individual'}
-              disabled={!modality.available}
-              onSelect={close}
-            />
-          ))
+          MODALITIES.map((item) => {
+            const offered = competitions.filter(
+              (competition) => competition.modality === item.name,
+            );
+            const played = data.settings.modalities.includes(item.name);
+            return (
+              <MenuItem
+                key={item.id}
+                label={item.name}
+                count={offered.length > 0 ? sumRegistered(offered) : undefined}
+                selected={item.name === modality}
+                disabled={offered.length === 0}
+                disabledText={
+                  !item.available
+                    ? 'Próximamente'
+                    : played
+                      ? item.name === 'Individual'
+                        ? 'Sin jugadores'
+                        : 'Sin parejas'
+                      : 'No se juega'
+                }
+                onSelect={() => {
+                  // The same category if that modality plays it, otherwise its first one.
+                  const next =
+                    offered.find((competition) => competition.category === shown?.category) ??
+                    offered.at(0);
+                  if (next) selectCategory(next.name);
+                  close();
+                }}
+              />
+            );
+          })
         }
       </Menu>
 
       <span className="mx-1 hidden h-6 w-px bg-white/10 sm:block" aria-hidden="true" />
 
       {divisions.map((division) => {
-        const inDivision = competitions.filter((competition) => competition.division === division);
+        const inDivision = ofModality.filter((competition) => competition.division === division);
         // Category shown in this division, if the competition shown is in it.
         const activeCategory = shown?.division === division ? shown.category : null;
         const active = activeCategory !== null;

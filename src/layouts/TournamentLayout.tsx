@@ -17,9 +17,11 @@ import {
   Settings,
   Table2,
   Users,
+  UsersRound,
   type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import type { PlayedModality } from '../api/types.ts';
+import { Fragment, useEffect, useRef } from 'react';
 import {
   Link,
   NavLink,
@@ -37,6 +39,7 @@ import { PhotoBanner } from '../components/ui/PhotoBanner.tsx';
 import { sportPhoto } from '../components/ui/photos.ts';
 import { Button } from '../components/ui/Button.tsx';
 import { EmptyState } from '../components/ui/EmptyState.tsx';
+import { MATCH_PHASE_LABEL, matchPhasesOf } from '../features/matches/matchPhases.ts';
 import { CompetitionPicker } from '../features/tournament/CompetitionPicker.tsx';
 import { STATUS_LABEL, tournamentStatus } from '../features/tournament/progress.ts';
 import { dateRangeText } from '../features/tournament/settingsText.ts';
@@ -55,6 +58,18 @@ const SECTIONS: { to: string; label: string; icon: LucideIcon }[] = [
   { to: 'clasificacion', label: 'Clasificación', icon: Medal },
   { to: 'configuracion', label: 'Configuración', icon: Settings },
 ];
+
+/**
+ * The sections, as the competition shown plays: doubles have no groups, so "Grupos" is where
+ * their pairs are formed ("Parejas"; "Partidos" only has Llaves). The summary is
+ * the whole tournament's: the usual names there.
+ */
+function sectionsFor(modality: PlayedModality, onSummary: boolean) {
+  if (onSummary || modality === 'Individual') return SECTIONS;
+  return SECTIONS.map((section) =>
+    section.to === 'grupos' ? { ...section, label: 'Parejas', icon: UsersRound } : section,
+  );
+}
 
 const STATUS_TONE = {
   draft: 'neutral',
@@ -115,6 +130,7 @@ function TournamentPages() {
   const state = useTournament(slug);
   // The summary is the whole tournament's: no competition to choose there.
   const onSummary = useMatch('/torneos/:slug') !== null;
+  const onMatches = useMatch('/torneos/:slug/partidos/*') !== null;
   // On a phone the sections are a row that scrolls sideways: keep the current one in view.
   const sectionsRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -208,25 +224,52 @@ function TournamentPages() {
           className="-mx-4 flex shrink-0 gap-1.5 overflow-x-auto border-b border-white/10 px-4 pb-3 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:sticky lg:top-24 lg:mx-0 lg:w-48 lg:flex-col lg:self-start lg:overflow-visible lg:border-0 lg:p-0 [&::-webkit-scrollbar]:hidden"
         >
           {/* Configuración is only for the organizer. */}
-          {SECTIONS.filter(({ to }) => tournament.canEdit || to !== 'configuracion').map(
-            ({ to, label, icon: Icon }) => (
-              <NavLink
-                key={to}
-                to={to}
-                end
-                className={({ isActive }) =>
-                  `flex shrink-0 items-center gap-3 rounded-full px-4 py-2.5 font-display text-xs font-semibold tracking-wider uppercase transition-colors ${
-                    isActive
-                      ? 'bg-primary-600 text-white shadow-lg shadow-primary-600/30'
-                      : 'text-neutral-400 hover:bg-white/10 hover:text-white'
-                  }`
-                }
-              >
-                <Icon className="size-4.5 shrink-0" aria-hidden="true" />
-                {label}
-              </NavLink>
-            ),
-          )}
+          {sectionsFor(tournament.view.competition.modality, onSummary)
+            .filter(({ to }) => tournament.canEdit || to !== 'configuracion')
+            .map(({ to, label, icon: Icon }) => (
+              <Fragment key={to}>
+                <NavLink
+                  to={to}
+                  end={to === '.'}
+                  className={({ isActive }) =>
+                    `flex shrink-0 items-center gap-3 rounded-full px-4 py-2.5 font-display text-xs font-semibold tracking-wider uppercase transition-colors ${
+                      isActive
+                        ? 'bg-primary-600 text-white shadow-lg shadow-primary-600/30'
+                        : 'text-neutral-400 hover:bg-white/10 hover:text-white'
+                    }`
+                  }
+                >
+                  <Icon className="size-4.5 shrink-0" aria-hidden="true" />
+                  {label}
+                </NavLink>
+                {/* Partidos › Grupos and Partidos › Llaves (doubles: only Llaves). On a phone,
+                    only while in Partidos. */}
+                {to === 'partidos' && !onSummary && (
+                  <div
+                    role="group"
+                    aria-label="Fases de partidos"
+                    className={`${onMatches ? 'flex' : 'hidden lg:flex'} shrink-0 gap-1 lg:flex-col lg:pl-7`}
+                  >
+                    {matchPhasesOf(tournament.view).map((phase) => (
+                      <NavLink
+                        key={phase}
+                        to={`partidos/${phase}`}
+                        className={({ isActive }) =>
+                          `flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 font-display text-[11px] font-semibold tracking-wider uppercase transition-colors ${
+                            isActive
+                              ? 'bg-primary-500/20 text-primary-200'
+                              : 'text-neutral-500 hover:bg-white/10 hover:text-white'
+                          }`
+                        }
+                      >
+                        <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+                        {MATCH_PHASE_LABEL[phase]}
+                      </NavLink>
+                    ))}
+                  </div>
+                )}
+              </Fragment>
+            ))}
         </nav>
 
         <div className="min-w-0 flex-1">

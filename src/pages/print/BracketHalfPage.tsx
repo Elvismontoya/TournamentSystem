@@ -1,12 +1,15 @@
 import type { ReactNode } from 'react';
 import { useOutletContext, useParams } from 'react-router-dom';
-import type {
-  Entrant,
-  KnockoutMatchView,
-  KnockoutView,
-  Player,
-  TournamentView,
+import {
+  participantBib,
+  participantName,
+  type Entrant,
+  type KnockoutMatchView,
+  type KnockoutView,
+  type Participant,
+  type TournamentView,
 } from '../../api/types.ts';
+import { delegationCodeOf } from '../../features/participants/delegations.ts';
 import { entrantSource, matchNumber } from '../../features/print/printing.ts';
 import { shortDayText } from '../../features/matches/schedule.ts';
 import { knockoutResultText } from '../../features/print/report.ts';
@@ -39,7 +42,7 @@ function PlayerLine({
   tone,
   position,
 }: {
-  entrant: Entrant | Player | null;
+  entrant: Entrant | Participant | null;
   /** Shown while the player isn't known ("1.º G3", "Ganador P5"). */
   from: string;
   tone: string;
@@ -69,11 +72,9 @@ function PlayerLine({
       >
         {player ? (
           <>
-            <span className="shrink-0 font-bold">{player.bib}</span>
-            <span className="min-w-0 flex-1 truncate font-semibold">{player.name}</span>
-            <span className="shrink-0 text-[6.5px] font-bold">
-              {player.delegationCode ?? player.delegation}
-            </span>
+            <span className="shrink-0 font-bold">{participantBib(player)}</span>
+            <span className="min-w-0 flex-1 truncate font-semibold">{participantName(player)}</span>
+            <span className="shrink-0 text-[6.5px] font-bold">{delegationCodeOf(player)}</span>
           </>
         ) : (
           <span className="truncate text-neutral-600 italic">{bye ? 'X BYE' : from}</span>
@@ -284,7 +285,7 @@ export function BracketHalfPage() {
 }
 
 /** Semifinal losers, when they share 3rd place (no match for 3rd place). */
-function sharedThirds(knockout: KnockoutView): Player[] {
+function sharedThirds(knockout: KnockoutView): Participant[] {
   const semifinals = knockout.rounds.at(-2) ?? [];
   return semifinals.flatMap((match) => {
     const { advances } = match;

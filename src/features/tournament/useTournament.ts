@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../api/client.ts';
 import { useAuth } from '../auth/authContext.ts';
 import { tournamentsApi } from '../../api/tournaments.ts';
-import { categoriesOf } from '../../api/types.ts';
+import { categoriesOf, isDirectKnockout, participantRanking } from '../../api/types.ts';
 import type {
+  PairModality,
+  PlayedModality,
   BracketSlot,
   CategoryMap,
   CategoryView,
@@ -42,7 +44,13 @@ export interface Tournament {
    * Competitions (a category in a division) with registered players, each with how many: each
    * one plays apart. While nobody is registered, all of them.
    */
-  competitions: { name: string; category: string; division: Division; registered: number }[];
+  competitions: {
+    name: string;
+    modality: PlayedModality;
+    category: string;
+    division: Division;
+    registered: number;
+  }[];
   /** Shows another competition in every section. */
   selectCategory: (competition: string) => void;
   /** Message of the last action that failed (shown in a banner), or null. */
@@ -60,6 +68,21 @@ export interface Tournament {
   removePlayer: (playerId: string) => Promise<void>;
   /** Removes every player (every category) and the draws. Throws ApiError. */
   removeAllPlayers: () => Promise<void>;
+  /**
+   * A pair made by hand, in the category chosen (default: the older of its players' own ones).
+   * Throws ApiError (genders, already in a pair, a younger category…) for the form.
+   */
+  addPair: (
+    modality: PairModality,
+    playerIds: [string, string],
+    category?: string,
+  ) => Promise<void>;
+  /** Changes a pair's players and/or its category (kept when not sent). Throws ApiError. */
+  updatePair: (pairId: string, playerIds: [string, string], category?: string) => Promise<void>;
+  /** Separates a pair. Throws ApiError (it is in a drawn bracket). */
+  removePair: (pairId: string) => Promise<void>;
+  /** Forms the pairs of the saved DB/DX labels. Throws ApiError. */
+  formLabelPairs: () => Promise<{ formed: number; warnings: string[] }>;
   previewImport: (
     rows: string[][],
     categoryMap: CategoryMap,
@@ -83,6 +106,8 @@ export interface Tournament {
   updateScore: (groupIndex: number, matchIndex: number, side: 0 | 1, value: number | null) => void;
   setWalkover: (groupIndex: number, matchIndex: number, absent: 0 | 1 | null) => void;
   drawKnockout: () => void;
+  /** Deletes the bracket's draw (only without results). */
+  deleteKnockoutDraw: () => void;
   moveKnockoutSlot: (position: number, slot: BracketSlot) => void;
   updateKnockoutSet: (
     round: number,
@@ -107,7 +132,10 @@ export interface Tournament {
 }
 
 const EMPTY_CATEGORY: Omit<CategoryView, 'name' | 'category' | 'division'> = {
+  modality: 'Individual',
   registered: 0,
+  pairs: [],
+  withoutBracket: [],
   seedIds: [],
   groupStage: null,
   knockout: null,
@@ -118,10 +146,14 @@ const EMPTY_CATEGORY: Omit<CategoryView, 'name' | 'category' | 'division'> = {
 };
 
 /**
- * A player plays in a competition: one of their categories (own or signed up for), and the
- * same gender unless it is mixed.
+ * A player plays in an Individual competition: they play individual, one of their categories
+ * (own or signed up for), and the same gender unless it is mixed. Doubles are played by pairs.
  */
-function playsIn(player: Player, competition: Pick<CategoryView, 'category' | 'division'>) {
+function playsIn(
+  player: Player,
+  competition: Pick<CategoryView, 'modality' | 'category' | 'division'>,
+) {
+  if (competition.modality !== 'Individual' || !player.modalities.individual) return false;
   if (!categoriesOf(player).includes(competition.category)) return false;
   if (competition.division === 'Mixto') return true;
   return player.gender === (competition.division === 'Femenino' ? 'F' : 'M');
@@ -142,9 +174,18 @@ export function viewOf(data: TournamentData, key: string): TournamentView {
     ownerId: data.ownerId,
     settings: data.settings,
     category: key,
-    competition: { category: competition.category, division: competition.division },
+    competition: {
+      modality: competition.modality,
+      category: competition.category,
+      division: competition.division,
+    },
     players: found ? data.players.filter((player) => playsIn(player, found)) : [],
+    pairs: competition.pairs.toSorted(
+      (a, b) => (participantRanking(b) ?? -1) - (participantRanking(a) ?? -1),
+    ),
+    withoutBracket: competition.withoutBracket,
     allPlayers: data.players,
+    allPairs: data.pairs,
     nextBib: data.nextBib,
     seedIds: competition.seedIds,
     groupStage: competition.groupStage,
@@ -338,15 +379,31 @@ export function useTournament(
 
   const id = tournamentId;
   // Only competitions with registered players are offered (all of them while nobody is
-  // registered). The chosen one, or the first offered (also when the chosen one empties).
+  // registered); doubles always, as their pairs are formed there (in Parejas). The chosen one,
+  // or the first offered (also when the chosen one empties).
   const withPlayers = data.categories.filter((competition) => competition.registered > 0);
-  const offered = (withPlayers.length > 0 ? withPlayers : data.categories).map(
-    ({ name, category, division, registered }) => ({ name, category, division, registered }),
-  );
+  const offered = (
+    withPlayers.length > 0
+      ? data.categories.filter(
+          (competition) => competition.registered > 0 || isDirectKnockout(competition),
+        )
+      : data.categories
+  ).map(({ name, modality, category, division, registered }) => ({
+    name,
+    modality,
+    category,
+    division,
+    registered,
+  }));
   const keys = offered.map((competition) => competition.name);
-  // A chosen division that is gone (Masculino changed to Mixto…) stays on the same category.
-  const sameCategory = offered.find(
-    (competition) => chosen?.startsWith(`${competition.category} · `) === true,
+  // A chosen division that is gone (Masculino changed to Mixto…) stays on the same category
+  // (and modality).
+  const chosenCompetition = data.categories.find((competition) => competition.name === chosen);
+  const sameCategory = offered.find((competition) =>
+    chosenCompetition
+      ? competition.modality === chosenCompetition.modality &&
+        competition.category === chosenCompetition.category
+      : chosen?.startsWith(`${competition.category} · `) === true,
   )?.name;
   const category =
     chosen !== null && keys.includes(chosen) ? chosen : (sameCategory ?? keys.at(0) ?? '');
@@ -384,6 +441,23 @@ export function useTournament(
         mutate(() => tournamentsApi.updatePlayer(id, playerId, entry)),
       removePlayer: (playerId) => mutate(() => tournamentsApi.removePlayer(id, playerId)),
       removeAllPlayers: () => mutate(() => tournamentsApi.removeAllPlayers(id)),
+      addPair: (modality, playerIds, pairCategory) =>
+        mutate(
+          async () => (await tournamentsApi.addPair(id, modality, playerIds, pairCategory)).view,
+        ),
+      updatePair: (pairId, playerIds, pairCategory) =>
+        mutate(() => tournamentsApi.updatePair(id, pairId, playerIds, pairCategory)),
+      removePair: (pairId) => mutate(() => tournamentsApi.removePair(id, pairId)),
+      formLabelPairs: async () => {
+        const result = { formed: 0, warnings: [] as string[] };
+        await mutate(async () => {
+          const response = await tournamentsApi.formLabelPairs(id);
+          result.formed = response.formed;
+          result.warnings = response.warnings;
+          return response.view;
+        });
+        return result;
+      },
       previewImport: (rows, categoryMap, codeMap) =>
         tournamentsApi.previewImport(id, rows, categoryMap, codeMap),
       importPlayers: (rows, categoryMap, codeMap) =>
@@ -428,6 +502,9 @@ export function useTournament(
       },
       drawKnockout: () => {
         fire(mutate(() => tournamentsApi.drawKnockout(id, category)));
+      },
+      deleteKnockoutDraw: () => {
+        fire(mutate(() => tournamentsApi.deleteKnockoutDraw(id, category)));
       },
       moveKnockoutSlot: (position, slot) => {
         fire(mutate(() => tournamentsApi.moveKnockoutSlot(id, category, position, slot)));

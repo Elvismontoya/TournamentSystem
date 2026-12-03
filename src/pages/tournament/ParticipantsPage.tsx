@@ -14,13 +14,14 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
-import { categoriesOf, type Player } from '../../api/types.ts';
+import { categoriesOf, isDirectKnockout, type Player } from '../../api/types.ts';
 import { Button } from '../../components/ui/Button.tsx';
 import { Pagination } from '../../components/ui/Pagination.tsx';
 import { SectionHeader } from '../../components/ui/SectionHeader.tsx';
 import { matchesPlayer } from '../../features/groupStage/display.ts';
 import { PlayerBib } from '../../features/groupStage/PlayerBadges.tsx';
 import { seedNumbers } from '../../features/participants/delegations.ts';
+import { pairsInBracket } from '../../features/participants/pairs.ts';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
 import { AddParticipantModal } from './AddParticipantModal.tsx';
 import { EditParticipantModal } from './EditParticipantModal.tsx';
@@ -368,6 +369,7 @@ type OpenModal =
   | null;
 
 export function ParticipantsPage() {
+  const tournament = useOutletContext<Tournament>();
   const {
     view,
     canEdit,
@@ -377,15 +379,17 @@ export function ParticipantsPage() {
     removeAllPlayers,
     previewImport,
     importPlayers,
-  } = useOutletContext<Tournament>();
+  } = tournament;
   const { players, seedIds, groupStage, knockout, settings, category } = view;
+  // A doubles competition has pairs, not players: its list is the pairs section below.
+  const pairsShown = isDirectKnockout(view.competition);
   // The top players by ranking head one group each (decided by the server).
   const SEEDS = seedIds.length;
   const [openModal, setOpenModal] = useState<OpenModal>(null);
   const [query, setQuery] = useState('');
   // 'competition': the competition shown; 'all': every player of the tournament (the default).
   const [scope, setScope] = useState<'competition' | 'all'>('all');
-  const showAll = scope === 'all';
+  const showAll = scope === 'all' || pairsShown;
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
   const [sort, setSort] = useState<Sort | null>(null);
@@ -406,6 +410,9 @@ export function ParticipantsPage() {
   const groupNameOf = (player: Player) =>
     groupStage?.groups.find((group) => group.players.some((member) => member.id === player.id))
       ?.name ?? null;
+  /** The pairs a player plays in (doubles, mixed doubles). */
+  const pairsOfPlayer = (player: Player) =>
+    view.allPairs.filter((pair) => pair.members.some((member) => member.id === player.id));
 
   const listed = showAll ? view.allPlayers.toSorted((a, b) => a.bib - b.bib) : players;
   // Sorted by the column chosen (none: the list's own order, by ranking or by Nr.).
@@ -507,13 +514,14 @@ export function ParticipantsPage() {
           {(
             [
               ['all', 'Todos los inscritos'],
-              ['competition', category],
+              // A doubles competition lists pairs (below), not players.
+              ...(pairsShown ? [] : [['competition', category] as const]),
             ] as const
           ).map(([value, label]) => (
             <button
               key={value}
               type="button"
-              aria-pressed={scope === value}
+              aria-pressed={(showAll ? 'all' : 'competition') === value}
               onClick={() => {
                 setScope(value);
                 setPage(1);
@@ -521,7 +529,9 @@ export function ParticipantsPage() {
                 setSort(null);
               }}
               className={`rounded-full px-4 py-1.5 font-display text-xs font-semibold tracking-wider uppercase transition-colors ${
-                scope === value ? 'bg-primary-600 text-white' : 'text-neutral-400 hover:text-white'
+                (showAll ? 'all' : 'competition') === value
+                  ? 'bg-primary-600 text-white'
+                  : 'text-neutral-400 hover:text-white'
               }`}
             >
               {label}
@@ -833,6 +843,15 @@ export function ParticipantsPage() {
           : `La siembra es el orden por ranking en la categoría. Las ${String(SEEDS)} primeras (en dorado) encabezan un grupo cada una y el resto se reparte en serpiente en el sorteo.`}
       </p>
 
+      {/* The pairs are formed in each doubles competition (its "Parejas" section). */}
+      {settings.modalities.some((modality) => modality !== 'Individual') && (
+        <p className="flex items-start gap-2 text-sm text-neutral-400">
+          <Users className="mt-0.5 size-4 shrink-0 text-primary-300" aria-hidden="true" />
+          Las parejas de dobles y mixtos se arman en la sección Parejas: elige Dobles o Dobles
+          mixtos en «Modalidad», arriba.
+        </p>
+      )}
+
       {/* Mounted only while open, so each time starts with an empty form. */}
       {openModal === 'add' && (
         <AddParticipantModal
@@ -864,6 +883,10 @@ export function ParticipantsPage() {
         <RemoveParticipantModal
           player={openModal.player}
           groupName={groupNameOf(openModal.player)}
+          pairs={pairsOfPlayer(openModal.player)}
+          pairInBracket={pairsOfPlayer(openModal.player).some((pair) =>
+            pairsInBracket(tournament.data).has(pair.id),
+          )}
           onClose={closeModal}
           onRemove={removePlayer}
         />

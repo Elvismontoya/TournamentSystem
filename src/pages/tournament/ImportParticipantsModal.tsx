@@ -38,10 +38,22 @@ const MAX_CODE_LENGTH = 10;
 
 /** Columns of the federation's spreadsheet (the template). */
 const TEMPLATE_ROWS = [
-  ['NUMBER', 'NOMBRE', 'LIGA', 'CÓDIGO', 'GÉNERO', 'RK_POINTS', 'IND', 'CATEG'],
-  ['1', 'Vanesa Mazo Cardona', 'AMAGÁ', 'AMAGÁ', 'F', '', 'X', 'Sub 19'],
-  ['2', 'Martín Puerta Cortes', 'AMAGÁ', 'AMAGÁ', 'M', '1500', 'X', 'Sub 19'],
+  ['NUMBER', 'NOMBRE', 'LIGA', 'CÓDIGO', 'GÉNERO', 'RK_POINTS', 'IND', 'DB', 'DX', 'CATEG'],
+  ['1', 'Vanesa Mazo Cardona', 'AMAGÁ', 'AMAGÁ', 'F', '', 'X', '', 'DX1', 'Sub 19'],
+  ['2', 'Martín Puerta Cortes', 'AMAGÁ', 'AMAGÁ', 'M', '1500', 'X', '', 'DX1', 'Sub 19'],
 ];
+
+/** "+ Sub 19, individual, DB DM1, DX DX2": what the file adds to a registered player. */
+function updateText(update: ImportPreview['updates'][number]): string {
+  return [
+    ...update.add,
+    update.individual && 'individual',
+    update.doubles && `DB ${update.doubles}`,
+    update.mixed && `DX ${update.mixed}`,
+  ]
+    .filter(Boolean)
+    .join(', ');
+}
 
 /** Downloads an Excel template with the expected columns. */
 async function downloadTemplate() {
@@ -74,8 +86,10 @@ const SKIP = '__skip__';
  * Registers many players at once from an Excel or CSV file (no manual editing), with the
  * federation's columns: number, name, league, gender, RK_POINTS and category, found by their
  * header in any order. Each category of the file goes to one of the tournament's categories
- * (or isn't imported): categories never mix. For now only the individual event: rows without
- * an X in IND are skipped and DB, DX and TEAM are ignored.
+ * (or isn't imported): categories never mix. IND marks the individual event; DB (doubles) and
+ * DX (mixed doubles) hold the label shared by the two players of a pair ("DM1", "DX2"), and the
+ * pairs they form are made on import. Rows that play nothing of the tournament are skipped;
+ * TEAM is ignored.
  */
 export function ImportParticipantsModal({
   open,
@@ -381,8 +395,8 @@ export function ImportParticipantsModal({
           >
             <p className="flex items-center gap-2 font-medium">
               <CircleCheck className="size-4 shrink-0" aria-hidden="true" />
-              Se leyeron {players.length} {players.length === 1 ? 'jugador' : 'jugadores'} de
-              individual.
+              Se leyeron {players.length}{' '}
+              {players.length === 1 ? 'jugador nuevo' : 'jugadores nuevos'}.
             </p>
             <p className="mt-1 pl-6 text-xs text-secondary-300">{categoriesSummary(preview)}</p>
           </div>
@@ -396,14 +410,54 @@ export function ImportParticipantsModal({
             <p className="flex items-center gap-2 font-medium">
               <CircleCheck className="size-4 shrink-0" aria-hidden="true" />
               {updates.length === 1
-                ? '1 jugador ya inscrito suma categorías'
-                : `${String(updates.length)} jugadores ya inscritos suman categorías`}{' '}
-              (nuevas X en el archivo).
+                ? '1 jugador ya inscrito suma categorías o modalidades'
+                : `${String(updates.length)} jugadores ya inscritos suman categorías o modalidades`}{' '}
+              (nuevas X o etiquetas en el archivo).
             </p>
             <ul className="mt-2 flex max-h-40 flex-col gap-0.5 overflow-y-auto pl-6 text-xs text-secondary-300">
               {updates.map((update) => (
                 <li key={update.playerId}>
-                  {update.name}: + {update.add.join(', ')}
+                  {update.name}: + {updateText(update)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {/* Pairs of doubles and mixed doubles the DB/DX labels form. */}
+        {preview && preview.pairs.length > 0 && errors.length === 0 && (
+          <div
+            role="status"
+            className="rounded-xl border border-secondary-500/30 bg-secondary-500/10 px-4 py-3 text-sm text-secondary-200"
+          >
+            <p className="flex items-center gap-2 font-medium">
+              <CircleCheck className="size-4 shrink-0" aria-hidden="true" />
+              {preview.pairs.length === 1
+                ? 'Se forma 1 pareja'
+                : `Se forman ${String(preview.pairs.length)} parejas`}{' '}
+              con las etiquetas DB/DX.
+            </p>
+            <ul className="mt-2 flex max-h-40 flex-col gap-0.5 overflow-y-auto pl-6 text-xs text-secondary-300">
+              {preview.pairs.map((pair) => (
+                <li key={`${pair.modality}-${pair.category}-${pair.names.join('/')}`}>
+                  {pair.label} · {pair.modality} {pair.category}: {pair.names.join(' / ')}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {preview && preview.pairNotices.length > 0 && (
+          <div className="rounded-xl border border-tertiary-500/40 bg-tertiary-500/10 px-4 py-3 text-sm text-tertiary-200">
+            <p className="font-medium">
+              Etiquetas sin pareja (no impiden importar; esas parejas se arman a mano en
+              Participantes):
+            </p>
+            <ul className="mt-2 flex max-h-40 flex-col gap-1 overflow-y-auto text-xs">
+              {preview.pairNotices.map((notice) => (
+                <li key={notice} className="flex items-start gap-2">
+                  <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                  {notice}
                 </li>
               ))}
             </ul>
@@ -438,9 +492,10 @@ export function ImportParticipantsModal({
           <p className="flex items-start gap-2 text-xs text-neutral-400">
             <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
             {preview.skipped === 1
-              ? '1 fila sin X en IND no se importa'
-              : `${String(preview.skipped)} filas sin X en IND no se importan`}{' '}
-            (juegan solo dobles o equipos).
+              ? '1 fila no juega nada de este torneo y no se importa'
+              : `${String(preview.skipped)} filas no juegan nada de este torneo y no se importan`}{' '}
+            (sin X en IND ni etiqueta DB/DX de una modalidad que se juegue; por ejemplo, solo
+            equipos).
           </p>
         )}
 

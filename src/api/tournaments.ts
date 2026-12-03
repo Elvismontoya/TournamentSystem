@@ -10,6 +10,8 @@ import type {
   GivenCard,
   MatchSchedule,
   NewPlayer,
+  Pair,
+  PairModality,
   Player,
   PlayerUpdate,
   Program,
@@ -52,6 +54,38 @@ export const tournamentsApi = {
 
   removePlayer: (id: string, playerId: string) =>
     request<TournamentData>('DELETE', `${base(id)}/participantes/${encodeURIComponent(playerId)}`),
+
+  /**
+   * A pair made by hand (two leagues or two categories), in the category chosen: without one,
+   * the older of its players' own ones. Never younger than that.
+   */
+  addPair: (id: string, modality: PairModality, playerIds: [string, string], category?: string) =>
+    request<{ view: TournamentData; added: Pair }>('POST', `${base(id)}/parejas`, {
+      modality,
+      playerIds,
+      category,
+    }),
+
+  /**
+   * Changes a pair's players (once in its bracket, a replacement) and/or its category (kept
+   * when not sent).
+   */
+  updatePair: (id: string, pairId: string, playerIds: [string, string], category?: string) =>
+    request<TournamentData>('PUT', `${base(id)}/parejas/${encodeURIComponent(pairId)}`, {
+      playerIds,
+      category,
+    }),
+
+  /** Separates a pair (its players stay registered). */
+  removePair: (id: string, pairId: string) =>
+    request<TournamentData>('DELETE', `${base(id)}/parejas/${encodeURIComponent(pairId)}`),
+
+  /** Forms the pairs the registered players' DB/DX labels give (those without a pair). */
+  formLabelPairs: (id: string) =>
+    request<{ view: TournamentData; formed: number; warnings: string[] }>(
+      'POST',
+      `${base(id)}/parejas/desde-etiquetas`,
+    ),
 
   /**
    * How the server reads the spreadsheet rows (cells of the first sheet), without importing.
@@ -142,6 +176,10 @@ export const tournamentsApi = {
 
   drawKnockout: (id: string, category: string) =>
     request<TournamentData>('POST', `${stage(id, category)}/llaves/sorteo`),
+
+  /** Deletes the bracket's draw (only while it has no results). */
+  deleteKnockoutDraw: (id: string, category: string) =>
+    request<TournamentData>('DELETE', `${stage(id, category)}/llaves/sorteo`),
 
   moveKnockoutSlot: (id: string, category: string, position: number, slot: BracketSlot) =>
     request<TournamentData>('PUT', `${stage(id, category)}/llaves/posiciones/${String(position)}`, {

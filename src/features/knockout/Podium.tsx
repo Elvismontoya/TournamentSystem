@@ -1,5 +1,10 @@
 import { lazy, Suspense } from 'react';
-import type { RankingEntry } from '../../api/types.ts';
+import {
+  participantBib,
+  participantDelegation,
+  participantName,
+  type RankingEntry,
+} from '../../api/types.ts';
 import { PlayerBib } from '../groupStage/PlayerBadges.tsx';
 
 // The podium of the final ranking (Clasificación): the 2nd on the left, the champion in the
@@ -48,13 +53,13 @@ function Step({ entry, champion }: { entry: RankingEntry; champion: boolean }) {
         className={`w-full truncate text-center text-white ${
           champion ? 'font-poster text-xl leading-tight uppercase' : 'text-sm font-semibold'
         }`}
-        title={entry.player.name}
+        title={participantName(entry.player)}
       >
-        {entry.player.name}
+        {participantName(entry.player)}
       </p>
       <p className="mb-1.5 flex max-w-full items-center gap-1.5 text-xs text-neutral-400">
-        <PlayerBib value={entry.player.bib} />
-        <span className="truncate">{entry.player.delegation}</span>
+        <PlayerBib value={participantBib(entry.player)} />
+        <span className="truncate">{participantDelegation(entry.player)}</span>
       </p>
       <div
         className={`grid w-full place-items-center rounded-t-xl border border-b-0 bg-gradient-to-b font-display text-sm font-bold ${step.height} ${step.tone}`}

@@ -1,6 +1,15 @@
 import type { ReactNode } from 'react';
-import type { Entrant, KnockoutMatchView, KnockoutView, Player } from '../../api/types.ts';
+import {
+  participantBib,
+  participantDelegation,
+  participantName,
+  type Entrant,
+  type KnockoutMatchView,
+  type KnockoutView,
+  type Participant,
+} from '../../api/types.ts';
 import { PlayerBib } from '../groupStage/PlayerBadges.tsx';
+import { delegationCodeOf } from '../participants/delegations.ts';
 import { matchNumber } from '../print/printing.ts';
 import { knockoutResultText } from '../print/report.ts';
 
@@ -22,7 +31,7 @@ function Line({
   position,
   winner = false,
 }: {
-  entrant: Entrant | Player | null;
+  entrant: Entrant | Participant | null;
   /** Shown while the player isn't known ("1.º G3", "Ganador #5"). */
   from: string;
   /** Bracket position (first column only). */
@@ -57,15 +66,15 @@ function Line({
       >
         {player ? (
           <>
-            <PlayerBib value={player.bib} />
+            <PlayerBib value={participantBib(player)} />
             <span
               className={`min-w-0 flex-1 truncate ${winner ? 'font-semibold text-white' : 'text-neutral-100'}`}
-              title={`${player.name} · ${player.delegation}`}
+              title={`${participantName(player)} · ${participantDelegation(player)}`}
             >
-              {player.name}
+              {participantName(player)}
             </span>
             <span className="shrink-0 font-display text-[11px] font-bold text-neutral-400">
-              {player.delegationCode ?? player.delegation}
+              {delegationCodeOf(player)}
             </span>
           </>
         ) : (

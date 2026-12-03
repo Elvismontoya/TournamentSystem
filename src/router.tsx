@@ -43,7 +43,8 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <OverviewPage /> },
           { path: 'participantes', element: <ParticipantsPage /> },
-          { path: 'partidos', element: <MatchesPage /> },
+          // Partidos › Grupos (partidos/grupos) and Partidos › Llaves (partidos/llaves).
+          { path: 'partidos/:fase?', element: <MatchesPage /> },
           { path: 'grupos', element: <GroupsPage /> },
           { path: 'llaves', element: <BracketsPage /> },
           { path: 'programacion', element: <ProgramPage /> },

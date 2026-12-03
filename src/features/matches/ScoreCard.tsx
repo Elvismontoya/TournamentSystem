@@ -7,9 +7,14 @@ import {
   type MatchCards,
   type MatchResult,
   type MatchSummary,
-  type Player,
+  type Participant,
   type Scoring,
   type SetScore,
+  isPair,
+  participantBib,
+  participantDelegation,
+  participantName,
+  playersOf,
 } from '../../api/types.ts';
 import { Badge } from '../../components/ui/Badge.tsx';
 import { PlayerBib } from '../groupStage/PlayerBadges.tsx';
@@ -71,7 +76,8 @@ const cardAllowed = (card: MatchCard, given: MatchCard[]) =>
 const MAX_REASON = 200;
 
 export interface ScoreCardSide {
-  player: Player;
+  /** The player, or the pair in doubles. */
+  player: Participant;
   /** Shown before the Nr. (e.g. the player's number inside the group). */
   badge?: ReactNode;
 }
@@ -295,7 +301,7 @@ export function ScoreCard({
                 }}
                 className="rounded-lg border border-tertiary-500/50 px-3 py-1.5 text-sm text-neutral-100 hover:bg-tertiary-500/20"
               >
-                {player.name}
+                {participantName(player)}
               </button>
             ))}
             <button
@@ -328,7 +334,7 @@ export function ScoreCard({
                 <div key={player.id} className="flex flex-col gap-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="min-w-0 flex-1 truncate text-sm text-neutral-200">
-                      {player.name}
+                      {participantName(player)}
                     </span>
                     {MATCH_CARDS.map((card) => {
                       const on = givenCards.includes(card);
@@ -376,7 +382,7 @@ export function ScoreCard({
                           setReason(event.target.value);
                         }}
                         placeholder={`Razón de la ${CARD_NAMES[asking.card].toLowerCase()}`}
-                        aria-label={`Razón de la tarjeta ${asking.card} a ${player.name}`}
+                        aria-label={`Razón de la tarjeta ${asking.card} a ${participantName(player)}`}
                         className="h-9 min-w-0 flex-1 rounded-lg border border-yellow-400/50 bg-neutral-950/60 px-3 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-yellow-300 focus:outline-none"
                       />
                       <button
@@ -423,7 +429,7 @@ export function ScoreCard({
           <thead>
             <tr className="font-display text-xs text-neutral-500">
               <th scope="col" className="pb-1 text-left font-medium">
-                Jugador
+                {sides.some(({ player }) => isPair(player)) ? 'Pareja' : 'Jugador'}
               </th>
               {!bySets &&
                 sets.map((_, setIndex) => (
@@ -447,20 +453,23 @@ export function ScoreCard({
                   >
                     <span className="flex items-center gap-2">
                       {badge}
-                      <PlayerBib value={player.bib} highlight={player.bib === highlightBib} />
+                      <PlayerBib
+                        value={participantBib(player)}
+                        highlight={playersOf(player).some(({ bib }) => bib === highlightBib)}
+                      />
                       <span className="flex min-w-0 flex-col leading-tight">
                         <span className="flex min-w-0 items-center gap-1.5">
                           <span
                             className={`truncate ${isWinner ? 'font-semibold text-white' : 'text-neutral-200'}`}
                           >
-                            {player.name}
+                            {participantName(player)}
                           </span>
                           {cards[side === 0 ? 0 : 1].map(({ card, reason: why }) => (
                             <CardChip key={card} card={card} reason={why} />
                           ))}
                         </span>
                         <span className="truncate text-xs text-neutral-500">
-                          {player.delegation}
+                          {participantDelegation(player)}
                         </span>
                       </span>
                     </span>
@@ -494,7 +503,7 @@ export function ScoreCard({
                             disabled={disabled}
                             readOnly={readOnly}
                             tabIndex={readOnly ? -1 : undefined}
-                            aria-label={`${player.name}, set ${String(setIndex + 1)}`}
+                            aria-label={`${participantName(player)}, set ${String(setIndex + 1)}`}
                             ref={(box) => {
                               const key = `${String(setIndex)}-${String(side)}`;
                               if (box) setInputs.current.set(key, box);
@@ -539,7 +548,7 @@ export function ScoreCard({
                         disabled={locked}
                         readOnly={readOnly}
                         tabIndex={readOnly ? -1 : undefined}
-                        aria-label={`${player.name}, sets ganados`}
+                        aria-label={`${participantName(player)}, sets ganados`}
                         onChange={(event) => {
                           onScore(side === 0 ? 0 : 1, digitsValue(event.target.value));
                         }}

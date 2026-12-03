@@ -1,0 +1,53 @@
+// Pairs of doubles and mixed doubles: how they are named and where they are.
+
+import type { Pair, PairModality, Player, TournamentData } from '../../api/types.ts';
+import { CATEGORIES } from '../../constants/catalog.ts';
+
+/** "Dobles femenino · Sub 13", "Dobles mixtos · Sub 15". */
+export function pairCompetitionName(
+  pair: Pick<Pair, 'modality' | 'category'> & { members: Pick<Player, 'gender'>[] },
+): string {
+  if (pair.modality === 'Dobles mixtos') return `Dobles mixtos · ${pair.category}`;
+  const branch = pair.members.at(0)?.gender === 'F' ? 'femenino' : 'masculino';
+  return `Dobles ${branch} · ${pair.category}`;
+}
+
+/** How old a category is, by the catalog's order (Sub 11 = 0 … Mayores); unknown: oldest. */
+export function categoryAge(category: string): number {
+  const index = CATEGORIES.findIndex((item) => item.name === category);
+  return index === -1 ? CATEGORIES.length : index;
+}
+
+/**
+ * The youngest category two players can play together: the older of their own ones (nobody
+ * plays down). Null if one has no category.
+ */
+export function lowestPairCategory(a: Player, b: Player): string | null {
+  if (a.category === null || b.category === null) return null;
+  return categoryAge(b.category) > categoryAge(a.category) ? b.category : a.category;
+}
+
+/** Ids of the pairs in a drawn bracket (they can't be separated). */
+export function pairsInBracket(data: TournamentData): Set<string> {
+  const ids = new Set<string>();
+  for (const competition of data.categories) {
+    for (const slot of competition.knockout?.slots ?? []) {
+      if (slot.kind === 'entry') ids.add(slot.id);
+    }
+  }
+  return ids;
+}
+
+/** Players with a DB or DX label (from the list) who have no pair in that modality yet. */
+export function unpairedLabels(players: Player[], pairs: Pair[]): number {
+  const paired = (modality: PairModality, player: Player) =>
+    pairs.some(
+      (pair) =>
+        pair.modality === modality && pair.members.some((member) => member.id === player.id),
+    );
+  return players.filter(
+    (player) =>
+      (player.modalities.doubles !== null && !paired('Dobles', player)) ||
+      (player.modalities.mixed !== null && !paired('Dobles mixtos', player)),
+  ).length;
+}

@@ -1,4 +1,5 @@
 import {
+  CalendarDays,
   ChevronDown,
   Info,
   Lock,
@@ -7,325 +8,45 @@ import {
   Network,
   Pencil,
   Shuffle,
+  Trash2,
   TriangleAlert,
 } from 'lucide-react';
 import { useState } from 'react';
-import { useOutletContext, useParams } from 'react-router-dom';
-import type {
-  BracketSlot,
-  KnockoutMatchView,
-  KnockoutView,
-  Player,
-  Settings,
+import { Link, useOutletContext, useParams } from 'react-router-dom';
+import {
+  isDirectKnockout,
+  participantBib,
+  participantDelegation,
+  participantName,
+  type BracketSlot,
+  type Pair,
+  type Player,
 } from '../../api/types.ts';
 import { Modal } from '../../components/Modal.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { iconButtonClass } from '../../components/ui/buttonStyles.ts';
-import { PageToolbar, PlayedCounter } from '../../components/ui/PageToolbar.tsx';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
 import { Card } from '../../components/ui/Card.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
+import { PageToolbar, PlayedCounter } from '../../components/ui/PageToolbar.tsx';
 import { SectionHeader } from '../../components/ui/SectionHeader.tsx';
-import {
-  bareNumberFromQuery,
-  matchesPlayer,
-  matchIdFromQuery,
-  roundName,
-} from '../../features/groupStage/display.ts';
-import { GroupFilterBar } from '../../features/groupStage/GroupFilterBar.tsx';
+import { roundName } from '../../features/groupStage/display.ts';
 import { PlayerBib } from '../../features/groupStage/PlayerBadges.tsx';
-import type { Tournament } from '../../features/tournament/useTournament.ts';
 import { BracketView, HalfArrow, type SlotInfo } from '../../features/knockout/BracketView.tsx';
 import { ChampionShowcase } from '../../features/knockout/ChampionShowcase.tsx';
-import { ApiError } from '../../api/client.ts';
-import { useToast } from '../../components/toast/toastContext.ts';
+import {
+  describeDirectSlot,
+  directBracketSize,
+  resolveDirectBib,
+} from '../../features/knockout/directBracket.ts';
 import {
   ManualBracketEditor,
   type BibResolution,
 } from '../../features/knockout/ManualBracketEditor.tsx';
-import { MatchScheduleControl } from '../../features/matches/MatchScheduleControl.tsx';
-import { ScoreCard } from '../../features/matches/ScoreCard.tsx';
-import {
-  countStates,
-  STATE_FILTERS,
-  stateOf,
-  type StateFilter,
-} from '../../features/matches/matchState.ts';
-import { StateFilterBar } from '../../features/matches/StateFilterBar.tsx';
-import { PrintLink } from '../../features/print/PrintLink.tsx';
 import { PrintMatchModal } from '../../features/print/PrintMatchModal.tsx';
 import { PrintMenu } from '../../features/print/PrintMenu.tsx';
-import { matchNumber, printInPage, printUrl } from '../../features/print/printing.ts';
-import { knockoutWalkoverText } from '../../features/tournament/settingsText.ts';
-
-const LOCKED_MATCH =
-  'Ya hay resultados en el partido siguiente (o en el del 3.er puesto): bórralos primero para cambiar este.';
-
-/**
- * The search of the knockout matches: a match by its number ("#23"), a player by Nr. ("nr 12")
- * or name/league; a bare number ("23") finds both the match 23 and the player with Nr. 23.
- */
-function knockoutSearch(knockout: KnockoutView, query: string) {
-  const searching = query.trim() !== '';
-  const matchId = matchIdFromQuery(query);
-  const bareNumber = bareNumberFromQuery(query);
-  const searchedId = matchId ?? (bareNumber === null ? null : Number(bareNumber));
-  const nrMatch = /^nr\.?\s*(\d+)$/i.exec(query.trim());
-  const searchedBib =
-    bareNumber === null ? (nrMatch ? Number(nrMatch[1]) : null) : Number(bareNumber);
-  const found = (match: KnockoutMatchView) => {
-    if (!searching) return true;
-    const id = matchNumber(knockout, match.round, match.index);
-    if (matchId !== null) return id === matchId;
-    if (searchedId !== null && id === searchedId) return true;
-    return match.entrants.some(
-      (entrant) => entrant.kind === 'player' && matchesPlayer(entrant.player, query),
-    );
-  };
-  return { searching, matchId, searchedId, searchedBib, found };
-}
-
-/** Every knockout match with both players (the 3rd-place one included). */
-function playableMatches(knockout: KnockoutView): KnockoutMatchView[] {
-  const all = [...knockout.rounds.flat(), ...(knockout.thirdPlace ? [knockout.thirdPlace] : [])];
-  return all.filter((match) => match.playable);
-}
-
-/** Why no knockout match is listed: the search, the state filter, or none playable yet. */
-function emptyText({
-  searching,
-  matchId,
-  query,
-  state,
-}: {
-  searching: boolean;
-  matchId: number | null;
-  query: string;
-  state: StateFilter;
-}): string {
-  const inState = state === 'todos' ? '' : ' en ese estado';
-  if (searching && matchId !== null) {
-    return `No hay ningún partido de llaves con el número #${String(matchId)}${inState}.`;
-  }
-  if (searching) return `Ningún partido de llaves coincide con «${query}»${inState}.`;
-  if (state === 'todos') {
-    return 'Los partidos aparecen aquí cuando sus dos jugadores están definidos (al terminar los grupos).';
-  }
-  const label = STATE_FILTERS.find(([value]) => value === state)?.[1] ?? '';
-  return `No hay partidos de llaves ${label.toLowerCase()}.`;
-}
-
-/** Knockout matches to play, round by round, with the same scoresheet as the group stage. */
-function KnockoutMatches({
-  knockout,
-  settings,
-  competition,
-  onSet,
-  onScore,
-  onWalkover,
-  onSchedule,
-  onCards,
-  readOnly,
-  query,
-  state,
-}: {
-  /** The search (in the bar above the bracket): a match number, a player's Nr. or name. */
-  query: string;
-  /** Only the matches in this state (the filter next to the search). */
-  state: StateFilter;
-  knockout: KnockoutView;
-  settings: Settings;
-  /** Competition key, for the print links. */
-  competition: string;
-  onSet: Tournament['updateKnockoutSet'];
-  onScore: Tournament['updateKnockoutScore'];
-  onWalkover: Tournament['setKnockoutWalkover'];
-  onSchedule: Tournament['setSchedule'];
-  onCards: Tournament['setCards'];
-  /** Not the organizer: the scores are shown, not editable. */
-  readOnly: boolean;
-}) {
-  const toast = useToast();
-  const { thirdPlace } = knockout;
-  const { searching, matchId, searchedId, searchedBib, found } = knockoutSearch(knockout, query);
-  const filtering = searching || state !== 'todos';
-  // The match for 3rd place goes right before the final (it is usually played first).
-  const sections = [...knockout.rounds];
-  if (thirdPlace) sections.splice(-1, 0, [thirdPlace]);
-  const rounds = sections
-    .map((matches) => {
-      const playable = matches.filter(
-        (match) =>
-          match.playable && found(match) && (state === 'todos' || stateOf(match) === state),
-      );
-      const waiting = matches.filter(
-        (match) => match.entrants.every((entrant) => entrant.kind !== 'bye') && !match.playable,
-      ).length;
-      return {
-        name: matches[0]?.roundName ?? '',
-        playable,
-        waiting,
-        // Every match of the round played: it starts minimized.
-        complete:
-          waiting === 0 && playable.length > 0 && playable.every((match) => match.summary.finished),
-      };
-    })
-    // While searching or filtering by state, only the rounds with matches found.
-    .filter((round) => round.playable.length > 0 || (!filtering && round.waiting > 0));
-  // Rounds opened or closed by hand; the others follow whether they are complete.
-  const [opened, setOpened] = useState<Partial<Record<string, boolean>>>({});
-
-  return (
-    <section aria-labelledby="knockout-matches" className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h3 id="knockout-matches" className="text-lg font-semibold">
-          Partidos de llaves
-        </h3>
-        <span className="text-sm text-neutral-400 tabular-nums">
-          {knockout.played} de {knockout.playable} jugados
-        </span>
-      </div>
-
-      {rounds.length === 0 && (
-        <p className="rounded-3xl border border-dashed border-white/15 px-5 py-8 text-center text-sm text-neutral-400">
-          {emptyText({ searching, matchId, query, state })}
-        </p>
-      )}
-
-      {rounds.map((round) => {
-        // A search or a state filter always shows what it found.
-        const open = opened[round.name] ?? (!round.complete || filtering);
-        return (
-          <div key={round.name} className="flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-3">
-              <h4 className="flex items-center gap-2 font-display font-semibold text-neutral-200">
-                {round.name}
-                {round.complete && (
-                  <span className="rounded-md bg-secondary-500/15 px-2 py-0.5 text-xs font-medium text-secondary-300">
-                    Terminada
-                  </span>
-                )}
-              </h4>
-              {round.waiting > 0 && (
-                <span className="text-xs text-neutral-500">
-                  {round.waiting} {round.waiting === 1 ? 'partido espera' : 'partidos esperan'} a
-                  sus jugadores
-                </span>
-              )}
-              {round.playable.length > 0 && (
-                <button
-                  type="button"
-                  aria-expanded={open}
-                  onClick={() => {
-                    setOpened((current) => ({ ...current, [round.name]: !open }));
-                  }}
-                  className="flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-neutral-400 hover:bg-neutral-800 hover:text-white"
-                >
-                  <ChevronDown
-                    className={`size-3.5 transition-transform ${open ? 'rotate-180' : ''}`}
-                    aria-hidden="true"
-                  />
-                  {open
-                    ? 'Ocultar'
-                    : `Ver ${String(round.playable.length)} ${round.playable.length === 1 ? 'partido' : 'partidos'}`}
-                </button>
-              )}
-            </div>
-            {open && round.playable.length > 0 && (
-              <ol className="grid animate-unfold grid-cols-1 gap-4 xl:grid-cols-2">
-                {round.playable.map((match) => {
-                  const [a, b] = match.entrants;
-                  if (a.kind !== 'player' || b.kind !== 'player') return null;
-                  const label =
-                    match === thirdPlace
-                      ? match.roundName
-                      : `${match.roundName} · ${String(match.index + 1)}`;
-                  const id = matchNumber(knockout, match.round, match.index);
-                  return (
-                    <ScoreCard
-                      key={`${String(match.round)}-${String(match.index)}`}
-                      highlightBib={searchedBib}
-                      header={
-                        <>
-                          <span
-                            title={`ID del partido: ${String(id)}`}
-                            className={`rounded-md px-2 py-0.5 font-display text-sm font-bold tabular-nums ${
-                              id === searchedId
-                                ? 'bg-yellow-300 text-neutral-950 ring-2 ring-yellow-300/40'
-                                : 'bg-neutral-800 text-white'
-                            }`}
-                          >
-                            #{id}
-                          </span>
-                          <span className="rounded-md bg-primary-500/15 px-2 py-0.5 font-display text-sm font-bold text-primary-300">
-                            {label}
-                          </span>
-                          <MatchScheduleControl
-                            schedule={match.schedule}
-                            ownSchedule={match.ownSchedule}
-                            label={`Partido #${String(id)} · ${label}`}
-                            defaultDate={settings.startDate}
-                            tables={settings.tables}
-                            readOnly={readOnly}
-                            onSave={(schedule) =>
-                              onSchedule(
-                                { phase: 'knockout', round: match.round, matchIndex: match.index },
-                                schedule,
-                              )
-                            }
-                          />
-                          <PrintLink
-                            compact
-                            competition={competition}
-                            path={`partido/${String(match.round)}/${String(match.index)}`}
-                            label={`Imprimir planilla del partido #${String(id)}`}
-                          />
-                        </>
-                      }
-                      caption={
-                        match === thirdPlace
-                          ? 'Partido por el 3.er puesto'
-                          : `${match.roundName}, partido ${String(match.index + 1)}`
-                      }
-                      sides={[{ player: a.player }, { player: b.player }]}
-                      match={match}
-                      walkoverText={knockoutWalkoverText(settings)}
-                      lockedReason={match.locked ? LOCKED_MATCH : undefined}
-                      readOnly={readOnly}
-                      scoring={settings.scoring}
-                      onSet={(setIndex, side, value) => {
-                        onSet(match.round, match.index, setIndex, side, value);
-                      }}
-                      onScore={(side, value) => {
-                        onScore(match.round, match.index, side, value);
-                      }}
-                      onWalkover={(absent) => {
-                        onWalkover(match.round, match.index, absent);
-                      }}
-                      cards={match.cards}
-                      onCards={(side, cards) => {
-                        onCards(
-                          { phase: 'knockout', round: match.round, matchIndex: match.index },
-                          side,
-                          cards,
-                        ).catch((error: unknown) => {
-                          toast.error(
-                            'No se pudieron guardar las tarjetas',
-                            error instanceof ApiError ? error.message : undefined,
-                          );
-                        });
-                      }}
-                    />
-                  );
-                })}
-              </ol>
-            )}
-          </div>
-        );
-      })}
-    </section>
-  );
-}
+import { printInPage, printUrl } from '../../features/print/printing.ts';
+import type { Tournament } from '../../features/tournament/useTournament.ts';
 
 const RULES = [
   'Los primeros de grupo son cabezas de serie: 1.º G1 arriba del todo, 1.º G2 abajo del todo, 1.º G3 y G4 al centro, y así sucesivamente.',
@@ -335,6 +56,96 @@ const RULES = [
   'En la primera ronda se evita que se crucen jugadores de la misma delegación (los independientes o sin delegación no cuentan).',
   'Se sortea cuando terminan todos los grupos: así se conocen los clasificados y sus delegaciones.',
 ];
+
+/** How the bracket of doubles is drawn (no groups: the pairs go straight into it). */
+function directRules(seeded: boolean): string[] {
+  return [
+    'En dobles y dobles mixtos no hay grupos: todas las parejas van directo a la llave.',
+    seeded
+      ? 'Las mejores parejas por ranking (la suma del de sus dos jugadores) son cabezas de serie: la 1 arriba del todo, la 2 abajo del todo, la 3 y la 4 al centro, y así sucesivamente.'
+      : 'Sin cabezas de serie: las parejas se ubican al azar.',
+    'Si las parejas no llenan el cuadro, los byes (pase directo) son para las mejores parejas.',
+    'Las parejas de la misma delegación se ubican para cruzarse lo más tarde posible.',
+    'Una pareja armada después del sorteo queda fuera de la llave: puede ocupar un bye (editando a mano) o se borra el sorteo y se vuelve a sortear.',
+  ];
+}
+
+/** The pairs of a bracket without groups: seed, players, and where each one is. */
+function PairList({
+  pairs,
+  seedIds,
+  slots,
+  size,
+  withoutBracket,
+}: {
+  pairs: Pair[];
+  seedIds: string[];
+  /** The drawn bracket's positions; empty before the draw. */
+  slots: BracketSlot[];
+  size: number;
+  /** Pairs formed after the draw (not in the bracket). */
+  withoutBracket: Pair[];
+}) {
+  const positionOf = (pair: Pair) => {
+    const index = slots.findIndex((slot) => slot.kind === 'entry' && slot.id === pair.id);
+    return index === -1 ? null : index + 1;
+  };
+  const drawn = slots.length > 0;
+  return (
+    <section className="overflow-hidden rounded-3xl border border-white/10 bg-neutral-900/45">
+      <h3 className="border-b border-white/10 px-5 py-3 font-semibold">
+        Parejas <span className="text-sm font-normal text-neutral-400">({pairs.length})</span>
+      </h3>
+      <ul className="divide-y divide-neutral-800/60">
+        {pairs.map((pair) => {
+          const seed = seedIds.indexOf(pair.id);
+          const position = positionOf(pair);
+          const outside = withoutBracket.some((candidate) => candidate.id === pair.id);
+          return (
+            <li key={pair.id} className="flex items-center gap-3 px-5 py-2.5 text-sm">
+              <span
+                title={seed === -1 ? undefined : `Cabeza de serie ${String(seed + 1)}`}
+                className={`w-10 shrink-0 rounded px-1.5 py-0.5 text-center font-display text-[11px] font-bold ${
+                  seed === -1
+                    ? 'bg-neutral-800 text-neutral-500'
+                    : 'bg-primary-500/20 text-primary-200'
+                }`}
+              >
+                {seed === -1 ? '—' : `S${String(seed + 1)}`}
+              </span>
+              <span className="flex min-w-0 flex-1 items-center gap-2">
+                <PlayerBib value={participantBib(pair)} />
+                <span className="flex min-w-0 flex-col leading-tight">
+                  <span className="truncate text-neutral-100">{participantName(pair)}</span>
+                  <span className="truncate text-xs text-neutral-500">
+                    {participantDelegation(pair)}
+                    {pair.label && ` · ${pair.label}`}
+                  </span>
+                </span>
+              </span>
+              <span className="flex shrink-0 items-center gap-1 text-xs text-neutral-500 tabular-nums">
+                {outside ? (
+                  <span className="rounded bg-tertiary-500/15 px-1.5 py-0.5 font-medium text-tertiary-300">
+                    Sin llave
+                  </span>
+                ) : position === null ? (
+                  drawn ? (
+                    '—'
+                  ) : null
+                ) : (
+                  <>
+                    <HalfArrow position={position} size={size} />
+                    Pos. {position}
+                  </>
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
 
 function QualifierList({
   title,
@@ -431,22 +242,16 @@ function QualifierLists({
 }
 
 export function BracketsPage() {
-  const {
-    view,
-    canEdit,
-    drawKnockout,
-    moveKnockoutSlot,
-    updateKnockoutSet,
-    updateKnockoutScore,
-    setKnockoutWalkover,
-    setSchedule,
-    setCards,
-  } = useOutletContext<Tournament>();
+  const { view, canEdit, drawKnockout, deleteKnockoutDraw, moveKnockoutSlot } =
+    useOutletContext<Tournament>();
   const { players, knockout, settings } = view;
   const groups = view.groupStage?.groups;
+  // Doubles and mixed doubles: no groups, the pairs go straight into the bracket.
+  const direct = isDirectKnockout(view.competition);
   const [editing, setEditing] = useState(false);
   const [printingMatch, setPrintingMatch] = useState(false);
   const [confirmingRedraw, setConfirmingRedraw] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const { slug = '' } = useParams();
   // Minimized by hand: the whole section (qualifiers and bracket) or only the qualifiers.
   // Everything opens again after each draw.
@@ -454,10 +259,6 @@ export function BracketsPage() {
   const toggle = (part: keyof typeof hidden) => {
     setHidden((current) => ({ ...current, [part]: !current[part] }));
   };
-  // Search of the knockout matches: a match number, a player's Nr. or name.
-  const [matchQuery, setMatchQuery] = useState('');
-  // State of the knockout matches shown (as in Partidos).
-  const [matchState, setMatchState] = useState<StateFilter>('todos');
   const draw = () => {
     setHidden({ section: false, qualifiers: false });
     drawKnockout();
@@ -469,7 +270,24 @@ export function BracketsPage() {
     setEditing(true);
   };
 
-  if (!groups) {
+  if (direct && !knockout && view.pairs.length === 0) {
+    return (
+      <div className="flex flex-col gap-6">
+        <SectionHeader title="Llaves" text="Cuadro principal de eliminación directa." />
+        <EmptyState
+          icon={Network}
+          title="Aún no hay parejas"
+          text={`En ${view.competition.modality.toLowerCase()} no hay grupos: las parejas van directo a la llave. Ármalas en Parejas, a mano o desde las etiquetas DB/DX de la lista.`}
+        >
+          <ButtonLink to="../grupos" relative="path" variant="soft">
+            Ir a parejas
+          </ButtonLink>
+        </EmptyState>
+      </div>
+    );
+  }
+
+  if (!direct && !groups) {
     return (
       <div className="flex flex-col gap-6">
         <SectionHeader title="Llaves" text="Cuadro principal de eliminación directa." />
@@ -491,7 +309,7 @@ export function BracketsPage() {
   }
 
   // A single group has no knockout: its table is the final result.
-  if (view.singleGroup) {
+  if (!direct && view.singleGroup) {
     return (
       <div className="flex flex-col gap-6">
         <SectionHeader title="Llaves" text="Cuadro principal de eliminación directa." />
@@ -508,11 +326,15 @@ export function BracketsPage() {
     );
   }
 
-  const qualifiers = groups.map((group) => group.qualifiers);
-  const size = knockout?.size ?? view.groupStage?.knockoutSize ?? 2;
+  const groupList = groups ?? [];
+  const qualifiers = groupList.map((group) => group.qualifiers);
+  const size =
+    knockout?.size ??
+    (direct ? directBracketSize(view.pairs.length) : (view.groupStage?.knockoutSize ?? 2));
+  const describeEntry = describeDirectSlot(view.pairs, view.seedIds);
 
   const describe = (slot: BracketSlot): SlotInfo => {
-    if (slot.kind === 'bye') return { label: 'Bye', place: null, player: null };
+    if (slot.kind !== 'qualifier') return describeEntry(slot);
     const player = qualifiers[slot.groupIndex]?.[slot.place - 1] ?? null;
     return {
       label: `${String(slot.place)}.º G${String(slot.groupIndex + 1)}`,
@@ -522,14 +344,14 @@ export function BracketsPage() {
   };
 
   // Manual bracket by Nr.: find which qualifier slot (1.º/2.º of a group) the player holds.
-  const resolveBib = (bib: number): BibResolution => {
+  const resolveQualifierBib = (bib: number): BibResolution => {
     const player = players.find((candidate) => candidate.bib === bib);
     if (!player) return { error: `No hay ningún jugador con el Nr. ${String(bib)}.` };
-    const groupIndex = groups.findIndex((group) =>
+    const groupIndex = groupList.findIndex((group) =>
       group.players.some((candidate) => candidate.id === player.id),
     );
     if (groupIndex === -1) return { error: `${player.name} no está en ningún grupo.` };
-    const group = groups[groupIndex];
+    const group = groupList[groupIndex];
     const groupName = `Grupo ${group.name}`;
     const place = group.qualifiers.findIndex((qualifier) => qualifier?.id === player.id);
     if (place === 0 || place === 1) {
@@ -547,6 +369,10 @@ export function BracketsPage() {
     }
     return { error: `${player.name} no clasificó (${groupName}).` };
   };
+  // In doubles, either player's Nr. finds the pair.
+  const resolveBib = direct
+    ? resolveDirectBib(view.pairs, view.competition.modality)
+    : resolveQualifierBib;
 
   const positionOf = (place: 1 | 2, groupIndex: number): number | null => {
     if (!knockout) return null;
@@ -557,21 +383,51 @@ export function BracketsPage() {
   };
 
   const decided = qualifiers.flat().filter((player) => player !== null).length;
-  const total = groups.length * settings.qualifiersPerGroup;
+  const total = groupList.length * settings.qualifiersPerGroup;
   // The bracket is drawn once every group is over and its qualifiers are decided: only then
   // is it known who is 1.º and 2.º, and of which delegation (the server checks it too).
-  const pending = groups.find((group) => !group.complete || group.qualificationPending);
-  const notReady = pending
-    ? pending.complete
-      ? `El Grupo ${pending.name} tiene un empate sin resolver en los clasificados.`
-      : `Faltan partidos de grupo (Grupo ${pending.name}: ${String(pending.finished)} de ${String(pending.total)}).`
-    : null;
+  // Doubles only need two pairs.
+  const pending = groupList.find((group) => !group.complete || group.qualificationPending);
+  const notReady = direct
+    ? view.pairs.length < 2
+      ? 'Se necesitan al menos 2 parejas para sortear la llave.'
+      : null
+    : pending
+      ? pending.complete
+        ? `El Grupo ${pending.name} tiene un empate sin resolver en los clasificados.`
+        : `Faltan partidos de grupo (Grupo ${pending.name}: ${String(pending.finished)} de ${String(pending.total)}).`
+      : null;
+  const entrantsText = direct
+    ? `${String(view.pairs.length)} ${view.pairs.length === 1 ? 'pareja' : 'parejas'}`
+    : `${String(decided)} de ${String(total)} clasificados definidos`;
+  const entrants = direct ? (
+    <PairList
+      pairs={view.pairs}
+      seedIds={view.seedIds}
+      slots={knockout?.slots ?? []}
+      size={size}
+      withoutBracket={view.withoutBracket}
+    />
+  ) : (
+    <QualifierLists
+      qualifiers={qualifiers}
+      positionOf={positionOf}
+      size={size}
+      both={settings.qualifiersPerGroup === 2}
+    />
+  );
+  const rules = direct
+    ? directRules(settings.seeded)
+    : RULES.filter(
+        // Only winners qualify: there are no runners-up to place.
+        (rule) => settings.qualifiersPerGroup === 2 || !rule.startsWith('Los segundos'),
+      );
 
   return (
     <div className="flex flex-col gap-6">
       <SectionHeader
         title="Llaves"
-        text={`Cuadro de ${String(size)} · ${roundName(size).toLowerCase()} · ${String(decided)} de ${String(total)} clasificados definidos.`}
+        text={`Cuadro de ${String(size)} · ${roundName(size).toLowerCase()} · ${entrantsText}.`}
       >
         {/* Once drawn, how many of its matches are played (as in Grupos and Partidos). */}
         {knockout && <PlayedCounter played={knockout.played} total={knockout.playable} />}
@@ -595,31 +451,30 @@ export function BracketsPage() {
         )}
       </SectionHeader>
 
-      {/* As in Grupos and Partidos: a note on the left; the actions (icon only: the label goes
-          to the tooltip and screen readers) and the search of the knockout matches on the right. */}
+      {/* As in Grupos and Partidos: a note on the left; the actions on the right (icon only:
+          the label goes to the tooltip and screen readers). The matches are in Partidos › Llaves. */}
       {knockout && (
         <PageToolbar
           start={
-            <div className="flex flex-wrap items-center gap-3">
-              {!editing && (
-                <StateFilterBar
-                  state={matchState}
-                  counts={countStates(
-                    playableMatches(knockout).filter(knockoutSearch(knockout, matchQuery).found),
-                  )}
-                  onChange={setMatchState}
-                />
-              )}
-              {canEdit && knockout.hasResults && (
-                <span className="flex items-center gap-1.5 text-sm text-neutral-400">
-                  <Lock className="size-4" aria-hidden="true" />
-                  Cuadro cerrado: ya hay resultados
-                </span>
-              )}
-            </div>
+            canEdit &&
+            knockout.hasResults && (
+              <span className="flex items-center gap-1.5 text-sm text-neutral-400">
+                <Lock className="size-4" aria-hidden="true" />
+                Cuadro cerrado: ya hay resultados
+              </span>
+            )
           }
           actions={
             <>
+              <Link
+                to="../partidos/llaves"
+                relative="path"
+                title="Cargar resultados en Partidos › Llaves"
+                className={iconButtonClass}
+              >
+                <CalendarDays className="size-4" aria-hidden="true" />
+                <span className="sr-only">Cargar resultados en Partidos › Llaves</span>
+              </Link>
               {/* One print button: the whole bracket or match scoresheets. */}
               <PrintMenu
                 options={[
@@ -663,14 +518,20 @@ export function BracketsPage() {
                     <Shuffle className="size-4" aria-hidden="true" />
                     <span className="sr-only">Volver a sortear llaves</span>
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirmingDelete(true);
+                    }}
+                    title="Borrar sorteo de llaves"
+                    className={iconButtonClass}
+                  >
+                    <Trash2 className="size-4" aria-hidden="true" />
+                    <span className="sr-only">Borrar sorteo de llaves</span>
+                  </button>
                 </>
               )}
             </>
-          }
-          search={
-            editing ? undefined : (
-              <GroupFilterBar query={matchQuery} onQueryChange={setMatchQuery} noGroups />
-            )
           }
         />
       )}
@@ -714,8 +575,10 @@ export function BracketsPage() {
               </h3>
               <p className="text-sm text-neutral-400">
                 {hidden.section
-                  ? 'Oculto: los partidos de llaves quedan arriba.'
-                  : 'Clasificados de cada grupo y el cuadro.'}
+                  ? 'Oculto.'
+                  : direct
+                    ? 'Las parejas y el cuadro.'
+                    : 'Clasificados de cada grupo y el cuadro.'}
               </p>
             </div>
             <Button
@@ -740,7 +603,7 @@ export function BracketsPage() {
               <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-neutral-900/40 p-3">
                 <div className="flex items-center justify-between gap-3 px-1">
                   <h4 className="font-display text-sm font-semibold text-neutral-200">
-                    Clasificados
+                    {direct ? 'Parejas' : 'Clasificados'}
                   </h4>
                   <button
                     type="button"
@@ -754,19 +617,10 @@ export function BracketsPage() {
                       className={`size-3.5 transition-transform ${hidden.qualifiers ? '' : 'rotate-180'}`}
                       aria-hidden="true"
                     />
-                    {hidden.qualifiers ? 'Ver clasificados' : 'Ocultar'}
+                    {hidden.qualifiers ? (direct ? 'Ver parejas' : 'Ver clasificados') : 'Ocultar'}
                   </button>
                 </div>
-                {!hidden.qualifiers && (
-                  <div className="animate-unfold">
-                    <QualifierLists
-                      qualifiers={qualifiers}
-                      positionOf={positionOf}
-                      size={size}
-                      both={settings.qualifiersPerGroup === 2}
-                    />
-                  </div>
-                )}
+                {!hidden.qualifiers && <div className="animate-unfold">{entrants}</div>}
               </div>
               <Card className="animate-unfold p-5">
                 <BracketView draw={knockout} describe={describe} />
@@ -775,12 +629,22 @@ export function BracketsPage() {
           )}
         </section>
       ) : (
-        <QualifierLists
-          qualifiers={qualifiers}
-          positionOf={positionOf}
-          size={size}
-          both={settings.qualifiersPerGroup === 2}
-        />
+        entrants
+      )}
+
+      {/* Pairs formed after the draw: not in the bracket until they take a bye or it's redrawn. */}
+      {knockout && view.withoutBracket.length > 0 && (
+        <p className="flex items-start gap-2 rounded-xl border border-tertiary-500/40 bg-tertiary-500/10 px-4 py-3 text-sm text-tertiary-200">
+          <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>
+            {view.withoutBracket.length === 1
+              ? `La pareja ${participantName(view.withoutBracket[0])} se armó después del sorteo y no está en la llave.`
+              : `${String(view.withoutBracket.length)} parejas se armaron después del sorteo y no están en la llave.`}{' '}
+            {knockout.hasResults
+              ? 'La llave ya tiene resultados, así que ya no puede entrar.'
+              : 'Ubícala en un bye (editar manualmente) o borra el sorteo y vuelve a sortear.'}
+          </span>
+        </p>
       )}
 
       {knockout && editing && canEdit ? (
@@ -793,6 +657,8 @@ export function BracketsPage() {
             onDone={() => {
               setEditing(false);
             }}
+            direct={direct}
+            seeded={settings.seeded}
           />
         </Card>
       ) : knockout ? (
@@ -807,19 +673,13 @@ export function BracketsPage() {
               ))}
             </ul>
           )}
-          <KnockoutMatches
-            knockout={knockout}
-            settings={settings}
-            competition={view.category}
-            onSet={updateKnockoutSet}
-            onScore={updateKnockoutScore}
-            onWalkover={setKnockoutWalkover}
-            onSchedule={setSchedule}
-            onCards={setCards}
-            readOnly={!canEdit}
-            query={matchQuery}
-            state={matchState}
-          />
+          <p className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-dashed border-white/15 px-5 py-4 text-sm text-neutral-300">
+            Los partidos de la llave (resultados, horario y planillas) se cargan en Partidos ›
+            Llaves.
+            <ButtonLink to="../partidos/llaves" relative="path" variant="soft">
+              Ir a los partidos
+            </ButtonLink>
+          </p>
           {printingMatch && (
             <PrintMatchModal
               competition={view.category}
@@ -858,15 +718,46 @@ export function BracketsPage() {
               </Button>
             </div>
           </Modal>
+          {/* Deleting the draw leaves the competition as before it (the groups stay). */}
+          <Modal
+            open={confirmingDelete}
+            onClose={() => {
+              setConfirmingDelete(false);
+            }}
+            title="¿Borrar el sorteo de las llaves?"
+            description={
+              direct
+                ? 'La llave queda sin sortear y se pierden sus posiciones, horarios y tarjetas. Así se puede separar o rearmar una pareja y sortear de nuevo.'
+                : 'Las llaves quedan sin sortear y se pierden sus posiciones, horarios y tarjetas. Los grupos no cambian.'
+            }
+          >
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button
+                variant="outlined"
+                onClick={() => {
+                  setConfirmingDelete(false);
+                }}
+              >
+                Cancelar
+              </Button>
+              <Button
+                onClick={() => {
+                  setConfirmingDelete(false);
+                  setEditing(false);
+                  deleteKnockoutDraw();
+                }}
+              >
+                <Trash2 className="size-4" aria-hidden="true" />
+                Borrar sorteo
+              </Button>
+            </div>
+          </Modal>
         </>
       ) : (
         <Card className="flex flex-col gap-4">
           <h3 className="font-semibold">Cómo se sortean las llaves</h3>
           <ul className="flex flex-col gap-2 text-sm text-neutral-300">
-            {RULES.filter(
-              // Only winners qualify: there are no runners-up to place.
-              (rule) => settings.qualifiersPerGroup === 2 || !rule.startsWith('Los segundos'),
-            ).map((rule) => (
+            {rules.map((rule) => (
               <li key={rule} className="flex items-start gap-2">
                 <Info className="mt-0.5 size-4 shrink-0 text-primary-300" aria-hidden="true" />
                 {rule}
@@ -879,14 +770,16 @@ export function BracketsPage() {
             <p className="flex items-start gap-2 rounded-xl border border-tertiary-500/40 bg-tertiary-500/10 px-4 py-3 text-sm text-tertiary-200">
               <Lock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               <span>
-                Las llaves se sortean cuando terminan todos los grupos: así se sabe quién es 1.º y
-                2.º de cada uno y se separan los de la misma delegación. {notReady}
+                {direct
+                  ? notReady
+                  : `Las llaves se sortean cuando terminan todos los grupos: así se sabe quién es 1.º y 2.º de cada uno y se separan los de la misma delegación. ${notReady}`}
               </span>
             </p>
           ) : (
             <p className="text-sm text-neutral-400">
-              Los grupos terminaron: ya puedes sortear las llaves. Si prefieres decidir tú cada
-              posición, ármalo manualmente.
+              {direct
+                ? 'Ya puedes sortear la llave. Si prefieres decidir tú cada posición, ármala manualmente.'
+                : 'Los grupos terminaron: ya puedes sortear las llaves. Si prefieres decidir tú cada posición, ármalo manualmente.'}
             </p>
           )}
           {canEdit && (

@@ -2,7 +2,12 @@
 // extra requests): status, setup steps and the start countdown. Display only: the rules (who
 // won, who advances) are already decided by the server.
 
-import type { CategoryView, Settings, TournamentData } from '../../api/types.ts';
+import {
+  isDirectKnockout,
+  type CategoryView,
+  type Settings,
+  type TournamentData,
+} from '../../api/types.ts';
 import { dateRangeText } from './settingsText.ts';
 
 /**
@@ -67,23 +72,28 @@ const categoriesText = (count: number) =>
 export function setupSteps(data: TournamentData): SetupStep[] {
   const { players, settings } = data;
   const played = playedCompetitions(data);
-  const drawn = played.filter((competition) => competition.groupStage !== null);
+  // Doubles and mixed doubles have no groups: they only take the bracket steps.
+  const grouped = played.filter((competition) => !isDirectKnockout(competition));
+  const drawn = grouped.filter((competition) => competition.groupStage !== null);
   // Categories that go on to a bracket (not a single group).
-  const withBracket = played.filter((competition) => !competition.singleGroup);
+  const withBracket = played.filter(
+    (competition) => isDirectKnockout(competition) || !competition.singleGroup,
+  );
   const bracketDrawn = withBracket.filter((competition) => competition.knockout !== null);
   const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
   const groupPlayed = sum(drawn.map((competition) => competition.groupStage?.played ?? 0));
   const groupTotal = sum(drawn.map((competition) => competition.groupStage?.total ?? 0));
   const bracketPlayed = sum(bracketDrawn.map((competition) => competition.knockout?.played ?? 0));
   const bracketTotal = sum(bracketDrawn.map((competition) => competition.knockout?.playable ?? 0));
-  // Each category needs enough players for a group (or is already drawn).
-  const short = played.filter(
-    (competition) =>
-      competition.groupStage === null && competition.registered < settings.minGroupSize,
+  // Each category needs enough players for a group (or is already drawn); doubles, 2 pairs.
+  const short = played.filter((competition) =>
+    isDirectKnockout(competition)
+      ? competition.knockout === null && competition.registered < 2
+      : competition.groupStage === null && competition.registered < settings.minGroupSize,
   );
   const groupsDone =
-    drawn.length === played.length &&
-    played.every(
+    drawn.length === grouped.length &&
+    grouped.every(
       ({ groupStage }) =>
         groupStage !== null && groupStage.total > 0 && groupStage.played === groupStage.total,
     );
@@ -92,7 +102,7 @@ export function setupSteps(data: TournamentData): SetupStep[] {
   if (played.length === 0) registration = 'Aún no hay inscritos.';
   else if (short.length > 0) {
     const names = short.map((competition) => competition.name).join(', ');
-    registration = `${String(players.length)} inscritos. Con menos de ${String(settings.minGroupSize)} no se sortea: ${names}.`;
+    registration = `${String(players.length)} inscritos. Con menos de ${String(settings.minGroupSize)} (o de 2 parejas en dobles) no se sortea: ${names}.`;
   }
   const drawText = settings.seeded
     ? 'Los mejores del ranking encabezan los grupos; el resto va en serpiente por ranking, separando delegaciones.'
@@ -105,25 +115,30 @@ export function setupSteps(data: TournamentData): SetupStep[] {
       done: played.length > 0 && short.length === 0,
       action: { label: 'Añadir participantes', to: 'participantes' },
     },
-    {
-      title: 'Sortear los grupos',
-      text:
-        played.length === 0
-          ? drawText
-          : `${String(drawn.length)} de ${categoriesText(played.length)} con grupos sorteados.`,
-      done: played.length > 0 && drawn.length === played.length,
-      action: { label: 'Sortear grupos', to: 'grupos' },
-    },
-    {
-      title: 'Jugar la fase de grupos',
-      text:
-        groupTotal > 0
-          ? `${String(groupPlayed)} de ${String(groupTotal)} partidos jugados.`
-          : 'Carga los resultados set por set; las tablas se calculan solas.',
-      done: played.length > 0 && groupsDone,
-      action: { label: 'Ir a partidos', to: 'partidos' },
-    },
   ];
+  // Only doubles are played: there are no groups.
+  if (played.length === 0 || grouped.length > 0) {
+    steps.push(
+      {
+        title: 'Sortear los grupos',
+        text:
+          grouped.length === 0
+            ? drawText
+            : `${String(drawn.length)} de ${categoriesText(grouped.length)} con grupos sorteados.`,
+        done: grouped.length > 0 && drawn.length === grouped.length,
+        action: { label: 'Sortear grupos', to: 'grupos' },
+      },
+      {
+        title: 'Jugar la fase de grupos',
+        text:
+          groupTotal > 0
+            ? `${String(groupPlayed)} de ${String(groupTotal)} partidos jugados.`
+            : 'Carga los resultados set por set; las tablas se calculan solas.',
+        done: grouped.length > 0 && groupsDone,
+        action: { label: 'Ir a partidos', to: 'partidos/grupos' },
+      },
+    );
+  }
   // Every category a single group: there are no brackets.
   if (played.length === 0 || withBracket.length > 0) {
     steps.push(
@@ -143,7 +158,7 @@ export function setupSteps(data: TournamentData): SetupStep[] {
             ? `${String(bracketPlayed)} de ${String(bracketTotal)} partidos jugados.`
             : 'El ganador de cada partido pasa solo a la ronda siguiente.',
         done: withBracket.length > 0 && withBracket.every((competition) => competition.finished),
-        action: { label: 'Ir a las llaves', to: 'llaves' },
+        action: { label: 'Ir a los partidos', to: 'partidos/llaves' },
       },
     );
   }

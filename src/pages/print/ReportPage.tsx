@@ -1,6 +1,13 @@
 import { Fragment } from 'react';
 import { useOutletContext } from 'react-router-dom';
-import type { CategoryView, GroupView, TieDetail, TournamentData } from '../../api/types.ts';
+import {
+  participantBib,
+  participantName,
+  type CategoryView,
+  type GroupView,
+  type TieDetail,
+  type TournamentData,
+} from '../../api/types.ts';
 import {
   competitionTitle,
   groupMatch,
@@ -25,8 +32,7 @@ import { Sheet } from './PrintLayout.tsx';
 const cell = 'border border-black px-1';
 const head = `${cell} bg-neutral-200 font-semibold`;
 /** A table as wide as its content (no spare space), one line per row, centered. */
-const fitTable =
-  'mx-auto w-auto border-collapse whitespace-nowrap [&_td]:px-2 [&_th]:px-2';
+const fitTable = 'mx-auto w-auto border-collapse whitespace-nowrap [&_td]:px-2 [&_th]:px-2';
 
 function Cover({ data }: { data: TournamentData }) {
   const dates = dateRangeText(data.settings);
@@ -103,7 +109,7 @@ function Medals({ competition }: { competition: CategoryView }) {
               <td className={`${cell} italic`}>
                 {medalLabel(entry.position, competition.division)}
               </td>
-              <td className={cell}>{entry.player.name}</td>
+              <td className={cell}>{participantName(entry.player)}</td>
               <td className={`${cell} text-center`}>{leagueOf(entry.player)}</td>
             </tr>
           ))
@@ -135,8 +141,8 @@ function Positions({ competition }: { competition: CategoryView }) {
             {competition.ranking.map((entry) => (
               <tr key={entry.player.id}>
                 <td className={`${cell} text-center`}>{labels.get(entry.player.id)}</td>
-                <td className={`${cell} text-center`}>{entry.player.bib}</td>
-                <td className={cell}>{entry.player.name}</td>
+                <td className={`${cell} text-center`}>{participantBib(entry.player)}</td>
+                <td className={cell}>{participantName(entry.player)}</td>
                 <td className={`${cell} text-center`}>{leagueOf(entry.player)}</td>
               </tr>
             ))}
