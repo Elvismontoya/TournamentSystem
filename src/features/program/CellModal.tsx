@@ -3,6 +3,7 @@ import type { ProgramItem } from '../../api/types.ts';
 import { Modal } from '../../components/Modal.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { Field } from '../../components/ui/form.tsx';
+import { EventPicker } from './EventPicker.tsx';
 import {
   groupMatchLabel,
   groupPlayers,
@@ -58,7 +59,7 @@ export function CellModal({
   /** "SÁBADO 18 DE JULIO · 07:45 · Mesa 3". */
   title: string;
   item: ProgramItem | undefined;
-  /** The categories that can be programmed (groups drawn). */
+  /** The categories that can be programmed (groups drawn; doubles, 2 pairs). */
   events: ProgramEvent[];
   /** The one chosen for a new cell (the page's category). */
   defaultCompetition: string;
@@ -269,14 +270,15 @@ export function CellModal({
         }}
         className="space-y-5"
       >
-        {/* The category to program (any with its groups drawn); a filled cell keeps its own. */}
+        {/* The category to program (any that can be: isProgrammable); a filled cell keeps its own. */}
         {events.length > 1 && !item && (
-          <Field id="cell-event" label="Categoría">
-            <select
-              id="cell-event"
+          <div className="flex flex-col gap-2">
+            <span className="font-display text-sm font-medium text-neutral-300">Categoría</span>
+            <EventPicker
+              events={events}
               value={competition}
-              onChange={(change) => {
-                setCompetition(change.target.value);
+              onChange={(key) => {
+                setCompetition(key);
                 // Another category has its own groups and bracket: what comes now in it.
                 setGroup('1');
                 setMatch('1');
@@ -284,15 +286,8 @@ export function CellModal({
                 setRound('');
                 setAllGroups(true);
               }}
-              className={selectClass}
-            >
-              {events.map((entry) => (
-                <option key={entry.key} value={entry.key}>
-                  {entry.code} · {entry.key}
-                </option>
-              ))}
-            </select>
-          </Field>
+            />
+          </div>
         )}
 
         {nothingLeft && (

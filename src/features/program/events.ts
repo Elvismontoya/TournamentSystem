@@ -1,12 +1,16 @@
-import type {
-  Division,
-  KnockoutMatchView,
-  Program,
-  ProgramDay,
-  ProgramItem,
-  ProgramRow,
-  TournamentData,
+import {
+  isDirectKnockout,
+  type CategoryView,
+  type Division,
+  type KnockoutMatchView,
+  type PlayedModality,
+  type Program,
+  type ProgramDay,
+  type ProgramItem,
+  type ProgramRow,
+  type TournamentData,
 } from '../../api/types.ts';
+import { directBracketSize } from '../knockout/directBracket.ts';
 
 const dayFormat = new Intl.DateTimeFormat('es', {
   weekday: 'long',
@@ -326,15 +330,20 @@ export function stageLimits(program: Program, item: ProgramItem, rounds: number[
 export const rowMinutes = (row: ProgramRow) =>
   row.end ? minutesOf(row.end) - minutesOf(row.start) : 0;
 
-// The events of the program grid: one per competition (category × division), with its short
-// code ("IM", "IF 19") and its color (blues for men, pinks for women, ambers for mixed), as on
-// the federation's program sheets.
+// The events of the program grid: one per competition (modality × category × division), with
+// its short code ("IM", "IF 19", "DM 15", "XD 13") and its color (blues for men, pinks for
+// women, ambers for mixed), as on the federation's program sheets.
 
 export interface ProgramEvent {
   /** Competition key ("Sub 19 · Femenino"). */
   key: string;
   category: string;
   division: Division;
+  modality: PlayedModality;
+  /** Doubles or mixed doubles: no groups, only its bracket's rounds. */
+  direct: boolean;
+  /** Can be programmed: groups drawn, or (doubles) 2 pairs. */
+  playable: boolean;
   /** Short code on the grid: set by the organizer, or a default. */
   code: string;
   /** The default code (to show as the input's placeholder). */
@@ -400,6 +409,16 @@ function roundMatchesOf(
   return matches;
 }
 
+/**
+ * The federation's event code: I (individual), D (doubles) or XD (mixed doubles), then the
+ * division's letter: "IM", "IF", "DM", "DF", "XD".
+ */
+function eventPrefix(competition: CategoryView): string {
+  if (competition.modality === 'Dobles mixtos') return 'XD';
+  const modality = competition.modality === 'Dobles' ? 'D' : 'I';
+  return `${modality}${competition.division.charAt(0)}`;
+}
+
 /** Every competition of the tournament as an event of the program. */
 export function programEvents(data: TournamentData): ProgramEvent[] {
   const several = data.settings.categories.length > 1;
@@ -409,12 +428,28 @@ export function programEvents(data: TournamentData): ProgramEvent[] {
     const index = used[division] ?? 0;
     used[division] = index + 1;
     const palette = PALETTES[division];
-    const defaultCode = `I${division.charAt(0)}${several ? ` ${categoryShort(competition.category)}` : ''}`;
-    const size = competition.knockout?.size ?? competition.groupStage?.knockoutSize ?? 128;
+    const defaultCode = `${eventPrefix(competition)}${several ? ` ${categoryShort(competition.category)}` : ''}`;
+    const direct = isDirectKnockout(competition);
+    // Doubles: the bracket of their pairs (drawn, or the one they make); individual: of the
+    // group qualifiers. Who enters it decides the first round's matches before the draw.
+    const size =
+      competition.knockout?.size ??
+      (direct
+        ? directBracketSize(competition.pairs.length)
+        : (competition.groupStage?.knockoutSize ?? 2));
+    const entrants = direct
+      ? competition.pairs.length
+      : (competition.groupStage?.groups.length ?? 0) * data.settings.qualifiersPerGroup;
     return {
       key: competition.name,
       category: competition.category,
       division,
+      modality: competition.modality,
+      direct,
+      // A lone pair is the champion without playing: nothing to program.
+      playable: direct
+        ? competition.knockout !== null || competition.pairs.length >= 2
+        : (competition.groupStage?.groups.length ?? 0) > 0,
       code: data.eventCodes[competition.name] ?? defaultCode,
       defaultCode,
       color: palette[index % palette.length] ?? '#d9d9d9',
@@ -423,18 +458,17 @@ export function programEvents(data: TournamentData): ProgramEvent[] {
         group.matches.map((match) => match.players),
       ),
       rounds: roundsOf(size),
-      roundMatches: roundMatchesOf(
-        size,
-        competition.knockout?.rounds,
-        (competition.groupStage?.groups.length ?? 0) * data.settings.qualifiersPerGroup,
-      ),
+      roundMatches: roundMatchesOf(size, competition.knockout?.rounds, entrants),
       thirdPlace: data.settings.thirdPlaceMatch,
     };
   });
 }
 
-/** Has the competition its groups drawn (the program is made with them). */
-export const isDrawn = (event: ProgramEvent) => (event.groups ?? 0) > 0;
+/**
+ * Can the competition be programmed: its groups drawn (the program is made with them), or in
+ * doubles, 2 pairs (its bracket is known).
+ */
+export const isProgrammable = (event: ProgramEvent) => event.playable;
 
 /**
  * Does the item still exist in its competition's draw: a group or match that a new draw left
@@ -442,7 +476,7 @@ export const isDrawn = (event: ProgramEvent) => (event.groups ?? 0) > 0;
  */
 export function itemExists(item: ProgramItem, events: ProgramEvent[]): boolean {
   const event = events.find((entry) => entry.key === item.competition);
-  if (!event || !isDrawn(event)) return false;
+  if (!event || !isProgrammable(event)) return false;
   if (item.kind === 'round') return event.rounds.includes(item.players);
   const matches = event.groupMatches.at(item.groupIndex);
   if (!matches) return false;

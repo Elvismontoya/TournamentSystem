@@ -14,7 +14,7 @@ import { CellModal } from '../../features/program/CellModal.tsx';
 import { programClashes, type ClashEntry } from '../../features/program/clashes.ts';
 import {
   dayTitle,
-  isDrawn,
+  isProgrammable,
   minutesOf,
   placeItems,
   placeTurns,
@@ -157,7 +157,11 @@ function EventCode({
       <p className="text-sm text-neutral-400">
         Escribe el tuyo o deja el sugerido.{' '}
         <span className="text-neutral-300 tabular-nums">
-          {placed} de {event.groups ?? 0} grupos programados completos.
+          {event.direct
+            ? event.playable
+              ? `Sin grupos: se programan las rondas de su llave de ${String(event.rounds.at(0) ?? 2)}.`
+              : 'Sin grupos: se programa al tener 2 parejas (con una sola, esa es la campeona).'
+            : `${String(placed)} de ${String(event.groups ?? 0)} grupos programados completos.`}
         </span>
       </p>
       {others.length > 0 && (
@@ -371,17 +375,18 @@ export function ProgramPage() {
 
   const text =
     'La grilla es una sola para todo el evento: en una misma ronda pueden jugar varias categorías. Toca una celda y elige la categoría y qué juega: grupos, partidos o rondas de llaves.';
-  const drawnEvents = allEvents.filter(isDrawn);
+  const programmable = allEvents.filter(isProgrammable);
 
-  // The program is made with the drawn groups: none drawn yet in any category, nothing to place.
-  if (!event || drawnEvents.length === 0) {
+  // The program is made with the drawn groups (doubles: their pairs): none yet in any category,
+  // nothing to place.
+  if (!event || programmable.length === 0) {
     return (
       <div className="flex flex-col gap-6">
         <SectionHeader title="Programación" text={text} />
         <EmptyState
           icon={CalendarPlus}
           title="Primero sortea los grupos"
-          text="La programación se arma con los grupos ya sorteados de cada categoría."
+          text="La programación se arma con los grupos ya sorteados de cada categoría (en dobles y mixtos, con 2 parejas o más)."
         >
           <ButtonLink to="../grupos" relative="path" variant="soft">
             Ir a grupos
@@ -549,7 +554,7 @@ export function ProgramPage() {
         <CellModal
           title={`${dayTitle(editingDay.date)} · ${editingRow.start} · Mesa ${String(editing.table)}`}
           item={editingRow.cells[String(editing.table)]}
-          events={drawnEvents}
+          events={programmable}
           defaultCompetition={competition}
           placed={{ groups: placedGroups, matches: placedMatches, rounds: placedRounds }}
           {...(() => {
