@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useOutletContext, useParams } from 'react-router-dom';
 import type { Program, ProgramDay, ProgramItem, ProgramRow } from '../../api/types.ts';
 import { Button } from '../../components/ui/Button.tsx';
+import { iconButtonClass } from '../../components/ui/buttonStyles.ts';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
 import { Card } from '../../components/ui/Card.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
@@ -398,34 +399,48 @@ export function ProgramPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <SectionHeader title="Programación" text="">
-        {program.days.length > 0 && (
-          <Button
-            variant="outlined"
-            onClick={() => {
-              printInPage(printUrl(slug, competition, 'programacion'));
-            }}
-          >
-            <Printer className="size-4" aria-hidden="true" />
-            Imprimir programación
-          </Button>
-        )}
-        {canEdit && (
-          <Button
-            onClick={() => {
-              save({
-                days: [
-                  ...program.days,
-                  { id: newId(), date: nextDate(program, settings.startDate), rows: [] },
-                ],
-              });
-            }}
-          >
-            <CalendarPlus className="size-4" aria-hidden="true" />
-            Agregar día
-          </Button>
-        )}
-      </SectionHeader>
+      {/* Stays under the top bar while the grid scrolls (as in Configuración): print and add a
+          day are always at hand. */}
+      <div className="sticky top-[65px] z-10 -mx-3 -my-3 rounded-2xl bg-canvas/60 px-3 py-3 backdrop-blur-xl">
+        {/* Icon only, as in Grupos, Partidos and Llaves: the label goes to the tooltip and
+            screen readers. */}
+        <SectionHeader title="Programación" text="">
+          <div className="flex items-center gap-2">
+            {program.days.length > 0 && (
+              <button
+                type="button"
+                title="Imprimir programación"
+                onClick={() => {
+                  printInPage(printUrl(slug, competition, 'programacion'));
+                }}
+                className={iconButtonClass}
+              >
+                <Printer className="size-4" aria-hidden="true" />
+                <span className="sr-only">Imprimir programación</span>
+              </button>
+            )}
+            {canEdit && (
+              <button
+                type="button"
+                title="Agregar día"
+                onClick={() => {
+                  save({
+                    days: [
+                      ...program.days,
+                      { id: newId(), date: nextDate(program, settings.startDate), rows: [] },
+                    ],
+                  });
+                }}
+                // Round and icon only, but blue: it is the page's main action.
+                className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-600 text-white shadow-md shadow-primary-600/25 transition-colors hover:bg-primary-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-400"
+              >
+                <CalendarPlus className="size-4" aria-hidden="true" />
+                <span className="sr-only">Agregar día</span>
+              </button>
+            )}
+          </div>
+        </SectionHeader>
+      </div>
 
       {canEdit && (
         <EventCode
