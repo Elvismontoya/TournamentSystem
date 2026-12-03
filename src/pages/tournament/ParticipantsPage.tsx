@@ -383,8 +383,8 @@ export function ParticipantsPage() {
   const SEEDS = seedIds.length;
   const [openModal, setOpenModal] = useState<OpenModal>(null);
   const [query, setQuery] = useState('');
-  // 'competition': the competition shown; 'all': every player of the tournament.
-  const [scope, setScope] = useState<'competition' | 'all'>('competition');
+  // 'competition': the competition shown; 'all': every player of the tournament (the default).
+  const [scope, setScope] = useState<'competition' | 'all'>('all');
   const showAll = scope === 'all';
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
@@ -506,8 +506,8 @@ export function ParticipantsPage() {
         >
           {(
             [
-              ['competition', category],
               ['all', 'Todos los inscritos'],
+              ['competition', category],
             ] as const
           ).map(([value, label]) => (
             <button
