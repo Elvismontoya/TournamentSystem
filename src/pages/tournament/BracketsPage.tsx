@@ -6,19 +6,33 @@ import {
   Minimize2,
   Network,
   Pencil,
-  Printer,
   Shuffle,
   TriangleAlert,
 } from 'lucide-react';
 import { useState } from 'react';
-import { useOutletContext } from 'react-router-dom';
-import type { BracketSlot, KnockoutView, Player, Settings } from '../../api/types.ts';
+import { useOutletContext, useParams } from 'react-router-dom';
+import type {
+  BracketSlot,
+  KnockoutMatchView,
+  KnockoutView,
+  Player,
+  Settings,
+} from '../../api/types.ts';
+import { Modal } from '../../components/Modal.tsx';
 import { Button } from '../../components/ui/Button.tsx';
+import { iconButtonClass } from '../../components/ui/buttonStyles.ts';
+import { PageToolbar, PlayedCounter } from '../../components/ui/PageToolbar.tsx';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
 import { Card } from '../../components/ui/Card.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { SectionHeader } from '../../components/ui/SectionHeader.tsx';
-import { roundName } from '../../features/groupStage/display.ts';
+import {
+  bareNumberFromQuery,
+  matchesPlayer,
+  matchIdFromQuery,
+  roundName,
+} from '../../features/groupStage/display.ts';
+import { GroupFilterBar } from '../../features/groupStage/GroupFilterBar.tsx';
 import { PlayerBib } from '../../features/groupStage/PlayerBadges.tsx';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
 import { BracketView, HalfArrow, type SlotInfo } from '../../features/knockout/BracketView.tsx';
@@ -33,7 +47,8 @@ import { MatchScheduleControl } from '../../features/matches/MatchScheduleContro
 import { ScoreCard } from '../../features/matches/ScoreCard.tsx';
 import { PrintLink } from '../../features/print/PrintLink.tsx';
 import { PrintMatchModal } from '../../features/print/PrintMatchModal.tsx';
-import { matchNumber } from '../../features/print/printing.ts';
+import { PrintMenu } from '../../features/print/PrintMenu.tsx';
+import { matchNumber, printInPage, printUrl } from '../../features/print/printing.ts';
 import { knockoutWalkoverText } from '../../features/tournament/settingsText.ts';
 
 const LOCKED_MATCH =
@@ -50,7 +65,10 @@ function KnockoutMatches({
   onSchedule,
   onCards,
   readOnly,
+  query,
 }: {
+  /** The search (in the bar above the bracket): a match number, a player's Nr. or name. */
+  query: string;
   knockout: KnockoutView;
   settings: Settings;
   /** Competition key, for the print links. */
@@ -65,12 +83,30 @@ function KnockoutMatches({
 }) {
   const toast = useToast();
   const { thirdPlace } = knockout;
+  // Search: a match by its number ("#23"), a player by Nr. ("nr 12") or name/league; a bare
+  // number ("23") finds both the match 23 and the player with Nr. 23.
+  const searching = query.trim() !== '';
+  const matchId = matchIdFromQuery(query);
+  const bareNumber = bareNumberFromQuery(query);
+  const searchedId = matchId ?? (bareNumber === null ? null : Number(bareNumber));
+  const nrMatch = /^nr\.?\s*(\d+)$/i.exec(query.trim());
+  const searchedBib =
+    bareNumber === null ? (nrMatch ? Number(nrMatch[1]) : null) : Number(bareNumber);
+  const found = (match: KnockoutMatchView) => {
+    if (!searching) return true;
+    const id = matchNumber(knockout, match.round, match.index);
+    if (matchId !== null) return id === matchId;
+    if (searchedId !== null && id === searchedId) return true;
+    return match.entrants.some(
+      (entrant) => entrant.kind === 'player' && matchesPlayer(entrant.player, query),
+    );
+  };
   // The match for 3rd place goes right before the final (it is usually played first).
   const sections = [...knockout.rounds];
   if (thirdPlace) sections.splice(-1, 0, [thirdPlace]);
   const rounds = sections
     .map((matches) => {
-      const playable = matches.filter((match) => match.playable);
+      const playable = matches.filter((match) => match.playable && found(match));
       const waiting = matches.filter(
         (match) => match.entrants.every((entrant) => entrant.kind !== 'bye') && !match.playable,
       ).length;
@@ -83,7 +119,8 @@ function KnockoutMatches({
           waiting === 0 && playable.length > 0 && playable.every((match) => match.summary.finished),
       };
     })
-    .filter((round) => round.playable.length > 0 || round.waiting > 0);
+    // While searching, only the rounds with matches found.
+    .filter((round) => round.playable.length > 0 || (!searching && round.waiting > 0));
   // Rounds opened or closed by hand; the others follow whether they are complete.
   const [opened, setOpened] = useState<Partial<Record<string, boolean>>>({});
 
@@ -100,13 +137,17 @@ function KnockoutMatches({
 
       {rounds.length === 0 && (
         <p className="rounded-3xl border border-dashed border-white/15 px-5 py-8 text-center text-sm text-neutral-400">
-          Los partidos aparecen aquí cuando sus dos jugadores están definidos (al terminar los
-          grupos).
+          {searching
+            ? matchId === null
+              ? `Ningún partido de llaves coincide con «${query}».`
+              : `No hay ningún partido de llaves con el número #${String(matchId)}.`
+            : 'Los partidos aparecen aquí cuando sus dos jugadores están definidos (al terminar los grupos).'}
         </p>
       )}
 
       {rounds.map((round) => {
-        const open = opened[round.name] ?? !round.complete;
+        // A search always shows what it found.
+        const open = opened[round.name] ?? (!round.complete || searching);
         return (
           <div key={round.name} className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-3">
@@ -156,11 +197,16 @@ function KnockoutMatches({
                   return (
                     <ScoreCard
                       key={`${String(match.round)}-${String(match.index)}`}
+                      highlightBib={searchedBib}
                       header={
                         <>
                           <span
                             title={`ID del partido: ${String(id)}`}
-                            className="rounded-md bg-neutral-800 px-2 py-0.5 font-display text-sm font-bold text-white tabular-nums"
+                            className={`rounded-md px-2 py-0.5 font-display text-sm font-bold tabular-nums ${
+                              id === searchedId
+                                ? 'bg-yellow-300 text-neutral-950 ring-2 ring-yellow-300/40'
+                                : 'bg-neutral-800 text-white'
+                            }`}
                           >
                             #{id}
                           </span>
@@ -318,8 +364,12 @@ export function BracketsPage() {
   const groups = view.groupStage?.groups;
   const [editing, setEditing] = useState(false);
   const [printingMatch, setPrintingMatch] = useState(false);
+  const [confirmingRedraw, setConfirmingRedraw] = useState(false);
+  const { slug = '' } = useParams();
   // Bracket and qualifiers minimized: only when asked (open after each draw).
   const [collapsed, setCollapsed] = useState(false);
+  // Search of the knockout matches: a match number, a player's Nr. or name.
+  const [matchQuery, setMatchQuery] = useState('');
   const draw = () => {
     setCollapsed(false);
     drawKnockout();
@@ -435,44 +485,9 @@ export function BracketsPage() {
         title="Llaves"
         text={`Cuadro de ${String(size)} · ${roundName(size).toLowerCase()} · ${String(decided)} de ${String(total)} clasificados definidos.`}
       >
-        {knockout && (
-          <>
-            <PrintLink competition={view.category} path="llaves/completa" label="Imprimir llaves" />
-            <Button
-              variant="outlined"
-              onClick={() => {
-                setPrintingMatch(true);
-              }}
-            >
-              <Printer className="size-4" aria-hidden="true" />
-              Imprimir partido
-            </Button>
-          </>
-        )}
-        {/* Drawing and editing the bracket: only its organizer. */}
-        {canEdit && knockout?.hasResults && (
-          <span className="flex items-center gap-1.5 text-sm text-neutral-400">
-            <Lock className="size-4" aria-hidden="true" />
-            Cuadro cerrado: ya hay resultados
-          </span>
-        )}
-        {canEdit && knockout && !knockout.hasResults && !editing && (
-          <>
-            <Button variant="outlined" onClick={buildManually}>
-              <Pencil className="size-4" aria-hidden="true" />
-              Editar manualmente
-            </Button>
-            <Button
-              variant="outlined"
-              onClick={draw}
-              disabled={notReady !== null}
-              title={notReady ?? undefined}
-            >
-              <Shuffle className="size-4" aria-hidden="true" />
-              Volver a sortear llaves
-            </Button>
-          </>
-        )}
+        {/* Once drawn, how many of its matches are played (as in Grupos and Partidos). */}
+        {knockout && <PlayedCounter played={knockout.played} total={knockout.playable} />}
+        {/* Drawing the bracket: only its organizer. */}
         {canEdit && !knockout && (
           <>
             <Button
@@ -491,6 +506,76 @@ export function BracketsPage() {
           </>
         )}
       </SectionHeader>
+
+      {/* As in Grupos and Partidos: a note on the left; the actions (icon only: the label goes
+          to the tooltip and screen readers) and the search of the knockout matches on the right. */}
+      {knockout && (
+        <PageToolbar
+          start={
+            canEdit &&
+            knockout.hasResults && (
+              <span className="flex items-center gap-1.5 text-sm text-neutral-400">
+                <Lock className="size-4" aria-hidden="true" />
+                Cuadro cerrado: ya hay resultados
+              </span>
+            )
+          }
+          actions={
+            <>
+              {/* One print button: the whole bracket or match scoresheets. */}
+              <PrintMenu
+                options={[
+                  {
+                    label: 'Llaves',
+                    description: 'El cuadro completo',
+                    onSelect: () => {
+                      printInPage(printUrl(slug, view.category, 'llaves/completa'));
+                    },
+                  },
+                  {
+                    label: 'Partidos',
+                    description: 'Planillas de una ronda o de partidos sueltos',
+                    onSelect: () => {
+                      setPrintingMatch(true);
+                    },
+                  },
+                ]}
+              />
+              {/* Editing and redrawing the bracket: only its organizer, before any result. */}
+              {canEdit && !knockout.hasResults && !editing && (
+                <>
+                  <button
+                    type="button"
+                    onClick={buildManually}
+                    title="Editar manualmente"
+                    className={iconButtonClass}
+                  >
+                    <Pencil className="size-4" aria-hidden="true" />
+                    <span className="sr-only">Editar manualmente</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirmingRedraw(true);
+                    }}
+                    disabled={notReady !== null}
+                    title={notReady ?? 'Volver a sortear llaves'}
+                    className={iconButtonClass}
+                  >
+                    <Shuffle className="size-4" aria-hidden="true" />
+                    <span className="sr-only">Volver a sortear llaves</span>
+                  </button>
+                </>
+              )}
+            </>
+          }
+          search={
+            editing ? undefined : (
+              <GroupFilterBar query={matchQuery} onQueryChange={setMatchQuery} noGroups />
+            )
+          }
+        />
+      )}
 
       {knockout?.champion && (
         <ChampionShowcase
@@ -608,6 +693,7 @@ export function BracketsPage() {
             onSchedule={setSchedule}
             onCards={setCards}
             readOnly={!canEdit}
+            query={matchQuery}
           />
           {printingMatch && (
             <PrintMatchModal
@@ -618,6 +704,35 @@ export function BracketsPage() {
               }}
             />
           )}
+          {/* A redraw replaces the whole bracket: asked first. */}
+          <Modal
+            open={confirmingRedraw}
+            onClose={() => {
+              setConfirmingRedraw(false);
+            }}
+            title="¿Volver a sortear las llaves?"
+            description="Se arma un cuadro nuevo y se pierden las posiciones actuales, incluidos los cambios hechos a mano."
+          >
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button
+                variant="outlined"
+                onClick={() => {
+                  setConfirmingRedraw(false);
+                }}
+              >
+                Cancelar
+              </Button>
+              <Button
+                onClick={() => {
+                  setConfirmingRedraw(false);
+                  draw();
+                }}
+              >
+                <Shuffle className="size-4" aria-hidden="true" />
+                Volver a sortear
+              </Button>
+            </div>
+          </Modal>
         </>
       ) : (
         <Card className="flex flex-col gap-4">

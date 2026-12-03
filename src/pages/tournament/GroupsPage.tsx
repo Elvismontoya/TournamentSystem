@@ -9,12 +9,14 @@ import {
   Trophy,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useOutletContext } from 'react-router-dom';
+import { Link, useOutletContext } from 'react-router-dom';
 import { ApiError } from '../../api/client.ts';
 import type { DrawPreview, GroupView, Player, Scoring } from '../../api/types.ts';
+import { Modal } from '../../components/Modal.tsx';
 import { Badge } from '../../components/ui/Badge.tsx';
 import { Button } from '../../components/ui/Button.tsx';
-import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
+import { iconButtonClass } from '../../components/ui/buttonStyles.ts';
+import { PageToolbar, PlayedCounter } from '../../components/ui/PageToolbar.tsx';
 import { Card } from '../../components/ui/Card.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { SectionHeader } from '../../components/ui/SectionHeader.tsx';
@@ -583,6 +585,8 @@ export function GroupsPage() {
   const [query, setQuery] = useState('');
   // "Volver a sortear" goes back to the draw setup to choose the group size again.
   const [redrawing, setRedrawing] = useState(false);
+  // Asked first: a redraw replaces every group.
+  const [confirmingRedraw, setConfirmingRedraw] = useState(false);
   const [printing, setPrinting] = useState(false);
 
   if (!groupStage) {
@@ -640,33 +644,52 @@ export function GroupsPage() {
             : `${describeSizes(groups.map((group) => group.players.length))} · ${settings.qualifiersPerGroup === 1 ? 'clasifica el 1.º' : 'clasifican los 2 primeros'} de cada grupo a la fase eliminatoria.`
         }
       >
-        {canEdit && (
-          <Button
-            variant="outlined"
-            onClick={() => {
-              setRedrawing(true);
-            }}
-            disabled={hasResults}
-            title={hasResults ? 'Ya hay resultados cargados' : undefined}
-          >
-            <Shuffle className="size-4" aria-hidden="true" />
-            Volver a sortear
-          </Button>
-        )}
-        <Button
-          variant="outlined"
-          onClick={() => {
-            setPrinting(true);
-          }}
-        >
-          <Printer className="size-4" aria-hidden="true" />
-          Imprimir planilla
-        </Button>
-        <ButtonLink to="../partidos" relative="path">
-          <CalendarDays className="size-4" aria-hidden="true" />
-          Ir a partidos
-        </ButtonLink>
+        <PlayedCounter played={played} total={totalMatches} />
       </SectionHeader>
+
+      {/* As in Partidos and Llaves: the actions (icon only: the label goes to the tooltip and
+          screen readers) and the search on the right. */}
+      <PageToolbar
+        actions={
+          <>
+            {canEdit && (
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmingRedraw(true);
+                }}
+                disabled={hasResults}
+                title={hasResults ? 'Ya hay resultados cargados' : 'Volver a sortear'}
+                className={iconButtonClass}
+              >
+                <Shuffle className="size-4" aria-hidden="true" />
+                <span className="sr-only">Volver a sortear</span>
+              </button>
+            )}
+            <button
+              type="button"
+              title="Imprimir planilla"
+              onClick={() => {
+                setPrinting(true);
+              }}
+              className={iconButtonClass}
+            >
+              <Printer className="size-4" aria-hidden="true" />
+              <span className="sr-only">Imprimir planilla</span>
+            </button>
+            <Link
+              to="../partidos"
+              relative="path"
+              title="Partidos del grupo"
+              className={iconButtonClass}
+            >
+              <CalendarDays className="size-4" aria-hidden="true" />
+              <span className="sr-only">Partidos del grupo</span>
+            </Link>
+          </>
+        }
+        search={<GroupFilterBar query={query} onQueryChange={setQuery} />}
+      />
 
       {printing && (
         <PrintGroupsModal
@@ -679,31 +702,49 @@ export function GroupsPage() {
         />
       )}
 
-      {/* How many group matches are played, next to the search. */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="flex items-baseline gap-2">
-          <span className="font-display text-2xl font-bold text-white tabular-nums">{played}</span>
-          <span className="text-sm text-neutral-400">de {totalMatches} partidos jugados</span>
-        </p>
-        <div className="w-full sm:w-auto">
-          <GroupFilterBar query={query} onQueryChange={setQuery} />
+      {/* As in Llaves: a redraw replaces the groups, so it's asked first. */}
+      <Modal
+        open={confirmingRedraw}
+        onClose={() => {
+          setConfirmingRedraw(false);
+        }}
+        title="¿Volver a sortear los grupos?"
+        description="Se vuelve a elegir el tamaño de los grupos y se arma un sorteo nuevo: se pierden los grupos actuales, incluidos los cambios hechos a mano."
+      >
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button
+            variant="outlined"
+            onClick={() => {
+              setConfirmingRedraw(false);
+            }}
+          >
+            Cancelar
+          </Button>
+          <Button
+            onClick={() => {
+              setConfirmingRedraw(false);
+              setRedrawing(true);
+            }}
+          >
+            <Shuffle className="size-4" aria-hidden="true" />
+            Volver a sortear
+          </Button>
         </div>
-      </div>
+      </Modal>
 
       {visibleGroups.length === 0 ? (
         <p className="rounded-3xl border border-dashed border-white/15 px-5 py-8 text-center text-sm text-neutral-400">
           Ningún jugador ni grupo coincide con «{query}».
         </p>
       ) : (
-        // Two groups a row only when each table fits whole: measured on the content area (a
-        // container query), not the screen, since the sidebar takes part of it. Groups of 5-6
-        // have more columns and need more room.
+        // As many groups a row as fit whole: each table needs about 32rem (groups of 5-6, with
+        // more columns, about 42rem), so two fit side by side on most laptops.
         <div className="@container">
           <div
-            className={`grid grid-cols-1 items-start gap-4 ${
+            className={`grid items-start gap-4 ${
               Math.max(...groups.map((group) => group.players.length)) <= 4
-                ? '@min-[76rem]:grid-cols-2'
-                : '@min-[96rem]:grid-cols-2'
+                ? 'grid-cols-[repeat(auto-fill,minmax(min(100%,32rem),1fr))]'
+                : 'grid-cols-[repeat(auto-fill,minmax(min(100%,42rem),1fr))]'
             }`}
           >
             {visibleGroups.map(({ group, groupIndex }) => (
