@@ -7,6 +7,7 @@ import type {
   BracketSlot,
   CategoryMap,
   CategoryView,
+  CodeMap,
   Division,
   DrawPreview,
   ImportPreview,
@@ -59,9 +60,13 @@ export interface Tournament {
   removePlayer: (playerId: string) => Promise<void>;
   /** Removes every player (every category) and the draws. Throws ApiError. */
   removeAllPlayers: () => Promise<void>;
-  previewImport: (rows: string[][], categoryMap: CategoryMap) => Promise<ImportPreview>;
+  previewImport: (
+    rows: string[][],
+    categoryMap: CategoryMap,
+    codeMap: CodeMap,
+  ) => Promise<ImportPreview>;
   /** Throws ApiError (with one detail per problem). */
-  importPlayers: (rows: string[][], categoryMap: CategoryMap) => Promise<void>;
+  importPlayers: (rows: string[][], categoryMap: CategoryMap, codeMap: CodeMap) => Promise<void>;
   previewDraw: (groupSize: number) => Promise<DrawPreview>;
   drawGroups: (groupSize: number) => Promise<void>;
   setGroupPlayers: (groupIndex: number, playerIds: string[]) => Promise<void>;
@@ -379,9 +384,12 @@ export function useTournament(
         mutate(() => tournamentsApi.updatePlayer(id, playerId, entry)),
       removePlayer: (playerId) => mutate(() => tournamentsApi.removePlayer(id, playerId)),
       removeAllPlayers: () => mutate(() => tournamentsApi.removeAllPlayers(id)),
-      previewImport: (rows, categoryMap) => tournamentsApi.previewImport(id, rows, categoryMap),
-      importPlayers: (rows, categoryMap) =>
-        mutate(async () => (await tournamentsApi.importPlayers(id, rows, categoryMap)).view),
+      previewImport: (rows, categoryMap, codeMap) =>
+        tournamentsApi.previewImport(id, rows, categoryMap, codeMap),
+      importPlayers: (rows, categoryMap, codeMap) =>
+        mutate(
+          async () => (await tournamentsApi.importPlayers(id, rows, categoryMap, codeMap)).view,
+        ),
       previewDraw: (groupSize) => tournamentsApi.previewDraw(id, category, groupSize),
       drawGroups: (groupSize) => mutate(() => tournamentsApi.drawGroups(id, category, groupSize)),
       setGroupPlayers: (groupIndex, playerIds) =>

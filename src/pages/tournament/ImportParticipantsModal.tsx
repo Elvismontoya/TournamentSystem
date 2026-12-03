@@ -8,7 +8,12 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { ApiError } from '../../api/client.ts';
-import { categoriesOf, type CategoryMap, type ImportPreview } from '../../api/types.ts';
+import {
+  categoriesOf,
+  type CategoryMap,
+  type CodeMap,
+  type ImportPreview,
+} from '../../api/types.ts';
 import { Modal } from '../../components/Modal.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { PLAYER_FILE_ACCEPT, readPlayerFile } from '../../features/participants/readPlayerFile.ts';
@@ -19,10 +24,17 @@ interface ImportParticipantsModalProps {
   /** The tournament's categories: where each category of the file can go. */
   categories: string[];
   /** Asks the server how it reads the rows (without importing). */
-  onPreview: (rows: string[][], categoryMap: CategoryMap) => Promise<ImportPreview>;
+  onPreview: (
+    rows: string[][],
+    categoryMap: CategoryMap,
+    codeMap: CodeMap,
+  ) => Promise<ImportPreview>;
   /** Imports on the server; rejects with ApiError (one detail per problem). */
-  onImport: (rows: string[][], categoryMap: CategoryMap) => Promise<void>;
+  onImport: (rows: string[][], categoryMap: CategoryMap, codeMap: CodeMap) => Promise<void>;
 }
+
+/** Longest league code (as the server checks it). */
+const MAX_CODE_LENGTH = 10;
 
 /** Columns of the federation's spreadsheet (the template). */
 const TEMPLATE_ROWS = [
@@ -75,16 +87,19 @@ export function ImportParticipantsModal({
   const [rows, setRows] = useState<string[][] | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [categoryMap, setCategoryMap] = useState<CategoryMap>({});
+  // The code written for each invalid code of the file: sent (codeMap) and as typed (drafts).
+  const [codeMap, setCodeMap] = useState<CodeMap>({});
+  const [codeDrafts, setCodeDrafts] = useState<Partial<Record<string, string>>>({});
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [reading, setReading] = useState(false);
   const [importing, setImporting] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
 
-  const read = async (next: string[][], map: CategoryMap) => {
+  const read = async (next: string[][], map: CategoryMap, codes: CodeMap) => {
     setReading(true);
     setImportError(null);
     try {
-      setPreview(await onPreview(next, map));
+      setPreview(await onPreview(next, map, codes));
     } catch (failure) {
       setImportError(failure instanceof Error ? failure.message : 'No se pudo leer el archivo.');
     } finally {
@@ -97,12 +112,14 @@ export function ImportParticipantsModal({
     setPreview(null);
     setRows(null);
     setCategoryMap({});
+    setCodeMap({});
+    setCodeDrafts({});
     setImportError(null);
     setReading(true);
     try {
       const fileRows = await readPlayerFile(file);
       setRows(fileRows);
-      await read(fileRows, {});
+      await read(fileRows, {}, {});
     } catch (failure) {
       setImportError(failure instanceof Error ? failure.message : 'No se pudo leer el archivo.');
       setReading(false);
@@ -117,7 +134,20 @@ export function ImportParticipantsModal({
     );
     if (value !== '') next[fileCategory] = value === SKIP ? null : value;
     setCategoryMap(next);
-    void read(rows, next);
+    void read(rows, next, codeMap);
+  };
+
+  /** Sends the code typed for an invalid code of the file (empty = imported without code). */
+  const applyCode = (fileCode: string) => {
+    if (!rows) return;
+    const written = (codeDrafts[fileCode] ?? '').trim().toUpperCase();
+    if (written === (codeMap[fileCode] ?? '')) return;
+    const next: CodeMap = Object.fromEntries(
+      Object.entries(codeMap).filter(([code]) => code !== fileCode),
+    );
+    if (written !== '') next[fileCode] = written;
+    setCodeMap(next);
+    void read(rows, categoryMap, next);
   };
 
   const players = preview?.players ?? [];
@@ -128,8 +158,16 @@ export function ImportParticipantsModal({
   const askCategories =
     Object.keys(categoryMap).length > 0 ||
     fileCategories.some((category) => !category.assigned || category.target !== category.name);
-  // Unassigned categories are solved with the selects above, not in the file.
-  const fileErrors = errors.filter((error) => !error.startsWith('Elige a qué categoría'));
+  const badCodes = preview?.badCodes ?? [];
+  // Unassigned categories and invalid codes are solved here (selects, code fields), not in the
+  // file.
+  const fileErrors = errors.filter(
+    (error) => !error.startsWith('Elige a qué categoría') && !error.includes('(en lugar de «'),
+  );
+  // The notice about invalid codes is told by the code fields themselves.
+  const notices = (preview?.notices ?? []).filter(
+    (notice) => !notice.includes('escribe uno en su lugar'),
+  );
   // Players already registered who get new categories (new X in the file).
   const updates = preview?.updates ?? [];
   const canImport =
@@ -160,7 +198,7 @@ export function ImportParticipantsModal({
           if (!canImport) return;
           setImporting(true);
           setImportError(null);
-          onImport(rows, categoryMap).then(onClose, (failure: unknown) => {
+          onImport(rows, categoryMap, codeMap).then(onClose, (failure: unknown) => {
             setImporting(false);
             setImportError(failure instanceof ApiError ? failure.message : 'No se pudo importar.');
           });
@@ -275,6 +313,67 @@ export function ImportParticipantsModal({
           </fieldset>
         )}
 
+        {badCodes.length > 0 && (
+          <fieldset className="rounded-xl border border-primary-500/30 bg-primary-500/5 px-4 py-3">
+            <legend className="px-1 font-display text-sm font-medium text-neutral-200">
+              Códigos de liga
+            </legend>
+            <p className="text-xs text-neutral-400">
+              Estos códigos del archivo no son válidos (hasta {MAX_CODE_LENGTH} letras o números,
+              sin espacios). Escribe el código que llevan; vacío, se importan sin código y la liga
+              conserva su nombre.
+            </p>
+            <ul className="mt-3 flex flex-col gap-2">
+              {badCodes.map((entry) => {
+                const id = `import-code-${entry.code}`;
+                // Written and sent, but not valid either.
+                const wrong = codeMap[entry.code] !== undefined && entry.replacement === null;
+                return (
+                  <li key={entry.code} className="grid items-center gap-2 sm:grid-cols-[1fr_10rem]">
+                    <label htmlFor={id} className="text-sm text-neutral-200">
+                      <strong className="font-medium">{entry.code}</strong>{' '}
+                      <span className="text-neutral-500">
+                        ({entry.count} {entry.count === 1 ? 'jugador' : 'jugadores'})
+                      </span>
+                    </label>
+                    <div>
+                      <input
+                        id={id}
+                        value={codeDrafts[entry.code] ?? ''}
+                        placeholder="Sin código"
+                        maxLength={MAX_CODE_LENGTH}
+                        autoComplete="off"
+                        aria-invalid={wrong}
+                        onChange={(event) => {
+                          setCodeDrafts({
+                            ...codeDrafts,
+                            [entry.code]: event.target.value.toUpperCase(),
+                          });
+                        }}
+                        onBlur={() => {
+                          applyCode(entry.code);
+                        }}
+                        onKeyDown={(event) => {
+                          // Enter applies the code instead of sending the form.
+                          if (event.key !== 'Enter') return;
+                          event.preventDefault();
+                          applyCode(entry.code);
+                        }}
+                        className={`h-9 w-full rounded-lg border bg-neutral-850 px-2 text-sm text-neutral-100 uppercase focus:border-primary-500 focus:outline-none ${
+                          wrong ? 'border-tertiary-500/60' : 'border-neutral-700'
+                        }`}
+                      />
+                      {wrong && (
+                        <p className="mt-1 text-xs text-tertiary-300">Solo letras o números.</p>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </fieldset>
+        )}
+
         {preview && players.length > 0 && errors.length === 0 && (
           <div
             role="status"
@@ -321,11 +420,11 @@ export function ImportParticipantsModal({
           </p>
         )}
 
-        {preview && preview.notices.length > 0 && (
+        {notices.length > 0 && (
           <div className="rounded-xl border border-primary-500/30 bg-primary-500/10 px-4 py-3 text-sm text-primary-100">
             <p className="font-medium">Avisos (no impiden importar):</p>
             <ul className="mt-2 flex max-h-40 flex-col gap-1 overflow-y-auto text-xs">
-              {preview.notices.map((notice) => (
+              {notices.map((notice) => (
                 <li key={notice} className="flex items-start gap-2">
                   <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                   {notice}

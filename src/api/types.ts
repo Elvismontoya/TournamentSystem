@@ -508,6 +508,19 @@ export interface FileCategory {
 /** File category → tournament category, or null = don't import. */
 export type CategoryMap = Partial<Record<string, string | null>>;
 
+/** Invalid league code of the file → the code written for it (missing = no code). */
+export type CodeMap = Partial<Record<string, string>>;
+
+/** A league code of the file that isn't a valid code (more than 10 letters, spaces…). */
+export interface BadCode {
+  /** As in the file. */
+  code: string;
+  /** Players to import with it. */
+  count: number;
+  /** The valid code written for it, or null: imported without code. */
+  replacement: string | null;
+}
+
 export interface DrawPreview {
   groupSize: number;
   groupCount: number;
@@ -534,4 +547,6 @@ export interface ImportPreview {
   notices: string[];
   /** Categories found in the file and where each goes. */
   fileCategories: FileCategory[];
+  /** League codes of the file that aren't valid: the organizer can write one for each. */
+  badCodes: BadCode[];
 }

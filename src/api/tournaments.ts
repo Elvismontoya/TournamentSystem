@@ -4,6 +4,7 @@ import { request } from './client.ts';
 import type {
   BracketSlot,
   CategoryMap,
+  CodeMap,
   DrawPreview,
   ImportPreview,
   GivenCard,
@@ -54,20 +55,22 @@ export const tournamentsApi = {
 
   /**
    * How the server reads the spreadsheet rows (cells of the first sheet), without importing.
-   * `categoryMap` says where each category of the file goes.
+   * `categoryMap` says where each category of the file goes; `codeMap`, the code written for
+   * each invalid league code of the file.
    */
-  previewImport: (id: string, rows: string[][], categoryMap: CategoryMap) =>
+  previewImport: (id: string, rows: string[][], categoryMap: CategoryMap, codeMap: CodeMap) =>
     request<ImportPreview>('POST', `${base(id)}/participantes/importar`, {
       rows,
       categoryMap,
+      codeMap,
       dryRun: true,
     }),
 
-  importPlayers: (id: string, rows: string[][], categoryMap: CategoryMap) =>
+  importPlayers: (id: string, rows: string[][], categoryMap: CategoryMap, codeMap: CodeMap) =>
     request<{ view: TournamentData; added: Player[] }>(
       'POST',
       `${base(id)}/participantes/importar`,
-      { rows, categoryMap },
+      { rows, categoryMap, codeMap },
     ),
 
   previewDraw: (id: string, category: string, groupSize: number) =>
