@@ -106,10 +106,6 @@ export function KnockoutMatchesPage({ tournament }: { tournament: Tournament }) 
         }
         actions={
           <>
-            <Link to="../llaves" title="Ver el cuadro de llaves" className={iconButtonClass}>
-              <Network className="size-4" aria-hidden="true" />
-              <span className="sr-only">Ver el cuadro de llaves</span>
-            </Link>
             <button
               type="button"
               title="Imprimir planillas"
@@ -121,6 +117,10 @@ export function KnockoutMatchesPage({ tournament }: { tournament: Tournament }) 
               <Printer className="size-4" aria-hidden="true" />
               <span className="sr-only">Imprimir planillas</span>
             </button>
+            <Link to="../llaves" title="Ver sorteos de llaves" className={iconButtonClass}>
+              <Network className="size-4" aria-hidden="true" />
+              <span className="sr-only">Ver sorteos de llaves</span>
+            </Link>
           </>
         }
         search={<GroupFilterBar query={query} onQueryChange={setQuery} noGroups />}
