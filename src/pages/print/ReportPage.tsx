@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import {
+  isDirectKnockout,
   participantBib,
   participantName,
   type CategoryView,
@@ -27,7 +28,8 @@ import { Sheet } from './PrintLayout.tsx';
 
 // The tournament's report ("libro de resultados"), like the federation's: cover, leagues,
 // and for each category its medals and final positions, its groups (results and tables) and
-// its bracket with the results. Everything comes from the API's data; printed or saved as PDF.
+// its bracket with the results; doubles and mixed doubles, their medals and brackets (no
+// list of pairs). Everything comes from the API's data; printed or saved as PDF.
 
 const cell = 'border border-black px-1';
 const head = `${cell} bg-neutral-200 font-semibold`;
@@ -84,7 +86,13 @@ function Leagues({ data }: { data: TournamentData }) {
   );
 }
 
-/** Medals of one competition (a division), as in "MEDALLERÍA". */
+/** "Femenino" (individual), "Dobles femenino", "Dobles mixtos". */
+function medalsTitle({ modality, division }: CategoryView): string {
+  if (modality === 'Dobles mixtos') return 'Dobles mixtos';
+  return modality === 'Dobles' ? `Dobles ${division.toLocaleLowerCase('es')}` : division;
+}
+
+/** Medals of one competition (a division, or doubles), as in "MEDALLERÍA". */
 function Medals({ competition }: { competition: CategoryView }) {
   const medals = podium(competition.ranking);
   return (
@@ -92,7 +100,7 @@ function Medals({ competition }: { competition: CategoryView }) {
       <thead>
         <tr>
           <th colSpan={3} className={`${head} text-center uppercase italic`}>
-            {competition.division}
+            {medalsTitle(competition)}
           </th>
         </tr>
       </thead>
@@ -158,8 +166,9 @@ function Positions({ competition }: { competition: CategoryView }) {
 }
 
 /**
- * One category: a page with its medals and another with its final positions, one column per
- * division on each.
+ * One category: a page with its medals (every competition, doubles and mixed included) and
+ * another with its final positions (individual only: doubles and mixed doubles show their
+ * pairs in their brackets, not as a list), one column per competition on each.
  */
 function CategorySummary({
   category,
@@ -168,6 +177,7 @@ function CategorySummary({
   category: string;
   competitions: CategoryView[];
 }) {
+  const individual = competitions.filter((competition) => !isDirectKnockout(competition));
   // Divisions side by side, each table as wide as its content; one under the other if they
   // don't fit across the page.
   const columns = 'flex flex-wrap items-start justify-center';
@@ -184,17 +194,19 @@ function CategorySummary({
           ))}
         </div>
       </Sheet>
-      <Sheet>
-        <h2 className="mb-1 text-center text-2xl font-bold uppercase">{category}</h2>
-        <h3 className="mb-3 border border-black py-0.5 text-center text-sm font-bold">
-          POSICIONES FINALES
-        </h3>
-        <div className={`gap-x-10 gap-y-6 ${columns}`}>
-          {competitions.map((competition) => (
-            <Positions key={competition.name} competition={competition} />
-          ))}
-        </div>
-      </Sheet>
+      {individual.length > 0 && (
+        <Sheet>
+          <h2 className="mb-1 text-center text-2xl font-bold uppercase">{category}</h2>
+          <h3 className="mb-3 border border-black py-0.5 text-center text-sm font-bold">
+            POSICIONES FINALES
+          </h3>
+          <div className={`gap-x-10 gap-y-6 ${columns}`}>
+            {individual.map((competition) => (
+              <Positions key={competition.name} competition={competition} />
+            ))}
+          </div>
+        </Sheet>
+      )}
     </>
   );
 }
