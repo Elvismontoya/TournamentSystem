@@ -54,7 +54,7 @@ const SECTIONS: { to: string; label: string; icon: LucideIcon }[] = [
   { to: 'participantes', label: 'Participantes', icon: Users },
   { to: 'grupos', label: 'Grupos', icon: ListOrdered },
   { to: 'partidos', label: 'Partidos', icon: CalendarDays },
-  { to: 'llaves', label: 'Llaves', icon: Network },
+  { to: 'llaves', label: 'Sortear llaves', icon: Network },
   { to: 'clasificacion', label: 'Clasificación', icon: Medal },
   { to: 'configuracion', label: 'Configuración', icon: Settings },
 ];

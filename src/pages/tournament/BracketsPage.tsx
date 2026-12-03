@@ -275,7 +275,7 @@ export function BracketsPage() {
   if (direct && !knockout && view.champion) {
     return (
       <div className="flex flex-col gap-6">
-        <SectionHeader title="Llaves" text="Cuadro principal de eliminación directa." />
+        <SectionHeader title="Sortear llaves" text="Cuadro principal de eliminación directa." />
         <EmptyState
           icon={Trophy}
           title="Una sola pareja: es la campeona"
@@ -295,7 +295,7 @@ export function BracketsPage() {
   if (direct && !knockout && view.pairs.length === 0) {
     return (
       <div className="flex flex-col gap-6">
-        <SectionHeader title="Llaves" text="Cuadro principal de eliminación directa." />
+        <SectionHeader title="Sortear llaves" text="Cuadro principal de eliminación directa." />
         <EmptyState
           icon={Network}
           title="Aún no hay parejas"
@@ -312,7 +312,7 @@ export function BracketsPage() {
   if (!direct && !groups) {
     return (
       <div className="flex flex-col gap-6">
-        <SectionHeader title="Llaves" text="Cuadro principal de eliminación directa." />
+        <SectionHeader title="Sortear llaves" text="Cuadro principal de eliminación directa." />
         <EmptyState
           icon={Network}
           title="Primero sortea los grupos"
@@ -334,7 +334,7 @@ export function BracketsPage() {
   if (!direct && view.singleGroup) {
     return (
       <div className="flex flex-col gap-6">
-        <SectionHeader title="Llaves" text="Cuadro principal de eliminación directa." />
+        <SectionHeader title="Sortear llaves" text="Cuadro principal de eliminación directa." />
         <EmptyState
           icon={Network}
           title="Grupo único: no hay llaves"
@@ -448,7 +448,7 @@ export function BracketsPage() {
   return (
     <div className="flex flex-col gap-6">
       <SectionHeader
-        title="Llaves"
+        title="Sortear llaves"
         text={`Cuadro de ${String(size)} · ${roundName(size).toLowerCase()} · ${entrantsText}.`}
       >
         {/* Once drawn, how many of its matches are played (as in Grupos and Partidos). */}
