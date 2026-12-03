@@ -22,68 +22,15 @@ import { GroupFilterBar } from '../../features/groupStage/GroupFilterBar.tsx';
 import { GroupPosition } from '../../features/groupStage/PlayerBadges.tsx';
 import { MatchScheduleControl } from '../../features/matches/MatchScheduleControl.tsx';
 import { ScoreCard } from '../../features/matches/ScoreCard.tsx';
+import {
+  countStates,
+  STATE_FILTERS,
+  stateOf,
+  type StateFilter,
+} from '../../features/matches/matchState.ts';
+import { StateFilterBar } from '../../features/matches/StateFilterBar.tsx';
 import { bestOfLabel, setRuleText, walkoverText } from '../../features/tournament/settingsText.ts';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
-
-type MatchState = 'pendiente' | 'en_juego' | 'terminado';
-type StateFilter = 'todos' | MatchState;
-
-/** A match's state, as its card shows it (a W.O. is over). */
-function stateOf({ summary }: MatchView): MatchState {
-  if (summary.finished || summary.walkover) return 'terminado';
-  return summary.started ? 'en_juego' : 'pendiente';
-}
-
-const STATE_FILTERS: [StateFilter, string][] = [
-  ['todos', 'Todos'],
-  ['pendiente', 'Pendientes'],
-  ['en_juego', 'En juego'],
-  ['terminado', 'Terminados'],
-];
-
-/** By state: how many of the matches found are in each, and only those of one. Right next to
- * the search. */
-function StateFilterBar({
-  state,
-  counts,
-  onChange,
-}: {
-  state: StateFilter;
-  counts: Record<StateFilter, number>;
-  onChange: (state: StateFilter) => void;
-}) {
-  return (
-    <div
-      role="radiogroup"
-      aria-label="Estado de los partidos"
-      className="flex w-fit max-w-full flex-wrap gap-0.5 rounded-full border border-white/10 bg-neutral-900/60 p-0.5"
-    >
-      {STATE_FILTERS.map(([value, label]) => (
-        <button
-          key={value}
-          type="button"
-          role="radio"
-          aria-checked={state === value}
-          onClick={() => {
-            onChange(value);
-          }}
-          className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 font-display text-[11px] font-semibold tracking-wide uppercase transition-colors ${
-            state === value ? 'bg-primary-600 text-white' : 'text-neutral-400 hover:text-white'
-          }`}
-        >
-          {label}
-          <span
-            className={`rounded-full px-1 text-[10px] tabular-nums ${
-              state === value ? 'bg-white/20' : 'bg-neutral-800'
-            }`}
-          >
-            {counts[value]}
-          </span>
-        </button>
-      ))}
-    </div>
-  );
-}
 
 const KNOCKOUT_STARTED =
   'Las llaves ya tienen resultados: los partidos de grupo no se pueden cambiar.';
@@ -259,13 +206,7 @@ export function MatchesPage() {
     .filter(({ matches }) => matches.length > 0);
   // How many of the searched matches are in each state (shown on the filter), then only the
   // chosen state's.
-  const counts = { todos: 0, pendiente: 0, en_juego: 0, terminado: 0 };
-  for (const { matches } of searchedGroups) {
-    for (const match of matches) {
-      counts.todos++;
-      counts[stateOf(match)]++;
-    }
-  }
+  const counts = countStates(searchedGroups.flatMap(({ matches }) => matches));
   const visibleGroups =
     state === 'todos'
       ? searchedGroups

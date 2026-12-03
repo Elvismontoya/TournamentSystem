@@ -97,7 +97,9 @@ function ScheduleModal({
 }) {
   const [date, setDate] = useState(schedule?.date ?? defaultDate ?? '');
   const [time, setTime] = useState(schedule?.time ?? '');
-  const [table, setTable] = useState(schedule?.table === null || !schedule ? '' : String(schedule.table));
+  const [table, setTable] = useState(
+    schedule?.table === null || !schedule ? '' : String(schedule.table),
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

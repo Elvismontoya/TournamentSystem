@@ -45,6 +45,13 @@ import {
 } from '../../features/knockout/ManualBracketEditor.tsx';
 import { MatchScheduleControl } from '../../features/matches/MatchScheduleControl.tsx';
 import { ScoreCard } from '../../features/matches/ScoreCard.tsx';
+import {
+  countStates,
+  STATE_FILTERS,
+  stateOf,
+  type StateFilter,
+} from '../../features/matches/matchState.ts';
+import { StateFilterBar } from '../../features/matches/StateFilterBar.tsx';
 import { PrintLink } from '../../features/print/PrintLink.tsx';
 import { PrintMatchModal } from '../../features/print/PrintMatchModal.tsx';
 import { PrintMenu } from '../../features/print/PrintMenu.tsx';
@@ -54,37 +61,11 @@ import { knockoutWalkoverText } from '../../features/tournament/settingsText.ts'
 const LOCKED_MATCH =
   'Ya hay resultados en el partido siguiente (o en el del 3.er puesto): bórralos primero para cambiar este.';
 
-/** Knockout matches to play, round by round, with the same scoresheet as the group stage. */
-function KnockoutMatches({
-  knockout,
-  settings,
-  competition,
-  onSet,
-  onScore,
-  onWalkover,
-  onSchedule,
-  onCards,
-  readOnly,
-  query,
-}: {
-  /** The search (in the bar above the bracket): a match number, a player's Nr. or name. */
-  query: string;
-  knockout: KnockoutView;
-  settings: Settings;
-  /** Competition key, for the print links. */
-  competition: string;
-  onSet: Tournament['updateKnockoutSet'];
-  onScore: Tournament['updateKnockoutScore'];
-  onWalkover: Tournament['setKnockoutWalkover'];
-  onSchedule: Tournament['setSchedule'];
-  onCards: Tournament['setCards'];
-  /** Not the organizer: the scores are shown, not editable. */
-  readOnly: boolean;
-}) {
-  const toast = useToast();
-  const { thirdPlace } = knockout;
-  // Search: a match by its number ("#23"), a player by Nr. ("nr 12") or name/league; a bare
-  // number ("23") finds both the match 23 and the player with Nr. 23.
+/**
+ * The search of the knockout matches: a match by its number ("#23"), a player by Nr. ("nr 12")
+ * or name/league; a bare number ("23") finds both the match 23 and the player with Nr. 23.
+ */
+function knockoutSearch(knockout: KnockoutView, query: string) {
   const searching = query.trim() !== '';
   const matchId = matchIdFromQuery(query);
   const bareNumber = bareNumberFromQuery(query);
@@ -101,12 +82,82 @@ function KnockoutMatches({
       (entrant) => entrant.kind === 'player' && matchesPlayer(entrant.player, query),
     );
   };
+  return { searching, matchId, searchedId, searchedBib, found };
+}
+
+/** Every knockout match with both players (the 3rd-place one included). */
+function playableMatches(knockout: KnockoutView): KnockoutMatchView[] {
+  const all = [...knockout.rounds.flat(), ...(knockout.thirdPlace ? [knockout.thirdPlace] : [])];
+  return all.filter((match) => match.playable);
+}
+
+/** Why no knockout match is listed: the search, the state filter, or none playable yet. */
+function emptyText({
+  searching,
+  matchId,
+  query,
+  state,
+}: {
+  searching: boolean;
+  matchId: number | null;
+  query: string;
+  state: StateFilter;
+}): string {
+  const inState = state === 'todos' ? '' : ' en ese estado';
+  if (searching && matchId !== null) {
+    return `No hay ningún partido de llaves con el número #${String(matchId)}${inState}.`;
+  }
+  if (searching) return `Ningún partido de llaves coincide con «${query}»${inState}.`;
+  if (state === 'todos') {
+    return 'Los partidos aparecen aquí cuando sus dos jugadores están definidos (al terminar los grupos).';
+  }
+  const label = STATE_FILTERS.find(([value]) => value === state)?.[1] ?? '';
+  return `No hay partidos de llaves ${label.toLowerCase()}.`;
+}
+
+/** Knockout matches to play, round by round, with the same scoresheet as the group stage. */
+function KnockoutMatches({
+  knockout,
+  settings,
+  competition,
+  onSet,
+  onScore,
+  onWalkover,
+  onSchedule,
+  onCards,
+  readOnly,
+  query,
+  state,
+}: {
+  /** The search (in the bar above the bracket): a match number, a player's Nr. or name. */
+  query: string;
+  /** Only the matches in this state (the filter next to the search). */
+  state: StateFilter;
+  knockout: KnockoutView;
+  settings: Settings;
+  /** Competition key, for the print links. */
+  competition: string;
+  onSet: Tournament['updateKnockoutSet'];
+  onScore: Tournament['updateKnockoutScore'];
+  onWalkover: Tournament['setKnockoutWalkover'];
+  onSchedule: Tournament['setSchedule'];
+  onCards: Tournament['setCards'];
+  /** Not the organizer: the scores are shown, not editable. */
+  readOnly: boolean;
+}) {
+  const toast = useToast();
+  const { thirdPlace } = knockout;
+  const { searching, matchId, searchedId, searchedBib, found } = knockoutSearch(knockout, query);
+  const filtering = searching || state !== 'todos';
   // The match for 3rd place goes right before the final (it is usually played first).
   const sections = [...knockout.rounds];
   if (thirdPlace) sections.splice(-1, 0, [thirdPlace]);
   const rounds = sections
     .map((matches) => {
-      const playable = matches.filter((match) => match.playable && found(match));
+      const playable = matches.filter(
+        (match) =>
+          match.playable && found(match) && (state === 'todos' || stateOf(match) === state),
+      );
       const waiting = matches.filter(
         (match) => match.entrants.every((entrant) => entrant.kind !== 'bye') && !match.playable,
       ).length;
@@ -119,8 +170,8 @@ function KnockoutMatches({
           waiting === 0 && playable.length > 0 && playable.every((match) => match.summary.finished),
       };
     })
-    // While searching, only the rounds with matches found.
-    .filter((round) => round.playable.length > 0 || (!searching && round.waiting > 0));
+    // While searching or filtering by state, only the rounds with matches found.
+    .filter((round) => round.playable.length > 0 || (!filtering && round.waiting > 0));
   // Rounds opened or closed by hand; the others follow whether they are complete.
   const [opened, setOpened] = useState<Partial<Record<string, boolean>>>({});
 
@@ -137,17 +188,13 @@ function KnockoutMatches({
 
       {rounds.length === 0 && (
         <p className="rounded-3xl border border-dashed border-white/15 px-5 py-8 text-center text-sm text-neutral-400">
-          {searching
-            ? matchId === null
-              ? `Ningún partido de llaves coincide con «${query}».`
-              : `No hay ningún partido de llaves con el número #${String(matchId)}.`
-            : 'Los partidos aparecen aquí cuando sus dos jugadores están definidos (al terminar los grupos).'}
+          {emptyText({ searching, matchId, query, state })}
         </p>
       )}
 
       {rounds.map((round) => {
-        // A search always shows what it found.
-        const open = opened[round.name] ?? (!round.complete || searching);
+        // A search or a state filter always shows what it found.
+        const open = opened[round.name] ?? (!round.complete || filtering);
         return (
           <div key={round.name} className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-3">
@@ -348,6 +395,41 @@ function QualifierList({
   );
 }
 
+/** Who qualified from each group (1.º, and 2.º when two go through) and where they sit. */
+function QualifierLists({
+  qualifiers,
+  positionOf,
+  size,
+  both,
+}: {
+  qualifiers: (Player | null)[][];
+  positionOf: (place: 1 | 2, groupIndex: number) => number | null;
+  size: number;
+  /** Two per group qualify: the 2nd places too. */
+  both: boolean;
+}) {
+  return (
+    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+      <QualifierList
+        title="Primeros de grupo"
+        place={1}
+        qualifiers={qualifiers}
+        positionOf={positionOf}
+        size={size}
+      />
+      {both && (
+        <QualifierList
+          title="Segundos de grupo"
+          place={2}
+          qualifiers={qualifiers}
+          positionOf={positionOf}
+          size={size}
+        />
+      )}
+    </div>
+  );
+}
+
 export function BracketsPage() {
   const {
     view,
@@ -366,12 +448,18 @@ export function BracketsPage() {
   const [printingMatch, setPrintingMatch] = useState(false);
   const [confirmingRedraw, setConfirmingRedraw] = useState(false);
   const { slug = '' } = useParams();
-  // Bracket and qualifiers minimized: only when asked (open after each draw).
-  const [collapsed, setCollapsed] = useState(false);
+  // Minimized by hand: the whole section (qualifiers and bracket) or only the qualifiers.
+  // Everything opens again after each draw.
+  const [hidden, setHidden] = useState({ section: false, qualifiers: false });
+  const toggle = (part: keyof typeof hidden) => {
+    setHidden((current) => ({ ...current, [part]: !current[part] }));
+  };
   // Search of the knockout matches: a match number, a player's Nr. or name.
   const [matchQuery, setMatchQuery] = useState('');
+  // State of the knockout matches shown (as in Partidos).
+  const [matchState, setMatchState] = useState<StateFilter>('todos');
   const draw = () => {
-    setCollapsed(false);
+    setHidden({ section: false, qualifiers: false });
     drawKnockout();
   };
 
@@ -512,13 +600,23 @@ export function BracketsPage() {
       {knockout && (
         <PageToolbar
           start={
-            canEdit &&
-            knockout.hasResults && (
-              <span className="flex items-center gap-1.5 text-sm text-neutral-400">
-                <Lock className="size-4" aria-hidden="true" />
-                Cuadro cerrado: ya hay resultados
-              </span>
-            )
+            <div className="flex flex-wrap items-center gap-3">
+              {!editing && (
+                <StateFilterBar
+                  state={matchState}
+                  counts={countStates(
+                    playableMatches(knockout).filter(knockoutSearch(knockout, matchQuery).found),
+                  )}
+                  onChange={setMatchState}
+                />
+              )}
+              {canEdit && knockout.hasResults && (
+                <span className="flex items-center gap-1.5 text-sm text-neutral-400">
+                  <Lock className="size-4" aria-hidden="true" />
+                  Cuadro cerrado: ya hay resultados
+                </span>
+              )}
+            </div>
           }
           actions={
             <>
@@ -601,57 +699,88 @@ export function BracketsPage() {
         </ChampionShowcase>
       )}
 
-      {/* Once drawn, the bracket and the qualifiers can be minimized to put the matches first. */}
-      {knockout && !editing && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-neutral-900 px-4 py-2.5">
-          <p className="text-sm text-neutral-400">
-            {collapsed
-              ? `Cuadro de ${String(knockout.size)} y clasificados ocultos: los partidos de llaves quedan arriba.`
-              : `Cuadro de ${String(knockout.size)} y clasificados de cada grupo.`}
-          </p>
-          <Button
-            variant="ghost"
-            className="h-8 px-3 text-xs"
-            aria-expanded={!collapsed}
-            onClick={() => {
-              setCollapsed(!collapsed);
-            }}
-          >
-            {collapsed ? (
-              <>
+      {/* Once drawn: one section with the qualifiers (a subsection that minimizes on its own)
+          and the bracket; minimizing the whole section puts the matches first. Before the draw
+          (or while editing it by hand), only the qualifiers. */}
+      {knockout && !editing ? (
+        <section
+          aria-labelledby="bracket-section"
+          className="flex flex-col gap-4 rounded-3xl border border-white/10 bg-neutral-900/30 p-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 id="bracket-section" className="font-semibold">
+                Cuadro de {knockout.size}
+              </h3>
+              <p className="text-sm text-neutral-400">
+                {hidden.section
+                  ? 'Oculto: los partidos de llaves quedan arriba.'
+                  : 'Clasificados de cada grupo y el cuadro.'}
+              </p>
+            </div>
+            <Button
+              variant="ghost"
+              className="h-8 px-3 text-xs"
+              aria-expanded={!hidden.section}
+              onClick={() => {
+                toggle('section');
+              }}
+            >
+              {hidden.section ? (
                 <Maximize2 className="size-3.5" aria-hidden="true" />
-                Mostrar cuadro
-              </>
-            ) : (
-              <>
+              ) : (
                 <Minimize2 className="size-3.5" aria-hidden="true" />
-                Ocultar cuadro
-              </>
-            )}
-          </Button>
-        </div>
-      )}
+              )}
+              {hidden.section ? 'Mostrar' : 'Ocultar'}
+            </Button>
+          </div>
 
-      {/* Who qualified from each group and where they sit in the bracket. */}
-      {!(knockout && collapsed && !editing) && (
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-          <QualifierList
-            title="Primeros de grupo"
-            place={1}
-            qualifiers={qualifiers}
-            positionOf={positionOf}
-            size={size}
-          />
-          {settings.qualifiersPerGroup === 2 && (
-            <QualifierList
-              title="Segundos de grupo"
-              place={2}
-              qualifiers={qualifiers}
-              positionOf={positionOf}
-              size={size}
-            />
+          {!hidden.section && (
+            <>
+              <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-neutral-900/40 p-3">
+                <div className="flex items-center justify-between gap-3 px-1">
+                  <h4 className="font-display text-sm font-semibold text-neutral-200">
+                    Clasificados
+                  </h4>
+                  <button
+                    type="button"
+                    aria-expanded={!hidden.qualifiers}
+                    onClick={() => {
+                      toggle('qualifiers');
+                    }}
+                    className="flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-neutral-400 hover:bg-neutral-800 hover:text-white"
+                  >
+                    <ChevronDown
+                      className={`size-3.5 transition-transform ${hidden.qualifiers ? '' : 'rotate-180'}`}
+                      aria-hidden="true"
+                    />
+                    {hidden.qualifiers ? 'Ver clasificados' : 'Ocultar'}
+                  </button>
+                </div>
+                {!hidden.qualifiers && (
+                  <div className="animate-unfold">
+                    <QualifierLists
+                      qualifiers={qualifiers}
+                      positionOf={positionOf}
+                      size={size}
+                      both={settings.qualifiersPerGroup === 2}
+                    />
+                  </div>
+                )}
+              </div>
+              <Card className="animate-unfold p-5">
+                <BracketView draw={knockout} describe={describe} />
+              </Card>
+            </>
           )}
-        </div>
+        </section>
+      ) : (
+        <QualifierLists
+          qualifiers={qualifiers}
+          positionOf={positionOf}
+          size={size}
+          both={settings.qualifiersPerGroup === 2}
+        />
       )}
 
       {knockout && editing && canEdit ? (
@@ -668,11 +797,6 @@ export function BracketsPage() {
         </Card>
       ) : knockout ? (
         <>
-          {!collapsed && (
-            <Card className="animate-unfold p-5">
-              <BracketView draw={knockout} describe={describe} />
-            </Card>
-          )}
           {knockout.warnings.length > 0 && (
             <ul className="flex flex-col gap-1 rounded-xl border border-tertiary-500/40 bg-tertiary-500/10 px-4 py-3 text-sm text-tertiary-200">
               {knockout.warnings.map((warning) => (
@@ -694,6 +818,7 @@ export function BracketsPage() {
             onCards={setCards}
             readOnly={!canEdit}
             query={matchQuery}
+            state={matchState}
           />
           {printingMatch && (
             <PrintMatchModal
