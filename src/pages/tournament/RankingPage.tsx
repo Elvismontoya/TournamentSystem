@@ -57,7 +57,8 @@ export function RankingPage() {
           {/* The podium across the width (the full table below has everyone). */}
           {champion && <Podium ranking={ranking} />}
           <FinalRanking ranking={ranking} labels={positionLabels(tournament.view)} />
-          {!singleGroup && (
+          {/* Shared ranges come from a bracket (a single group or a lone pair has none). */}
+          {tournament.view.knockout && (
             <p className="text-sm text-neutral-400">
               Como en los libros de la federación, los que pierden en la misma ronda comparten el
               rango de puestos (los de cuartos, «5 a 8»; los de octavos, «9 a 16»).

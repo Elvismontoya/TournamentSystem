@@ -10,6 +10,7 @@ import {
   Shuffle,
   Trash2,
   TriangleAlert,
+  Trophy,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useOutletContext, useParams } from 'react-router-dom';
@@ -269,6 +270,27 @@ export function BracketsPage() {
     if (!knockout) draw();
     setEditing(true);
   };
+
+  // A lone pair has nobody to play: it is the champion (the server decides it).
+  if (direct && !knockout && view.champion) {
+    return (
+      <div className="flex flex-col gap-6">
+        <SectionHeader title="Llaves" text="Cuadro principal de eliminación directa." />
+        <EmptyState
+          icon={Trophy}
+          title="Una sola pareja: es la campeona"
+          text={`${participantName(view.champion)} es la única pareja inscrita: gana sin jugar. Si se arma otra pareja en esta competencia, ya hay llave que sortear.`}
+        >
+          <ButtonLink to="../clasificacion" relative="path" variant="soft">
+            Ver clasificación
+          </ButtonLink>
+          <ButtonLink to="../grupos" relative="path" variant="outlined">
+            Ir a parejas
+          </ButtonLink>
+        </EmptyState>
+      </div>
+    );
+  }
 
   if (direct && !knockout && view.pairs.length === 0) {
     return (

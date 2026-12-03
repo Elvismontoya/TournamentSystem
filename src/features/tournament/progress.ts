@@ -75,9 +75,12 @@ export function setupSteps(data: TournamentData): SetupStep[] {
   // Doubles and mixed doubles have no groups: they only take the bracket steps.
   const grouped = played.filter((competition) => !isDirectKnockout(competition));
   const drawn = grouped.filter((competition) => competition.groupStage !== null);
-  // Categories that go on to a bracket (not a single group).
-  const withBracket = played.filter(
-    (competition) => isDirectKnockout(competition) || !competition.singleGroup,
+  // Categories that go on to a bracket: not a single group, nor doubles with a lone pair
+  // (it is the champion without playing).
+  const withBracket = played.filter((competition) =>
+    isDirectKnockout(competition)
+      ? !(competition.finished && competition.knockout === null)
+      : !competition.singleGroup,
   );
   const bracketDrawn = withBracket.filter((competition) => competition.knockout !== null);
   const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
@@ -85,11 +88,11 @@ export function setupSteps(data: TournamentData): SetupStep[] {
   const groupTotal = sum(drawn.map((competition) => competition.groupStage?.total ?? 0));
   const bracketPlayed = sum(bracketDrawn.map((competition) => competition.knockout?.played ?? 0));
   const bracketTotal = sum(bracketDrawn.map((competition) => competition.knockout?.playable ?? 0));
-  // Each category needs enough players for a group (or is already drawn); doubles, 2 pairs.
-  const short = played.filter((competition) =>
-    isDirectKnockout(competition)
-      ? competition.knockout === null && competition.registered < 2
-      : competition.groupStage === null && competition.registered < settings.minGroupSize,
+  // Categories without enough players for a group (and not drawn yet): a warning, not a
+  // blocker. Doubles never are: a lone pair is the champion.
+  const short = grouped.filter(
+    (competition) =>
+      competition.groupStage === null && competition.registered < settings.minGroupSize,
   );
   const groupsDone =
     drawn.length === grouped.length &&
@@ -102,7 +105,7 @@ export function setupSteps(data: TournamentData): SetupStep[] {
   if (played.length === 0) registration = 'Aún no hay inscritos.';
   else if (short.length > 0) {
     const names = short.map((competition) => competition.name).join(', ');
-    registration = `${String(players.length)} inscritos. Con menos de ${String(settings.minGroupSize)} (o de 2 parejas en dobles) no se sortea: ${names}.`;
+    registration = `${String(players.length)} inscritos. Con menos de ${String(settings.minGroupSize)} no se sortean grupos: ${names}.`;
   }
   const drawText = settings.seeded
     ? 'Los mejores del ranking encabezan los grupos; el resto va en serpiente por ranking, separando delegaciones.'
@@ -112,7 +115,8 @@ export function setupSteps(data: TournamentData): SetupStep[] {
     {
       title: 'Inscribir participantes',
       text: registration,
-      done: played.length > 0 && short.length === 0,
+      // Done with 2 registered: a category still short is only a warning.
+      done: players.length >= 2,
       action: { label: 'Añadir participantes', to: 'participantes' },
     },
   ];

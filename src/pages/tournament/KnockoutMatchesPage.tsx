@@ -1,7 +1,7 @@
-import { Network, Printer } from 'lucide-react';
+import { Network, Printer, Trophy } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { isDirectKnockout } from '../../api/types.ts';
+import { isDirectKnockout, participantName } from '../../api/types.ts';
 import { iconButtonClass } from '../../components/ui/buttonStyles.ts';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
@@ -51,6 +51,24 @@ export function KnockoutMatchesPage({ tournament }: { tournament: Tournament }) 
       {knockout && <PlayedCounter played={knockout.played} total={knockout.playable} />}
     </SectionHeader>
   );
+
+  // Doubles with a lone pair: no matches, it is the champion.
+  if (!knockout && direct && view.champion) {
+    return (
+      <div className="flex flex-col gap-6">
+        {header}
+        <EmptyState
+          icon={Trophy}
+          title="Una sola pareja: no hay partidos"
+          text={`${participantName(view.champion)} es la única pareja inscrita: es la campeona sin jugar.`}
+        >
+          <ButtonLink to="../clasificacion" variant="soft">
+            Ver clasificación
+          </ButtonLink>
+        </EmptyState>
+      </div>
+    );
+  }
 
   if (!knockout) {
     return (
