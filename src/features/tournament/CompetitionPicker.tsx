@@ -26,7 +26,8 @@ function playsModality(player: Player, modality: PlayedModality): boolean {
 /**
  * Has the competition anyone: players, pairs or teams registered, or (doubles and teams) players
  * signed up for it whose pairs or teams aren't formed yet. A player already in a pair (team) of
- * the modality plays it there: their other categories (individual ones) don't count.
+ * the modality plays it there: their other categories (individual ones) don't count. A player
+ * whose team isn't formed yet counts only in their own category, not the ones they play up in.
  */
 function hasPlayers(
   competition: {
@@ -46,7 +47,9 @@ function hasPlayers(
     (player) =>
       playsModality(player, competition.modality) &&
       !grouped.has(player.id) &&
-      categoriesOf(player).includes(competition.category) &&
+      (competition.modality === 'Equipos'
+        ? player.category === competition.category
+        : categoriesOf(player).includes(competition.category)) &&
       (gender === null || player.gender === gender),
   );
 }
