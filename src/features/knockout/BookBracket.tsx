@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   participantBib,
   participantDelegation,
@@ -148,18 +148,19 @@ function Pair({
       <Slot cell={bottom} top="top-3/4" />
       {/* The bracket: from the top line down to the bottom one. */}
       <div className="absolute top-1/4 right-0 bottom-1/4 border-r border-neutral-500" />
+      {/* The winner's path: 2px, centred on the 1px bracket, with a faint glow. */}
       {won && (
         <>
           <div
             aria-hidden="true"
-            className={`absolute right-0 h-1/4 border-r border-primary-400 ${
+            className={`bracket-path absolute right-[-0.5px] h-1/4 border-r-2 ${
               won === 'top' ? 'top-1/4 origin-top' : 'top-1/2 origin-bottom'
             } ${drawing ? 'bracket-draw-down' : ''}`}
           />
           {/* Across the gap to the next column (its pr-3 and the gap-4: 1.75rem). */}
           <div
             aria-hidden="true"
-            className={`absolute top-1/2 -right-7 w-7 origin-left border-t border-primary-400 ${
+            className={`bracket-path absolute top-[calc(50%-1px)] -right-7 w-7 origin-left border-t-2 ${
               drawing ? 'bracket-draw-across' : ''
             }`}
           />
@@ -187,14 +188,27 @@ const playerId = (entrant: Entrant | undefined) =>
 
 /**
  * Winners who moved on since the bracket was last seen travel to their new line: first the
- * bracket shows them where they were (their new lines still waiting), then, once the section
- * has faded in, a view transition moves each name to its new line while its path is drawn.
+ * bracket shows them where they were (their new lines still waiting), then, once the bracket
+ * is in view and the section has faded in, a view transition moves each name to its new line
+ * while its path is drawn.
  * Who won twice since then travels straight to the furthest line.
  */
 type TravelPhase = 'hold' | 'travel' | 'done';
 
 /** Time the bracket waits before the winners travel: the section's fade (200 ms) is over. */
 const TRAVEL_DELAY_MS = 250;
+
+/** Visibility steps the observer reports (every 10 %), to notice the bracket coming in. */
+const VIEW_STEPS = Array.from({ length: 11 }, (_, step) => step / 10);
+
+/**
+ * The bracket is in view: half of it on screen, or (a bracket taller than the screen) filling
+ * half the screen.
+ */
+function inView(entry: IntersectionObserverEntry): boolean {
+  const shown = entry.intersectionRect.height;
+  return shown >= Math.min(entry.boundingClientRect.height, window.innerHeight) * 0.5;
+}
 
 export function BookBracket({
   draw,
@@ -245,16 +259,30 @@ export function BookBracket({
   const phase: TravelPhase =
     trips.size === 0 ? 'done' : stage?.round === changes.round ? stage.phase : 'hold';
   const changesRound = changes.round;
+  // The bracket is often below the fold (under the champion and the qualifiers): the winners
+  // wait until it is in view, then travel.
+  const frame = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (phase !== 'hold') return;
-    const timer = window.setTimeout(() => {
-      void withViewTransition(() => {
-        setStage({ round: changesRound, phase: 'travel' });
-      }).then(() => {
-        setStage({ round: changesRound, phase: 'done' });
-      });
-    }, TRAVEL_DELAY_MS);
+    const element = frame.current;
+    if (phase !== 'hold' || !element) return;
+    let timer: number | undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (timer !== undefined || !entries.some(inView)) return;
+        observer.disconnect();
+        timer = window.setTimeout(() => {
+          void withViewTransition(() => {
+            setStage({ round: changesRound, phase: 'travel' });
+          }).then(() => {
+            setStage({ round: changesRound, phase: 'done' });
+          });
+        }, TRAVEL_DELAY_MS);
+      },
+      { threshold: VIEW_STEPS },
+    );
+    observer.observe(element);
     return () => {
+      observer.disconnect();
       window.clearTimeout(timer);
     };
   }, [phase, changesRound]);
@@ -328,7 +356,7 @@ export function BookBracket({
         });
 
   return (
-    <div className="overflow-x-auto">
+    <div ref={frame} className="overflow-x-auto">
       <div className="flex min-w-max gap-4 pt-6" style={{ height: (span / 2) * PAIR_HEIGHT + 24 }}>
         {Array.from({ length: depth }, (_, column) => {
           const pairs = span / 2 ** (column + 1);

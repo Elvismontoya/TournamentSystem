@@ -477,6 +477,10 @@ dialog[open]::backdrop {
   animation-duration: 300ms;
   animation-timing-function: var(--ease-out-soft);
 }
+.bracket-path {
+  border-color: var(--color-primary-400);
+  box-shadow: 0 0 6px color-mix(in oklab, var(--color-primary-500) 70%, transparent);
+}
 .bracket-draw-down {
   animation: bracket-draw-down 150ms var(--ease-out-soft) backwards;
 }
