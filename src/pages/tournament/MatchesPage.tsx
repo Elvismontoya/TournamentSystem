@@ -133,6 +133,7 @@ function MatchCard({
           competition={competition}
           path={printPath}
           name={`#${String(matchId)} (${String(first + 1)}-${String(second + 1)} del grupo ${group.name})`}
+          tossed={encounter.encounter.lineup.abc !== null}
         />
       ) : (
         <PrintLink

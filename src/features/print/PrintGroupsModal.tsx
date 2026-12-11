@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { participantBib, participantName, type GroupView } from '../../api/types.ts';
 import { Modal } from '../../components/Modal.tsx';
+import { UntossedNote } from './UntossedNote.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { Field, Input } from '../../components/ui/form.tsx';
 import {
@@ -25,7 +26,8 @@ const sheetKey = (groupIndex: number, matchIndex: number) =>
 
 /**
  * Prints a group's sheet (or every group's, one per page), or the individual scoresheets of
- * the matches whose ID is typed ("5, 6", "1-10"), two per page.
+ * the matches whose ID is typed ("5, 6", "1-10"), two per page. Equipos only prints its two
+ * sheets of each encounter (lineups and encounter), one per page: no group sheet.
  */
 export function PrintGroupsModal({
   competition,
@@ -37,7 +39,10 @@ export function PrintGroupsModal({
   /** Competition key ("Sub 19 · Femenino"). */
   competition: string;
   groups: GroupView[];
-  /** Only the group's sheet (the Grupos section): no choice of individual scoresheets. */
+  /**
+   * Only the group's sheet (the Grupos section): no choice of individual scoresheets. Not in
+   * Equipos (it has no group sheet).
+   */
   wholeGroupsOnly?: boolean;
   /** Equipos: one sheet per encounter (and per page), of the encounter or of the lineups. */
   teams?: boolean;
@@ -46,7 +51,8 @@ export function PrintGroupsModal({
   const { slug = '' } = useParams();
   const [chosen, setChosen] = useState('0');
   // The group's sheet (table and every match), or individual scoresheets by match ID.
-  const [kind, setKind] = useState<Kind>('group');
+  const [kind, setKind] = useState<Kind>(teams ? 'lineups' : 'group');
+  const groupOnly = wholeGroupsOnly && !teams;
   const numbered = numberedGroupMatches(groups);
   // Starts on the next match still to play.
   const [value, setValue] = useState(() => nextPendingId(numbered));
@@ -61,7 +67,12 @@ export function PrintGroupsModal({
     : ids.flatMap((id) => numbered.filter((candidate) => candidate.id === id));
   const missing = ids.filter((id) => !numbered.some((candidate) => candidate.id === id));
   const byId = kind !== 'group';
-  const ready = !byId || (found.length > 0 && missing.length === 0);
+  // The encounter's sheet puts the ABC team on the left: it waits for the toss.
+  const untossed =
+    teams && kind === 'ids'
+      ? found.filter(({ match }) => match.encounter?.lineup.abc === null).map(({ id }) => id)
+      : [];
+  const ready = !byId || (found.length > 0 && missing.length === 0 && untossed.length === 0);
   // Two scoresheets a page; one encounter a page in Equipos.
   const perPage = teams ? 1 : 2;
   const pageCount = Math.ceil(numbered.length / perPage);
@@ -83,15 +94,14 @@ export function PrintGroupsModal({
   }));
   const kinds: { value: Kind; label: string; detail: string }[] = teams
     ? [
-        { value: 'group', label: 'Planilla del grupo', detail: 'La tabla y todos sus encuentros' },
         {
           value: 'lineups',
-          label: 'Inscripción por Match ID',
-          detail: 'Las alineaciones de cada equipo, 1 encuentro por hoja',
+          label: 'Planilla de inscripción',
+          detail: 'Las alineaciones de los dos equipos, 1 encuentro por hoja',
         },
         {
           value: 'ids',
-          label: 'Encuentro por Match ID',
+          label: 'Planilla del encuentro',
           detail: 'Los 5 partidos de cada encuentro, 1 por hoja',
         },
       ]
@@ -113,7 +123,7 @@ export function PrintGroupsModal({
       onClose={onClose}
       size="lg"
       title="Imprimir planilla"
-      description={`${competition}: elige ${wholeGroupsOnly ? 'el grupo' : 'qué imprimir'}. Se abre el diálogo de imprimir (también puedes guardar en PDF).`}
+      description={`${competition}: elige ${groupOnly ? 'el grupo' : 'qué imprimir'}. Se abre el diálogo de imprimir (también puedes guardar en PDF).`}
     >
       <form
         onSubmit={(event) => {
@@ -124,12 +134,12 @@ export function PrintGroupsModal({
         }}
         className="space-y-5"
       >
-        {!wholeGroupsOnly && (
+        {!groupOnly && (
           <fieldset>
             <legend className="mb-2 font-display text-sm font-medium text-neutral-300">
               Qué imprimir
             </legend>
-            <div className={`grid gap-2 ${teams ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
+            <div className="grid gap-2 sm:grid-cols-2">
               {kinds.map((option) => {
                 const checked = kind === option.value;
                 return (
@@ -289,6 +299,8 @@ export function PrintGroupsModal({
             )}
           </>
         )}
+
+        {untossed.length > 0 && <UntossedNote ids={untossed} />}
 
         <div className="flex justify-end gap-3">
           <Button variant="ghost" onClick={onClose}>

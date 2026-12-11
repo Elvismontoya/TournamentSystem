@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import type { KnockoutMatchView, KnockoutView } from '../../api/types.ts';
 import { Modal } from '../../components/Modal.tsx';
+import { UntossedNote } from './UntossedNote.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { Field, Input } from '../../components/ui/form.tsx';
 import {
@@ -61,7 +62,12 @@ export function PrintMatchModal({
     ? matches.filter(({ match }) => roundOf(match) === round)
     : ids.flatMap((id) => matches.filter((candidate) => candidate.id === id));
   const missing = ids.filter((id) => !matches.some((candidate) => candidate.id === id));
-  const ready = found.length > 0 && missing.length === 0;
+  // The encounter's sheet puts the ABC team on the left: it waits for the toss.
+  const untossed =
+    teams && !lineups
+      ? found.filter(({ match }) => match.encounter?.lineup.abc === null).map(({ id }) => id)
+      : [];
+  const ready = found.length > 0 && missing.length === 0 && untossed.length === 0;
 
   return (
     <Modal
@@ -203,6 +209,8 @@ export function PrintMatchModal({
             )}
           </>
         )}
+
+        {untossed.length > 0 && <UntossedNote ids={untossed} />}
 
         <div className="flex justify-end gap-3">
           <Button variant="ghost" onClick={onClose}>

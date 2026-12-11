@@ -215,6 +215,7 @@ export function KnockoutMatches({
                           competition={competition}
                           path={`partido/${String(match.round)}/${String(match.index)}`}
                           name={`#${String(id)}`}
+                          tossed={match.encounter.lineup.abc !== null}
                         />
                       ) : (
                         <PrintLink
