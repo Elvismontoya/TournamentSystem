@@ -6,6 +6,7 @@ import {
   Pencil,
   Printer,
   Shuffle,
+  SkipForward,
   Trophy,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -41,7 +42,9 @@ import {
   groupNumberFromQuery,
   matchesPlayer,
 } from '../../features/groupStage/display.ts';
+import { drawOrder, revealDuration, revealStep } from '../../features/groupStage/drawOrder.ts';
 import { GroupEditor } from '../../features/groupStage/GroupEditor.tsx';
+import { prefersReducedMotion } from '../../features/home/useScrollProgress.ts';
 import { PrintGroupsModal } from '../../features/print/PrintGroupsModal.tsx';
 import { groupPrintOptions, type GroupPrintStart } from '../../features/print/printOptions.ts';
 import { printInPage, printUrl } from '../../features/print/printing.ts';
@@ -335,11 +338,14 @@ function GroupMatrix({
   onSavePlayers,
   onSetTieOrder,
   seenKey,
+  revealDelays,
 }: {
   /** The organizer: can edit the group's players. */
   canEdit: boolean;
   /** Names the table for what was last seen of it (see seenStandings). */
   seenKey: string;
+  /** Right after the draw: when each row appears, in ms, by participant id. */
+  revealDelays: Map<string, number> | null;
   group: GroupView;
   groupIndex: number;
   groups: GroupView[];
@@ -492,12 +498,20 @@ function GroupMatrix({
                     row.position <= qualifiersPerGroup &&
                     !(qualificationPending && row.tieUnresolved);
                   const inTie = tiedIds.has(row.player.id);
+                  const revealDelay = revealDelays?.get(row.player.id);
                   return (
                     <tr
                       key={seenRowKey(row.player.id, changes)}
                       className={`border-b border-neutral-800/60 ${
                         changes.changed.has(row.player.id) ? 'row-blink' : ''
-                      } ${changes.qualified.has(row.player.id) ? 'row-qualify' : ''}`}
+                      } ${changes.qualified.has(row.player.id) ? 'row-qualify' : ''} ${
+                        revealDelay === undefined ? '' : 'animate-pop'
+                      }`}
+                      style={
+                        revealDelay === undefined
+                          ? undefined
+                          : { animationDelay: `${String(revealDelay)}ms` }
+                      }
                     >
                       <th
                         scope="row"
@@ -657,6 +671,34 @@ export function GroupsPage() {
   const [confirmingRedraw, setConfirmingRedraw] = useState(false);
   // The print window, and what comes chosen in it (null: closed).
   const [printing, setPrinting] = useState<GroupPrintStart | null>(null);
+  // Right after a draw (not on opening the page), the groups fill up in the draw's order
+  // (drawOrder), one participant at a time; "Saltar" shows them all at once. Under reduced
+  // motion they just appear.
+  const [revealing, setRevealing] = useState(false);
+  const startReveal = () => {
+    if (!prefersReducedMotion()) setRevealing(true);
+  };
+  const revealDelays = (() => {
+    if (!revealing || !groupStage) return null;
+    const order = drawOrder(
+      groupStage.groups,
+      (participant) => participantRanking(participant, teamSize(settings.teamSystem).positions),
+      settings.seeded,
+    );
+    const step = revealStep(order.length);
+    return new Map(order.map((slot, index) => [slot.id, Math.round(index * step)]));
+  })();
+  const revealMs = revealDelays ? revealDuration(revealDelays.size) : 0;
+  // Once the last one is in place it's over, so a search or a filter doesn't replay it.
+  useEffect(() => {
+    if (!revealing) return;
+    const timer = window.setTimeout(() => {
+      setRevealing(false);
+    }, revealMs);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [revealing, revealMs]);
 
   // Doubles and mixed doubles have no groups (the pairs go straight into the bracket): this
   // section is where their pairs are formed.
@@ -689,7 +731,11 @@ export function GroupsPage() {
   if (!groupStage) {
     // Only the organizer draws; anyone else just sees that there are no groups yet.
     return canEdit ? (
-      <DrawSetup tournament={tournament} initialSize={settings.defaultGroupSize} />
+      <DrawSetup
+        tournament={tournament}
+        initialSize={settings.defaultGroupSize}
+        onDrawn={startReveal}
+      />
     ) : (
       <div className="flex flex-col gap-6">
         <SectionHeader title="Grupos" text="Fase de grupos del torneo." />
@@ -716,6 +762,7 @@ export function GroupsPage() {
         initialSize={currentSize}
         onDrawn={() => {
           setRedrawing(false);
+          startReveal();
         }}
         onCancel={() => {
           setRedrawing(false);
@@ -749,6 +796,19 @@ export function GroupsPage() {
       <PageToolbar
         actions={
           <>
+            {revealing && (
+              <button
+                type="button"
+                onClick={() => {
+                  setRevealing(false);
+                }}
+                title="Mostrar todos los grupos ya"
+                className={toolButtonClass}
+              >
+                <SkipForward className="size-4" aria-hidden="true" />
+                Saltar
+              </button>
+            )}
             {canEdit && (
               <button
                 type="button"
@@ -867,6 +927,7 @@ export function GroupsPage() {
                 query={playerQuery}
                 canEdit={canEdit}
                 seenKey={`${view.id}|${view.category}|grupo ${group.name}`}
+                revealDelays={revealDelays}
                 onSavePlayers={(playerIds) => setGroupPlayers(groupIndex, playerIds)}
                 onSetTieOrder={
                   // Once the bracket has results, the group positions can't change (and only
