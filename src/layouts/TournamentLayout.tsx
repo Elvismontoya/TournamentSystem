@@ -41,6 +41,7 @@ import { Button } from '../components/ui/Button.tsx';
 import { EmptyState } from '../components/ui/EmptyState.tsx';
 import { Skeleton } from '../components/ui/Skeleton.tsx';
 import { MATCH_PHASE_LABEL, matchPhasesOf } from '../features/matches/matchPhases.ts';
+import { ChampionCelebrationHost } from '../features/knockout/ChampionCelebration.tsx';
 import { CompetitionPicker } from '../features/tournament/CompetitionPicker.tsx';
 import { STATUS_LABEL, tournamentStatus } from '../features/tournament/progress.ts';
 import { dateRangeText } from '../features/tournament/settingsText.ts';
@@ -353,6 +354,17 @@ function TournamentPages() {
           >
             <Outlet context={tournament} />
           </div>
+          {/* Each competition (category + division) celebrates its champion when its final is
+              played, whichever section is open. */}
+          <ChampionCelebrationHost
+            competition={tournament.view.category}
+            label={[
+              tournament.view.competition.modality,
+              tournament.view.competition.category,
+              tournament.view.competition.division,
+            ].join(' · ')}
+            champion={tournament.view.champion}
+          />
         </div>
       </div>
     </div>

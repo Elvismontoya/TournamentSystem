@@ -618,6 +618,124 @@ dialog[open]::backdrop {
   }
 }
 
+/*
+ * The champion's celebration (ChampionCelebration.tsx): the trophy jumps in from below and lands
+ * with a squash at ~56% (620 ms, LANDS_AT there), gold rays turn behind it, glints flash around
+ * it and the name shines in gold. Under reduced motion none of this runs.
+ */
+@keyframes celebration-jump {
+  0% {
+    transform: translateY(70vh) scale(0.35) rotate(-8deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  38% {
+    transform: translateY(-16%) scale(1.06) rotate(3deg);
+  }
+  56% {
+    transform: translateY(0) scale(1.14, 0.86) rotate(0deg);
+  }
+  70% {
+    transform: translateY(-6%) scale(0.96, 1.05);
+  }
+  84% {
+    transform: translateY(0) scale(1.03, 0.97);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes celebration-glint {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(0) rotate(0deg);
+    opacity: 0;
+  }
+  45% {
+    transform: translate(-50%, -50%) scale(1) rotate(45deg);
+    opacity: 1;
+  }
+  70% {
+    transform: translate(-50%, -50%) scale(0.2) rotate(90deg);
+    opacity: 0;
+  }
+}
+/* Only rotate: the rays are centred with Tailwind's translate, a separate property. */
+@keyframes celebration-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes celebration-shine {
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes celebration-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.celebration[open] {
+  animation: celebration-in 300ms var(--ease-out-soft);
+}
+.celebration[open]::backdrop {
+  animation: celebration-in 300ms var(--ease-out-soft);
+}
+.celebration-jump {
+  animation: celebration-jump 1100ms cubic-bezier(0.3, 0.7, 0.4, 1) backwards;
+}
+.celebration-glint {
+  fill: #fff3c4;
+  filter: drop-shadow(0 0 6px rgb(255 214 107 / 0.9));
+  transform: translate(-50%, -50%) scale(0);
+  animation: celebration-glint 1800ms ease-in-out infinite backwards;
+}
+/* Rays: thin gold wedges, fading out from the centre. */
+.celebration-rays {
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgb(255 214 107 / 0.16) 0deg 4deg,
+    transparent 4deg 18deg
+  );
+  mask-image: radial-gradient(circle, black 8%, transparent 62%);
+  animation:
+    celebration-in 900ms var(--ease-out-soft) 400ms backwards,
+    celebration-turn 40s linear infinite;
+}
+/* The name in gold, with a light sweeping across it. */
+.celebration-name {
+  background: linear-gradient(
+      100deg,
+      #f4c542 0%,
+      #fff6d6 18%,
+      #e0a526 36%,
+      #f4c542 50%,
+      #fff6d6 68%,
+      #e0a526 86%,
+      #f4c542 100%
+    )
+    0 0 / 200% 100%;
+  background-clip: text;
+  color: transparent;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .celebration-name {
+    animation:
+      enter 280ms var(--ease-out-soft) backwards,
+      celebration-shine 3.5s linear 1.2s infinite;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .celebration[open],
+  .celebration[open]::backdrop {
+    animation: none;
+  }
+}
+
 @media print {
   @page {
     size: A4;
