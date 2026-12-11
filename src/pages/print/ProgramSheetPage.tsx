@@ -1,6 +1,7 @@
 import { useOutletContext } from 'react-router-dom';
 import { dayTitle, programEvents } from '../../features/program/events.ts';
 import { ProgramGrid } from '../../features/program/ProgramGrid.tsx';
+import { SHEET_FILL } from '../../features/print/sheetStyles.ts';
 import { dateRangeText } from '../../features/tournament/settingsText.ts';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
 import { Sheet } from './PrintLayout.tsx';
@@ -24,7 +25,9 @@ export function ProgramSheetPage() {
         const dayEvents = events.filter((event) => used.has(event.key));
         return (
           <Sheet key={day.id} landscape>
-            <div className="mb-3 flex items-end justify-between gap-4 border-b-2 border-black pb-2">
+            <div
+              className={`mb-3 flex items-end justify-between gap-4 border-2 border-black ${SHEET_FILL} px-3 py-2`}
+            >
               <div>
                 <p className="text-[16px] font-bold uppercase">{data.name}</p>
                 <p className="text-[10px] uppercase">

@@ -13,6 +13,7 @@ import { delegationCodeOf } from '../../features/participants/delegations.ts';
 import { entrantSource, matchNumber } from '../../features/print/printing.ts';
 import { shortDayText } from '../../features/matches/schedule.ts';
 import { knockoutResultText } from '../../features/print/report.ts';
+import { SHEET_FILL } from '../../features/print/sheetStyles.ts';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
 import { Sheet } from './PrintLayout.tsx';
 
@@ -88,8 +89,38 @@ function PlayerLine({
 function ResultNote({ text }: { text: string | null }) {
   if (!text) return null;
   return (
-    <p className="mt-px inline-block bg-[#fff2a8] px-1 text-[7px] leading-tight font-semibold">
+    <p className={`mt-px inline-block ${SHEET_FILL} px-1 text-[7px] leading-tight font-semibold`}>
       {text}
+    </p>
+  );
+}
+
+/** The sheet's title (category, part) and tournament, on the forms' yellow. */
+function TitleBand({ title, name }: { title: string; name: string }) {
+  return (
+    <div className={`border-2 border-black ${SHEET_FILL} py-1 text-center`}>
+      <h1 className="text-base font-bold uppercase">{title}</h1>
+      <p className="text-[10px]">{name}</p>
+    </div>
+  );
+}
+
+/** A column's (round's) name over it, in a yellow box. */
+function ColumnName({ children }: { children: ReactNode }) {
+  return (
+    <p
+      className={`mb-1 border border-black ${SHEET_FILL} py-0.5 text-center text-[8px] font-semibold uppercase`}
+    >
+      {children}
+    </p>
+  );
+}
+
+/** «Campeón:», «Tercer puesto:»… on yellow. */
+function PlaceLabel({ children, size = 'text-[9px]' }: { children: ReactNode; size?: string }) {
+  return (
+    <p className={`mb-1 inline-block ${SHEET_FILL} px-1 ${size} font-black uppercase`}>
+      {children}
     </p>
   );
 }
@@ -192,12 +223,11 @@ function FinalSheet({
   const thirds = third ? [] : sharedThirds(knockout);
   return (
     <Sheet>
-      <h1 className="text-center text-base font-bold uppercase">{view.category} · final</h1>
-      <p className="text-center text-[10px]">{view.name}</p>
+      <TitleBand title={`${view.category} · final`} name={view.name} />
 
       <div className="mx-auto mt-[30mm] flex w-[170mm] items-center gap-[6mm]">
         <div className="flex-[1.3]">
-          <p className="mb-1 text-center text-[9px] font-semibold uppercase">Final</p>
+          <ColumnName>Final</ColumnName>
           <div className="relative flex h-[40mm] flex-col">
             <MatchPair
               number={matchNumber(knockout, rounds - 1, 0)}
@@ -220,7 +250,7 @@ function FinalSheet({
           </div>
         </div>
         <div className="flex-1">
-          <p className="mb-1 text-[11px] font-black uppercase">Campeón:</p>
+          <PlaceLabel size="text-[11px]">Campeón:</PlaceLabel>
           <PlayerLine
             entrant={champion}
             from={`Ganador P${String(matchNumber(knockout, rounds - 1, 0))}`}
@@ -232,9 +262,7 @@ function FinalSheet({
 
       {(third || thirds.length > 0) && (
         <div className="mx-auto mt-[20mm] w-[170mm]">
-          <p className="mb-1 text-[9px] font-black uppercase">
-            {third ? 'Tercer puesto:' : 'Terceros:'}
-          </p>
+          <PlaceLabel>{third ? 'Tercer puesto:' : 'Terceros:'}</PlaceLabel>
           {third ? (
             <div className="relative flex h-[22mm] w-[95mm] flex-col">
               <MatchPair
@@ -360,11 +388,7 @@ function BracketSheet({
 
   return (
     <Sheet>
-      <h1 className="text-center text-base font-bold uppercase">
-        {view.category}
-        {!whole && ` · parte ${part}`}
-      </h1>
-      <p className="text-center text-[10px]">{view.name}</p>
+      <TitleBand title={`${view.category}${whole ? '' : ` · parte ${part}`}`} name={view.name} />
 
       <div className={`mt-3 flex ${third || thirds.length > 0 ? 'h-[225mm]' : 'h-[245mm]'}`}>
         {columns.map(({ column, pairs, first, name }) => (
@@ -372,7 +396,7 @@ function BracketSheet({
             key={column}
             className={`flex min-w-0 flex-col pr-[2mm] ${column === 0 ? 'flex-[1.35]' : 'flex-1'}`}
           >
-            <p className="mb-1 text-center text-[8px] font-semibold uppercase">{name}</p>
+            <ColumnName>{name}</ColumnName>
             <div className="flex flex-1 flex-col">
               {Array.from({ length: pairs }, (_, pair) => {
                 const top = line(column, pair * 2);
@@ -403,14 +427,10 @@ function BracketSheet({
 
         {/* The champion (whole bracket) or this half's finalist. */}
         <div className="flex min-w-0 flex-1 flex-col">
-          <p className="mb-1 text-center text-[8px] font-semibold uppercase">
-            {whole ? 'Campeón' : 'Finalista'}
-          </p>
+          <ColumnName>{whole ? 'Campeón' : 'Finalista'}</ColumnName>
           <div className="relative flex-1">
             <div className="absolute inset-x-0 top-1/2 -translate-y-[4.2mm]">
-              <p className="mb-0.5 text-[9px] font-black uppercase">
-                {whole ? 'Campeón:' : 'Finalista:'}
-              </p>
+              <PlaceLabel>{whole ? 'Campeón:' : 'Finalista:'}</PlaceLabel>
               {last.node}
               {last.note}
             </div>
@@ -420,9 +440,7 @@ function BracketSheet({
 
       {(third || thirds.length > 0) && (
         <div className="mt-2 ml-auto w-[70mm]">
-          <p className="mb-1 text-[9px] font-black uppercase">
-            {third ? 'Tercer puesto:' : 'Terceros:'}
-          </p>
+          <PlaceLabel>{third ? 'Tercer puesto:' : 'Terceros:'}</PlaceLabel>
           {third ? (
             <div className="relative flex h-[16mm] flex-col">
               <MatchPair

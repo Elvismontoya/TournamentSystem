@@ -1,6 +1,7 @@
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { ProgramDay, ProgramRow } from '../../api/types.ts';
+import { SHEET_FILL } from '../print/sheetStyles.ts';
 import { clashText, rowKey, type RowClashes } from './clashes.ts';
 import { dayTitle, itemLabel, minutesOf, rowMinutes, timeOf, type ProgramEvent } from './events.ts';
 
@@ -105,11 +106,11 @@ export function ProgramGrid({
     <table className="w-full min-w-max border-collapse bg-white text-[12px] text-black">
       <thead>
         <tr>
-          <th className={`${cell} bg-[#ffff99] px-2 py-1 font-bold whitespace-nowrap`}>
+          <th className={`${cell} ${SHEET_FILL} px-2 py-1 font-bold whitespace-nowrap`}>
             {dayTitle(day.date).split(' ').slice(1).join(' ')}
           </th>
           {tableNumbers.map((table) => (
-            <th key={table} className={`${cell} min-w-[5.5rem] bg-[#d9d2b8] py-1 font-semibold`}>
+            <th key={table} className={`${cell} min-w-[5.5rem] ${SHEET_FILL} py-1 font-semibold`}>
               Mesa {table}
             </th>
           ))}
@@ -127,7 +128,7 @@ export function ProgramGrid({
         {rows.map((row, index) => (
           <tr key={row.id} className="h-8">
             {/* Only the day's start is typed; every other time follows from the rows. */}
-            <td className={`${cell} w-[4.5rem] bg-[#ffff99] font-semibold tabular-nums`}>
+            <td className={`${cell} w-[4.5rem] ${SHEET_FILL} font-semibold tabular-nums`}>
               {editing && index === 0 ? (
                 <TimeInput
                   key={row.start}

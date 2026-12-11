@@ -6,6 +6,7 @@ import {
 } from '../../api/types.ts';
 import { shortDayText } from '../matches/schedule.ts';
 import { delegationCodeOf } from '../participants/delegations.ts';
+import { SHEET_FILL } from './sheetStyles.ts';
 
 // Individual match scoresheet, like the federation's ("PLANILLA PARTIDO INDIVIDUAL"): the
 // tournament on top, match number, event, stage, day, time and table; player A on the left
@@ -14,6 +15,7 @@ import { delegationCodeOf } from '../participants/delegations.ts';
 // umpires and the referee's validation. Half an A4 page: two fit on a sheet.
 
 const cell = 'border border-black';
+const fill = SHEET_FILL;
 const MARKS = ['Serv', 'A', 'AR1', 'AR2', 'T O'];
 /** Player X's side, as on the sheet: T O first, Serv last (next to the player). */
 const MARKS_X = ['T O', 'A', 'AR1', 'AR2', 'Serv'];
@@ -127,6 +129,11 @@ export interface ScoreGridProps {
   headerX?: React.ReactNode;
   /** The group's sheet: the player on top (not centered) and a narrower box. */
   compact?: boolean;
+  /**
+   * What the outer edges show instead of the place in the group (the team sheet: «A», «X o
+   * Y», the doubles…).
+   */
+  edges?: [React.ReactNode, React.ReactNode];
 }
 
 /**
@@ -144,6 +151,7 @@ export function ScoreGrid({
   headerA,
   headerX,
   compact = false,
+  edges,
 }: ScoreGridProps) {
   const rows = Math.max(minRows, Math.min(bestOf, GAMES.length));
   const games = GAMES.slice(0, rows);
@@ -174,15 +182,15 @@ export function ScoreGrid({
             {headerA}
           </th>
           {MARKS.map((mark) => (
-            <th key={`l-${mark}`} className={`${cell} font-normal`}>
+            <th key={`l-${mark}`} className={`${cell} ${fill} font-normal`}>
               {mark}
             </th>
           ))}
-          <th colSpan={3} className={`${cell} font-normal`}>
+          <th colSpan={3} className={`${cell} ${fill} font-normal`}>
             Sets
           </th>
           {MARKS_X.map((mark) => (
-            <th key={`r-${mark}`} className={`${cell} font-normal`}>
+            <th key={`r-${mark}`} className={`${cell} ${fill} font-normal`}>
               {mark}
             </th>
           ))}
@@ -198,8 +206,8 @@ export function ScoreGrid({
             <tr key={game} style={{ height: `${String(rowMm)}mm` }}>
               {index === 0 && (
                 <>
-                  <td rowSpan={rows} className={cell}>
-                    <PositionCell position={sides[0].position} />
+                  <td rowSpan={rows} className={`${cell} ${fill}`}>
+                    {edges ? edges[0] : <PositionCell position={sides[0].position} />}
                   </td>
                   <td rowSpan={rows} className={`${cell} align-top`}>
                     <PlayerBlock
@@ -239,8 +247,8 @@ export function ScoreGrid({
                       compact={compact}
                     />
                   </td>
-                  <td rowSpan={rows} className={cell}>
-                    <PositionCell position={sides[1].position} />
+                  <td rowSpan={rows} className={`${cell} ${fill}`}>
+                    {edges ? edges[1] : <PositionCell position={sides[1].position} />}
                   </td>
                 </>
               )}
@@ -275,20 +283,23 @@ export function MatchScoreCard({
       <table className="w-full border-collapse border-2 border-black">
         <tbody>
           <tr>
-            <td colSpan={4} className={`${cell} py-0.5 text-center text-[15px] tracking-wide`}>
+            <td
+              colSpan={4}
+              className={`${cell} ${fill} py-0.5 text-center text-[15px] font-bold tracking-wide`}
+            >
               PLANILLA PARTIDO INDIVIDUAL
             </td>
-            <td className={`${cell} w-[20mm] px-1 text-[11px]`}>Match ID:</td>
+            <td className={`${cell} ${fill} w-[20mm] px-1 text-[11px] font-semibold`}>Match ID:</td>
             <td colSpan={2} className={`${cell} text-center text-[15px] font-bold`}>
               {matchId}
             </td>
           </tr>
           <tr>
-            <td className={`${cell} w-[16mm] px-1 text-[11px]`}>Evento:</td>
+            <td className={`${cell} ${fill} w-[16mm] px-1 text-[11px] font-semibold`}>Evento:</td>
             <td className={`${cell} px-1 text-center text-[11px] font-semibold uppercase`}>
               {event}
             </td>
-            <td className={`${cell} w-[14mm] px-1 text-[11px]`}>Etapa:</td>
+            <td className={`${cell} ${fill} w-[14mm] px-1 text-[11px] font-semibold`}>Etapa:</td>
             <td className={`${cell} px-1 text-center text-[11px] font-semibold`}>{stage}</td>
             {/* Filled in when scheduled; otherwise blank, to write by hand. */}
             <td className={`${cell} px-1 text-[9px] text-neutral-500`}>
@@ -305,7 +316,7 @@ export function MatchScoreCard({
                 <span className="text-[11px] font-semibold text-black">{schedule.time}</span>
               )}
             </td>
-            <td className={`${cell} w-[18mm] px-1 text-[11px]`}>
+            <td className={`${cell} ${fill} w-[18mm] px-1 text-[11px] font-semibold`}>
               Mesa{' '}
               {schedule?.table !== null && schedule?.table !== undefined && (
                 <span className="font-bold">{schedule.table}</span>
@@ -329,7 +340,9 @@ export function MatchScoreCard({
       <div className="flex gap-[6mm]">
         {['Entrenador de A', 'Entrenador de X'].map((label) => (
           <div key={label} className={`${cell} flex h-[6mm] flex-1`}>
-            <span className="flex w-[34mm] items-center border-r border-black px-2 text-[10px]">
+            <span
+              className={`flex w-[34mm] items-center border-r border-black px-2 text-[10px] font-semibold ${fill}`}
+            >
               {label}
             </span>
           </div>
@@ -364,8 +377,8 @@ export function MatchScoreCard({
           <span
             key={index}
             className={`flex flex-1 items-center justify-center border-y border-l border-black last:border-r ${
-              label === 'Banca' || label === 'Bolas' ? 'font-bold' : ''
-            }`}
+              label === '' ? '' : fill
+            } ${label === 'Banca' || label === 'Bolas' ? 'font-bold' : ''}`}
           >
             {label}
           </span>
@@ -378,7 +391,7 @@ export function MatchScoreCard({
           <tbody>
             {['Árbitro 1:', 'Árbitro 2:'].map((label) => (
               <tr key={label} className="h-[6mm]">
-                <td className={`${cell} w-[30mm] px-2`}>{label}</td>
+                <td className={`${cell} ${fill} w-[30mm] px-2 font-semibold`}>{label}</td>
                 <td className={cell} />
               </tr>
             ))}
@@ -387,13 +400,13 @@ export function MatchScoreCard({
         <table className="flex-1 border-collapse text-[10px]">
           <tbody>
             <tr className="h-[6mm]">
-              <td colSpan={2} className={`${cell} px-2 text-center`}>
+              <td colSpan={2} className={`${cell} ${fill} px-2 text-center`}>
                 Si hay reporte atrás marque la casilla:
               </td>
               <td className={`${cell} w-[8mm]`} />
             </tr>
             <tr className="h-[6mm]">
-              <td className={`${cell} w-[34mm] px-2`}>Validación Referee</td>
+              <td className={`${cell} ${fill} w-[34mm] px-2 font-semibold`}>Validación Referee</td>
               <td colSpan={2} className={cell} />
             </tr>
           </tbody>

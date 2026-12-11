@@ -10,6 +10,7 @@ import {
 import { delegationCodeOf } from '../../features/participants/delegations.ts';
 import { shortDayText } from '../../features/matches/schedule.ts';
 import { ScoreGrid } from '../../features/print/MatchScoreCard.tsx';
+import { SHEET_FILL } from '../../features/print/sheetStyles.ts';
 import { competitionTitle } from '../../features/print/report.ts';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
 import { Sheet } from './PrintLayout.tsx';
@@ -21,6 +22,8 @@ import { Sheet } from './PrintLayout.tsx';
 // signature, and when it was printed.
 
 const cell = 'border border-black';
+/** The yellow of the federation's forms, on the labels and headers. */
+const fill = SHEET_FILL;
 /**
  * Height of each match's games, whatever the best of: 5 rows of 5.1mm, 7 narrower ones, 3
  * taller ones. So a group of 4 (six matches) always fits on a page.
@@ -46,7 +49,7 @@ export function GroupSheetPage() {
   );
 }
 
-/** A labelled box of the header: the label small on top, the value inside. */
+/** A labelled box of the header: the label (yellow) on top, the value below. */
 function HeaderBox({
   label,
   value,
@@ -58,7 +61,11 @@ function HeaderBox({
 }) {
   return (
     <div className={`flex flex-col items-center ${className}`}>
-      <span className="text-[7px] tracking-wide text-neutral-600 uppercase">{label}</span>
+      <span
+        className={`${cell} ${fill} w-full border-b-0 text-center text-[7px] font-semibold tracking-wide uppercase`}
+      >
+        {label}
+      </span>
       <span
         className={`${cell} flex h-[5mm] w-full items-center justify-center px-1 text-[10px] font-semibold uppercase`}
       >
@@ -136,16 +143,16 @@ function GroupSheet({
             <thead>
               <tr className="h-[5mm] text-[8px]">
                 <th className="w-[5mm]" />
-                <th className={`${cell} w-[8mm] font-normal`}>Nr.</th>
-                <th className={`${cell} px-1 text-left font-normal`}>NOMBRE</th>
-                <th className={`${cell} w-[20mm] font-normal`}>DELEGACIÓN</th>
+                <th className={`${cell} ${fill} w-[8mm] font-semibold`}>Nr.</th>
+                <th className={`${cell} ${fill} px-1 text-left font-semibold`}>NOMBRE</th>
+                <th className={`${cell} ${fill} w-[20mm] font-semibold`}>DELEGACIÓN</th>
                 {group.players.map((_, index) => (
-                  <th key={index} className={`${cell} w-[8mm] font-normal`}>
+                  <th key={index} className={`${cell} ${fill} w-[8mm] font-semibold`}>
                     {index + 1}
                   </th>
                 ))}
-                <th className={`${cell} w-[8mm] font-normal`}>Pts</th>
-                <th className={`${cell} w-[8mm] font-normal`}>Pos.</th>
+                <th className={`${cell} ${fill} w-[8mm] font-semibold`}>Pts</th>
+                <th className={`${cell} ${fill} w-[8mm] font-semibold`}>Pos.</th>
               </tr>
             </thead>
             <tbody>
