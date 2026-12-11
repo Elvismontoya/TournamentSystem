@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import * as THREE from 'three';
 import { createStage } from '../three/stage.ts';
 import {
@@ -12,6 +12,7 @@ import {
 // The home page's 3D model: the balls of the platform's sports and two table tennis rackets
 // crossed with their ball, floating together. They turn slowly by themselves and can be dragged to turn them (see
 // three/stage.ts). Loaded lazily (three.js is big), so the rest of the page doesn't wait for it.
+// `progress` (0..1, the hero's scroll) shrinks and lifts the whole set as the page scrolls.
 
 interface Floating {
   position: [number, number, number];
@@ -146,7 +147,14 @@ function racketSetMesh(ball: THREE.Mesh): THREE.Group {
   return set;
 }
 
-export default function BallsScene({ className = '' }: { className?: string }) {
+export default function BallsScene({
+  className = '',
+  progress,
+}: {
+  className?: string;
+  /** The hero's scroll progress (0..1), read every frame. */
+  progress?: RefObject<number>;
+}) {
   const mount = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -197,10 +205,14 @@ export default function BallsScene({ className = '' }: { className?: string }) {
         object.rotation.y += floating.spin * delta;
         object.position.y = floating.position[1] + Math.sin(time * 1.1 + floating.phase) * 0.12;
       }
+      // With the scroll the set gets smaller and rises a little (the wordmark comes up below).
+      const scrolled = progress?.current ?? 0;
+      group.scale.setScalar(1 - scrolled * 0.4);
+      group.position.y = scrolled * 0.8;
     });
 
     return stage.dispose;
-  }, []);
+  }, [progress]);
 
   return (
     <div

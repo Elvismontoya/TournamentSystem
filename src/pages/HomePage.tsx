@@ -15,10 +15,22 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react';
-import { lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { LiveBadge } from '../components/LiveBadge.tsx';
 import { Card } from '../components/ui/Card.tsx';
+import { Eyebrow, LiveDot } from '../features/home/parts.tsx';
+import { SportsGallery, type Sport } from '../features/home/SportsGallery.tsx';
+import { useFitsScreen } from '../features/home/useFitsScreen.ts';
+import { useScrollProgress } from '../features/home/useScrollProgress.ts';
 import type { AppLayoutContext } from '../layouts/AppLayout.tsx';
 
 // Landing page: dark and photographic, with big poster headlines, pill buttons and one block
@@ -33,12 +45,17 @@ const PHOTOS = '/images/home';
 const BallsScene = lazy(() => import('../features/home/BallsScene.tsx'));
 
 // For now only table tennis (individual) is available; the other sports are shown dimmed.
-const SPORTS: { name: string; detail: string; photo: string; available?: boolean }[] = [
+const SPORTS: Sport[] = [
   {
     name: 'Tenis de mesa',
     detail: 'Individual · grupos y llaves, al mejor de 3, 5 o 7 sets',
     photo: 'tenis-de-mesa-raquetas.jpg',
     available: true,
+  },
+  {
+    name: 'Tenis de campo',
+    detail: 'Sets con tie-break, al mejor de 3 o 5',
+    photo: 'tenis-de-campo-arcilla.jpg',
   },
   { name: 'Fútbol', detail: 'Empates y tabla 3 / 1 / 0', photo: 'futbol-balon.jpg' },
   { name: 'Baloncesto', detail: 'Puntos por cuarto y prórroga', photo: 'baloncesto-aro.jpg' },
@@ -262,24 +279,6 @@ const pillOutline = (tone: 'primary' | 'secondary') =>
       : 'border-secondary-400 hover:bg-secondary-500/15'
   }`;
 
-/** Green "live" dot, as in the buttons and the eyebrows. */
-function LiveDot() {
-  return (
-    <span className="relative flex size-2" aria-hidden="true">
-      <span className="absolute inline-flex size-full animate-ping rounded-full bg-secondary-400 opacity-60 motion-reduce:hidden" />
-      <span className="relative inline-flex size-2 rounded-full bg-secondary-400" />
-    </span>
-  );
-}
-
-function Eyebrow({ children }: { children: ReactNode }) {
-  return (
-    <p className="font-display text-xs font-semibold tracking-[0.2em] text-neutral-400 uppercase">
-      {children}
-    </p>
-  );
-}
-
 /** Decorative product preview: a group table and a match played live, point by point. */
 function LivePreview() {
   const live = useLiveGame();
@@ -431,84 +430,137 @@ function CompareSports() {
 export function HomePage() {
   const { openCreateTournament } = useOutletContext<AppLayoutContext>();
   const [stepsRef, stepsSeen] = useSeen(0.4);
+  // The fixed frame only where the headline and the balls fit on the screen (not on short
+  // phones): elsewhere the hero keeps its still layout and doesn't move.
+  const heroContent = useRef<HTMLDivElement>(null);
+  const heroFits = useFitsScreen(heroContent);
+  // The hero's scroll (0..1): CSS reads it as --progress, the 3D balls through this ref.
+  const heroProgress = useRef(0);
+  // Once the headline (or the arrow) has faded out it is made inert, so its invisible links
+  // can't be clicked or focused. These only change when the scroll crosses those points.
+  const [heroCopyGone, setHeroCopyGone] = useState(false);
+  const [heroHintGone, setHeroHintGone] = useState(false);
+  const { ref: heroRef, still: reducedMotion } = useScrollProgress<HTMLElement>((progress) => {
+    const moving = heroFits ? progress : 0;
+    heroProgress.current = moving;
+    setHeroCopyGone(moving >= 0.4); // .hero-copy is at opacity 0 from 0.42
+    setHeroHintGone(moving >= 0.24); // .hero-fade is at opacity 0 from 0.25
+  });
+  const heroStill = reducedMotion || !heroFits;
 
   return (
     <>
-      {/* Hero: a full-bleed photo that slowly breathes, the poster headline and the calls. */}
-      <section className="grain relative isolate flex min-h-[calc(100svh-4rem)] items-center overflow-hidden">
-        <img
-          src={`${PHOTOS}/hero-sala-tenis-de-mesa.jpg`}
-          alt=""
-          fetchPriority="high"
-          className="hero-zoom absolute inset-0 -z-20 size-full object-cover"
-        />
+      {/* Hero: a full-bleed photo that slowly breathes, the poster headline and the calls. It is
+          taller than the screen and its frame stays put while it scrolls: the headline leaves,
+          the wordmark rises, and the frame closes into a card (see .hero-* in index.css). */}
+      <section ref={heroRef} className={heroStill ? '' : 'h-[175svh]'}>
         <div
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgb(15_20_48/0.55),rgb(15_20_48/0.92)_75%)]"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-linear-to-b from-transparent to-canvas"
-        />
+          className={`grain isolate flex items-center overflow-hidden ${
+            heroStill
+              ? 'relative min-h-[calc(100svh-4rem)]'
+              : 'hero-frame sticky top-16 h-[calc(100svh-4rem)]'
+          }`}
+        >
+          <img
+            src={`${PHOTOS}/hero-sala-tenis-de-mesa.jpg`}
+            alt=""
+            fetchPriority="high"
+            className="hero-zoom absolute inset-0 -z-20 size-full object-cover"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgb(15_20_48/0.55),rgb(15_20_48/0.92)_75%)]"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-linear-to-b from-transparent to-canvas"
+          />
 
-        {/* The headline on the left, the 3D balls on the right (under the text on a phone). */}
-        <div className="page-container grid items-center gap-4 py-16 lg:grid-cols-[1.05fr_1fr] lg:gap-8">
-          <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
-            <p className="inline-flex animate-enter items-center gap-2 rounded-full border border-white/15 bg-neutral-950/50 px-4 py-1.5 text-xs font-semibold tracking-[0.18em] text-neutral-200 uppercase backdrop-blur-md">
-              <LiveDot />
-              Tenis de mesa · más deportes pronto
-            </p>
-            <h1
-              style={delay(100)}
-              className="mt-8 animate-enter font-poster text-[clamp(3.5rem,17vw,11.5rem)] leading-[0.98] tracking-tight text-white uppercase lg:text-[clamp(5rem,8.5vw,10rem)]"
-            >
-              Del sorteo
-              <br />
-              <span className="bg-linear-to-r from-primary-300 via-white to-secondary-300 bg-clip-text text-transparent">
-                a la final
-              </span>
-            </h1>
+          {/* The wordmark that comes up from below as the page scrolls (hidden when still). */}
+          {!heroStill && (
             <p
-              style={delay(200)}
-              className="mt-6 animate-enter font-display text-sm font-semibold tracking-[0.35em] text-neutral-300 uppercase italic sm:text-base"
+              aria-hidden="true"
+              className="hero-wordmark pointer-events-none absolute inset-x-0 bottom-[2.5vw] text-center font-poster text-[11.6vw] leading-[0.82] tracking-tight whitespace-nowrap text-white uppercase"
             >
-              Grupos · Llaves · Resultados en vivo
+              Tournament System
             </p>
+          )}
+
+          {/* The headline on the left, the 3D balls on the right (under the text on a phone). */}
+          <div
+            ref={heroContent}
+            className="page-container grid items-center gap-4 py-16 lg:grid-cols-[1.05fr_1fr] lg:gap-8"
+          >
             <div
-              style={delay(300)}
-              className="mt-10 flex animate-enter flex-col items-center gap-5 lg:items-start"
+              inert={!heroStill && heroCopyGone}
+              className={`flex flex-col items-center text-center lg:items-start lg:text-left ${
+                heroStill ? '' : 'hero-copy'
+              }`}
             >
-              <button type="button" onClick={openCreateTournament} className={pillPrimary}>
+              <p className="inline-flex animate-enter items-center gap-2 rounded-full border border-white/15 bg-neutral-950/50 px-4 py-1.5 text-xs font-semibold tracking-[0.18em] text-neutral-200 uppercase backdrop-blur-md">
                 <LiveDot />
-                Crea tu torneo
-              </button>
-              <div className="flex flex-wrap justify-center gap-4">
-                <a href="#como-funciona" className={pillOutline('secondary')}>
-                  Cómo funciona
-                </a>
+                Tenis de mesa · más deportes pronto
+              </p>
+              <h1
+                style={delay(100)}
+                className="mt-8 animate-enter font-poster text-[clamp(3.5rem,17vw,11.5rem)] leading-[0.98] tracking-tight text-white uppercase lg:text-[clamp(5rem,8.5vw,10rem)]"
+              >
+                Del sorteo
+                <br />
+                <span className="bg-linear-to-r from-primary-300 via-white to-secondary-300 bg-clip-text text-transparent">
+                  a la final
+                </span>
+              </h1>
+              <p
+                style={delay(200)}
+                className="mt-6 animate-enter font-display text-sm font-semibold tracking-[0.35em] text-neutral-300 uppercase italic sm:text-base"
+              >
+                Grupos · Llaves · Resultados en vivo
+              </p>
+              <div
+                style={delay(300)}
+                className="mt-10 flex animate-enter flex-col items-center gap-5 lg:items-start"
+              >
+                <button type="button" onClick={openCreateTournament} className={pillPrimary}>
+                  <LiveDot />
+                  Crea tu torneo
+                </button>
+                <div className="flex flex-wrap justify-center gap-4">
+                  <a href="#como-funciona" className={pillOutline('secondary')}>
+                    Cómo funciona
+                  </a>
+                </div>
               </div>
+            </div>
+
+            {/* The 3D model: the balls of the sports, over a cobalt and green glow. */}
+            <div
+              style={delay(250)}
+              className={`relative h-80 animate-pop sm:h-[22rem] lg:h-[38rem] ${
+                heroStill ? '' : 'hero-balls'
+              }`}
+            >
+              <div
+                aria-hidden="true"
+                className="absolute inset-[12%] rounded-full bg-[radial-gradient(circle_at_40%_40%,rgb(31_45_230/0.45),rgb(34_197_94/0.18)_55%,transparent_72%)] blur-3xl"
+              />
+              <Suspense fallback={null}>
+                <BallsScene className="absolute inset-0" progress={heroProgress} />
+              </Suspense>
             </div>
           </div>
 
-          {/* The 3D model: the balls of the sports, over a cobalt and green glow. */}
-          <div style={delay(250)} className="relative h-80 animate-pop sm:h-[28rem] lg:h-[38rem]">
-            <div
-              aria-hidden="true"
-              className="absolute inset-[12%] rounded-full bg-[radial-gradient(circle_at_40%_40%,rgb(31_45_230/0.45),rgb(34_197_94/0.18)_55%,transparent_72%)] blur-3xl"
-            />
-            <Suspense fallback={null}>
-              <BallsScene className="absolute inset-0" />
-            </Suspense>
-          </div>
+          <a
+            href="#producto"
+            aria-label="Ver más"
+            inert={!heroStill && heroHintGone}
+            className={`absolute bottom-6 left-1/2 -translate-x-1/2 text-neutral-400 hover:text-white ${
+              heroStill ? '' : 'hero-fade'
+            }`}
+          >
+            <ChevronDown className="size-6 animate-bounce motion-reduce:animate-none" />
+          </a>
         </div>
-
-        <a
-          href="#producto"
-          aria-label="Ver más"
-          className="absolute bottom-6 left-1/2 -translate-x-1/2 text-neutral-400 hover:text-white"
-        >
-          <ChevronDown className="size-6 animate-bounce motion-reduce:animate-none" />
-        </a>
       </section>
 
       {/* The product next to a photo: text on the left, the live preview over the photo. */}
@@ -589,53 +641,8 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* The sports: a photo each; the ones coming soon wait in grey. */}
-      <section id="deportes" className="page-container scroll-mt-16 pb-24 lg:pb-32">
-        <Reveal className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <Eyebrow>Deportes</Eyebrow>
-            <h2 className="mt-3 text-4xl leading-[1.05] font-medium sm:text-5xl">
-              Hoy tenis de mesa.
-              <br className="hidden sm:block" /> Mañana, tu deporte.
-            </h2>
-          </div>
-        </Reveal>
-        <ul className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {SPORTS.map(({ name, detail, photo, available }, index) => (
-            <Reveal
-              key={name}
-              as="li"
-              after={index * 90}
-              className="group lift grain relative isolate flex aspect-[4/3] flex-col sm:aspect-[4/5] justify-end overflow-hidden rounded-3xl border border-white/10 p-6"
-            >
-              <img
-                src={`${PHOTOS}/${photo}`}
-                alt=""
-                loading="lazy"
-                className={`absolute inset-0 -z-20 size-full object-cover transition duration-700 ease-out group-hover:scale-105 motion-reduce:transform-none ${
-                  available ? '' : 'grayscale group-hover:grayscale-0'
-                }`}
-              />
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 -z-10 bg-linear-to-t from-neutral-950 via-neutral-950/50 to-neutral-950/10"
-              />
-              <span
-                className={`mb-auto self-start rounded-full px-3 py-1 text-[11px] font-semibold tracking-wide uppercase backdrop-blur-md ${
-                  available
-                    ? 'flex items-center gap-2 bg-secondary-500/20 text-secondary-200'
-                    : 'bg-neutral-950/60 text-neutral-300'
-                }`}
-              >
-                {available && <LiveDot />}
-                {available ? 'Disponible' : 'Próximamente'}
-              </span>
-              <h3 className="font-poster text-4xl tracking-tight text-white uppercase">{name}</h3>
-              <p className="mt-1 text-sm text-neutral-300">{detail}</p>
-            </Reveal>
-          ))}
-        </ul>
-      </section>
+      {/* The sports, taking turns by themselves on a full-width frame (see SportsGallery). */}
+      <SportsGallery sports={SPORTS} photos={PHOTOS} />
 
       {/* Full-bleed stadium: everything the tournament needs, live for everyone. */}
       <section className="grain relative isolate overflow-hidden">

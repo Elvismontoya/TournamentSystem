@@ -227,6 +227,86 @@
   transform: translateY(28px);
 }
 
+/*
+ * Home: scroll-linked motion. useScrollProgress writes --progress (0..1) on the hero, a tall
+ * section with a sticky frame; these rules turn it into motion, so React doesn't re-render while
+ * scrolling. Under reduced motion the variable is never written and the hero stays still.
+ */
+
+/* Hero: the headline fades and rises, the wordmark comes up from below, the balls step to the
+ * centre, and in the last stretch the frame closes into a rounded card. */
+.hero-frame {
+  --close: clamp(0, calc((var(--progress, 0) - 0.55) / 0.45), 1);
+  clip-path: inset(
+    calc(var(--close) * 3%) calc(var(--close) * 2.5%) round calc(var(--close) * 32px)
+  );
+}
+.hero-copy {
+  opacity: clamp(0, calc(1 - var(--progress, 0) * 2.4), 1);
+  transform: translateY(calc(var(--progress, 0) * -140px));
+}
+.hero-fade {
+  opacity: clamp(0, calc(1 - var(--progress, 0) * 4), 1);
+}
+.hero-wordmark {
+  --rise: clamp(0, calc((var(--progress, 0) - 0.1) / 0.5), 1);
+  opacity: var(--rise);
+  transform: translateY(calc((1 - var(--rise)) * 60%));
+}
+@media (min-width: 64rem) {
+  .hero-balls {
+    transform: translate(calc(var(--progress, 0) * -52%), calc(var(--progress, 0) * -8%));
+  }
+}
+
+/* Sports gallery: the sports take turns by themselves (see SportsGallery). The one coming in
+ * opens from the centre over the one before, its photo settling from a slight zoom and its
+ * caption rising once it is open. The bar under the index fills while a sport is shown: it is
+ * the timer (when its animation ends, the next sport comes in), so pausing it pauses the turn. */
+.sport-enter {
+  animation: sport-open 1100ms var(--ease-out-soft) both;
+}
+.sport-enter .sport-photo {
+  animation: sport-settle 1600ms var(--ease-out-soft) both;
+}
+.sport-enter .sport-caption {
+  animation: sport-caption 700ms var(--ease-out-soft) 550ms both;
+}
+.sports-bar {
+  animation: sport-timer var(--turn) linear both;
+}
+.sports-bar.paused {
+  animation-play-state: paused;
+}
+
+@keyframes sport-open {
+  from {
+    clip-path: inset(50% 50% round 40px);
+  }
+  to {
+    clip-path: inset(0 0 round 0);
+  }
+}
+@keyframes sport-settle {
+  from {
+    transform: scale(1.25);
+  }
+}
+@keyframes sport-caption {
+  from {
+    opacity: 0;
+    transform: translateY(48px);
+  }
+}
+@keyframes sport-timer {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 /* Home: film grain over the photos (an SVG noise, very faint). */
 .grain::after {
   content: '';
