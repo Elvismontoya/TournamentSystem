@@ -210,6 +210,11 @@ export interface GameResult {
 export interface TeamLineup {
   players: [string[] | null, string[] | null];
   doubles: [[string, string] | null, [string, string] | null];
+  /**
+   * Copa olímpica: who plays «A o B» (side 0, match 4) and «X o Y» (side 1, match 5), as the
+   * referee enters it; null = not told yet.
+   */
+  chosen: [string | null, string | null];
 }
 
 /**

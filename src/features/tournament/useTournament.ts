@@ -162,6 +162,11 @@ export interface Tournament {
     side: 0 | 1,
     players: [string, string] | null,
   ) => Promise<void>;
+  /**
+   * Equipos (copa olímpica): who plays «A o B» (side 0) or «X o Y» (side 1) of an encounter
+   * (null removes it). Throws ApiError.
+   */
+  setChosen: (target: ScheduleTarget, side: 0 | 1, player: string | null) => Promise<void>;
   /** Equipos: points of one side in a set of one match (`game`) of an encounter. */
   updateGameSet: (
     target: ScheduleTarget,
@@ -696,6 +701,8 @@ export function useTournament(
         mutate(() => tournamentsApi.setLineup(id, category, target, side, players)),
       setDoubles: (target, side, players) =>
         mutate(() => tournamentsApi.setDoubles(id, category, target, side, players)),
+      setChosen: (target, side, player) =>
+        mutate(() => tournamentsApi.setChosen(id, category, target, side, player)),
       updateGameSet: (target, game, setIndex, side, value) => {
         fire(
           mutate(

@@ -321,6 +321,23 @@ export const tournamentsApi = {
       players,
     }),
 
+  /**
+   * Copa olímpica: who plays «A o B» (side 0, match 4) or «X o Y» (side 1, match 5) of an
+   * encounter (A or B, X or Y of the lineup); null takes it out.
+   */
+  setChosen: (
+    id: string,
+    category: string,
+    target: ScheduleTarget,
+    side: 0 | 1,
+    player: string | null,
+  ) =>
+    request<TournamentData>('PUT', `${stage(id, category)}/encuentros/eleccion`, {
+      ...target,
+      side,
+      player,
+    }),
+
   /** Points of one side in a set of one match (`game`, 0-4) of an encounter. */
   updateGameSet: (
     id: string,

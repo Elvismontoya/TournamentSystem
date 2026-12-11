@@ -23,13 +23,20 @@ import type { Tournament } from '../tournament/useTournament.ts';
 import { ScoreCard } from './ScoreCard.tsx';
 
 // One encounter between two teams (Equipos): its score in matches, each captain's lineup
-// (A, B, C / X, Y, Z) and doubles, and its five matches, each one entered like a single match
+// (A, B, C / X, Y, Z), its doubles and (Copa olímpica) who plays «A o B» / «X o Y», entered by
+// the referee from the scoresheet, and its five matches, each one entered like a single match
 // (sets, W.O., cards). Who plays each match and who won come from the server.
 
 /** What an encounter card does with the tournament. */
 export type EncounterActions = Pick<
   Tournament,
-  'setLineup' | 'setDoubles' | 'updateGameSet' | 'updateGameScore' | 'setGameWalkover' | 'setCards'
+  | 'setLineup'
+  | 'setDoubles'
+  | 'setChosen'
+  | 'updateGameSet'
+  | 'updateGameScore'
+  | 'setGameWalkover'
+  | 'setCards'
 >;
 
 const LETTERS: [readonly string[], readonly string[]] = [
@@ -73,7 +80,9 @@ function SmallButton({
 
 /**
  * One team's lineup for the encounter (who plays at A, B, C) and its doubles. In the Olímpico
- * systems the doubles are C with A or with B; in Corbillon, any two of the team.
+ * systems the doubles are C with A or with B; in Corbillon, any two of the team. In the Copa
+ * olímpica, also who plays «A o B» (match 4) or «X o Y» (match 5): A or B (X or Y), as the
+ * referee writes it on the scoresheet.
  */
 function LineupEditor({
   team,
@@ -81,10 +90,12 @@ function LineupEditor({
   system,
   lineup,
   doubles,
+  chosen,
   readOnly,
   locked,
   onLineup,
   onDoubles,
+  onChosen,
 }: {
   team: Team;
   side: 0 | 1;
@@ -92,10 +103,13 @@ function LineupEditor({
   /** The lineup handed in (ids in position order), or null. */
   lineup: string[] | null;
   doubles: [string, string] | null;
+  /** Copa olímpica: who plays «A o B» / «X o Y», or null. */
+  chosen: string | null;
   readOnly: boolean;
   locked: boolean;
   onLineup: (players: string[] | null) => Promise<void>;
   onDoubles: (players: [string, string] | null) => Promise<void>;
+  onChosen: (player: string | null) => Promise<void>;
 }) {
   const { positions } = teamSize(system);
   const letters = LETTERS[side].slice(0, positions);
@@ -110,6 +124,12 @@ function LineupEditor({
     return doubles?.find((id) => id !== third) ?? '';
   });
   const [pair, setPair] = useState<[string, string]>(() => doubles ?? ['', '']);
+  // Copa olímpica: match 4 is «A o B» – Z, match 5 is C – «X o Y».
+  const choosing = system === 'olimpico';
+  const [first, second] = LETTERS[side];
+  const chosenLabel = `${first} o ${second}`;
+  const chosenGame = side === 0 ? 4 : 5;
+  const [choice, setChoice] = useState(() => chosen ?? '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -144,6 +164,11 @@ function LineupEditor({
             <p className="text-xs text-neutral-400">
               Dobles: {doubles ? doubles.map(nameOf).join(' / ') : 'sin entregar'}
             </p>
+            {choosing && (
+              <p className="text-xs text-neutral-400">
+                Partido {chosenGame} ({chosenLabel}): {chosen ? nameOf(chosen) : 'sin indicar'}
+              </p>
+            )}
           </>
         ) : (
           <p className="text-xs text-neutral-500 italic">Alineación sin entregar.</p>
@@ -303,6 +328,57 @@ function LineupEditor({
           </div>
         )}
       </div>
+
+      {choosing && (
+        <div className="flex flex-col gap-2 border-t border-white/5 pt-3">
+          <p className="text-xs text-neutral-400">
+            Partido {chosenGame} ({chosenLabel}){chosen ? `: ${nameOf(chosen)}` : ': sin indicar'}
+          </p>
+          {!lineup ? (
+            <p className="text-xs text-neutral-500 italic">Primero guarda la alineación.</p>
+          ) : (
+            <>
+              <select
+                value={choice}
+                disabled={saving}
+                aria-label={`${team.name}: quién juega ${chosenLabel} en el partido ${String(chosenGame)}`}
+                onChange={(event) => {
+                  setChoice(event.target.value);
+                }}
+                className={selectClass}
+              >
+                <option value="">Elegir…</option>
+                {lineup.slice(0, 2).map((id, index) => (
+                  <option key={id} value={id}>
+                    {LETTERS[side][index]} · {nameOf(id)}
+                  </option>
+                ))}
+              </select>
+              <div className="flex flex-wrap items-center gap-2">
+                <SmallButton
+                  disabled={saving || choice === '' || choice === (chosen ?? '')}
+                  onClick={() => {
+                    run(onChosen(choice));
+                  }}
+                >
+                  {chosen ? 'Cambiar' : 'Guardar'}
+                </SmallButton>
+                {chosen && (
+                  <SmallButton
+                    tone="ghost"
+                    disabled={saving}
+                    onClick={() => {
+                      run(onChosen(null));
+                    }}
+                  >
+                    Quitar
+                  </SmallButton>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      )}
       {error && (
         <p role="alert" className="text-xs font-medium text-red-300">
           {error}
@@ -310,6 +386,13 @@ function LineupEditor({
       )}
     </div>
   );
+}
+
+/** What tells who plays a match: the lineup, and its doubles or its «A o B» / «X o Y». */
+function waitingText(game: EncounterGameView): string {
+  if (game.doubles) return 'alineación y dobles';
+  const chosen = game.labels.find((label) => label.includes(' o '));
+  return chosen ? `alineación y quién juega ${chosen}` : 'alineación';
 }
 
 /** "Ana Pérez" or "Ana Pérez / Eva Gil", or null while not known. */
@@ -609,9 +692,10 @@ export function EncounterCard({
               const side = index === 0 ? 0 : 1;
               const lineup = encounter.lineup.players[side];
               const doubles = encounter.lineup.doubles[side];
+              const chosen = encounter.lineup.chosen[side];
               return (
                 <div
-                  key={`${team.id}-${lineup?.join('|') ?? ''}-${doubles?.join('|') ?? ''}`}
+                  key={`${team.id}-${lineup?.join('|') ?? ''}-${doubles?.join('|') ?? ''}-${chosen ?? ''}`}
                   className="rounded-2xl border border-white/10 bg-neutral-950/30 p-3"
                 >
                   <LineupEditor
@@ -620,10 +704,12 @@ export function EncounterCard({
                     system={encounter.system}
                     lineup={lineup}
                     doubles={doubles}
+                    chosen={chosen}
                     readOnly={readOnly}
                     locked={locked}
                     onLineup={(players) => actions.setLineup(target, side, players)}
                     onDoubles={(players) => actions.setDoubles(target, side, players)}
+                    onChosen={(player) => actions.setChosen(target, side, player)}
                   />
                 </div>
               );
@@ -649,7 +735,7 @@ export function EncounterCard({
                     <p className="mt-1 text-xs text-neutral-500">
                       {game.skipped
                         ? 'No se juega: el encuentro ya se decidió.'
-                        : `Falta saber quién juega por ${waiting.map((team) => team.name).join(' y ')} (alineación${game.doubles || encounter.system === 'olimpico' ? ' y dobles' : ''}).`}
+                        : `Falta saber quién juega por ${waiting.map((team) => team.name).join(' y ')} (${waitingText(game)}).`}
                     </p>
                   </li>
                 );
