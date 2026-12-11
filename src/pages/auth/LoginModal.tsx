@@ -161,6 +161,7 @@ export function LoginModal({
             id="login-email"
             name="email"
             type="email"
+            spellCheck={false}
             required
             autoComplete="email"
             placeholder="tu@correo.com"

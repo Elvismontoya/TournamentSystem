@@ -280,7 +280,7 @@ export function TeamFormModal({
               setChosenCategory(event.target.value);
               setError(null);
             }}
-            className="mt-1.5 h-11 w-full rounded-lg border border-white/10 bg-neutral-900 px-3 text-sm text-neutral-100 focus:border-primary-500 focus:outline-none disabled:opacity-50"
+            className="mt-1.5 h-11 w-full rounded-lg border border-white/10 bg-neutral-900 px-3 text-sm text-neutral-100 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/30 focus:outline-none disabled:opacity-50"
           >
             {categories.map((name) => (
               <option

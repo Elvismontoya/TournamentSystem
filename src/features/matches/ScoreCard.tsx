@@ -383,7 +383,7 @@ export function ScoreCard({
                         }}
                         placeholder={`Razón de la ${CARD_NAMES[asking.card].toLowerCase()}`}
                         aria-label={`Razón de la tarjeta ${asking.card} a ${participantName(player)}`}
-                        className="h-9 min-w-0 flex-1 rounded-lg border border-yellow-400/50 bg-neutral-950/60 px-3 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-yellow-300 focus:outline-none"
+                        className="h-9 min-w-0 flex-1 rounded-lg border border-yellow-400/50 bg-neutral-950/60 px-3 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-yellow-300 focus:ring-2 focus:ring-yellow-300/30 focus:outline-none"
                       />
                       <button
                         type="submit"

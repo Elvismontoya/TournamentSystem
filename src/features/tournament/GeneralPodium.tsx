@@ -1,5 +1,5 @@
 import { Medal } from 'lucide-react';
-import { useState } from 'react';
+import { useUrlParam } from '../navigation/useUrlParam.ts';
 import type { CategoryView, Division } from '../../api/types.ts';
 import { Card } from '../../components/ui/Card.tsx';
 import { medalTable, type LeagueMedals } from './medalTable.ts';
@@ -93,7 +93,13 @@ function BranchPicker({
  * `competitions` (those with players), of every branch or of the one chosen.
  */
 export function GeneralPodium({ competitions }: { competitions: CategoryView[] }) {
-  const [chosen, setBranch] = useState<Branch>('general');
+  // The branch shown lives in the URL (?rama=femenino): kept on reload and in a shared link.
+  const [branchParam, setBranchParam] = useUrlParam('rama');
+  const chosen: Branch =
+    BRANCHES.find((option) => option.toLocaleLowerCase('es') === branchParam) ?? 'general';
+  const setBranch = (value: Branch) => {
+    setBranchParam(value === 'general' ? null : value.toLocaleLowerCase('es'));
+  };
   const branches = BRANCHES.filter((option) =>
     competitions.some((competition) => branchOf(competition.division) === option),
   );

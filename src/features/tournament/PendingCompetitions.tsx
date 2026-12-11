@@ -1,5 +1,5 @@
 import { ArrowRight, Check, Trophy } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { isTeamCompetition, participantName, type CategoryView } from '../../api/types.ts';
 import { Card } from '../../components/ui/Card.tsx';
 
@@ -70,7 +70,6 @@ export function PendingCompetitions({
   /** Shows that competition in every section. */
   onSelect: (competition: string) => void;
 }) {
-  const navigate = useNavigate();
   const playing = competitions.filter((competition) => competition.registered > 0);
   const pending = playing.map(pendingOf).filter((entry): entry is Pending => entry !== null);
   const finished = playing.filter((competition) => competition.finished);
@@ -93,11 +92,10 @@ export function PendingCompetitions({
           <ul className="divide-y divide-white/10">
             {pending.map(({ competition, text, to, progress }) => (
               <li key={competition.name}>
-                <button
-                  type="button"
+                <Link
+                  to={to}
                   onClick={() => {
                     onSelect(competition.name);
-                    void navigate(to);
                   }}
                   className="group grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-5 py-3 text-left transition-colors hover:bg-white/5 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_8rem_auto]"
                 >
@@ -132,7 +130,7 @@ export function PendingCompetitions({
                     className="col-start-2 row-span-3 row-start-1 size-4 text-neutral-500 transition-transform group-hover:translate-x-0.5 group-hover:text-white sm:col-start-auto sm:row-span-1 sm:row-start-auto"
                     aria-hidden="true"
                   />
-                </button>
+                </Link>
               </li>
             ))}
           </ul>

@@ -34,7 +34,6 @@ function ToastItem({ toast, onClose }: { toast: Toast; onClose: (id: number) => 
 
   return (
     <li
-      role={toast.tone === 'error' ? 'alert' : 'status'}
       className={`flex animate-slide-in items-start gap-3 rounded-xl border bg-neutral-900 px-4 py-3 text-sm shadow-2xl shadow-black/50 ${style}`}
     >
       <Icon className={`mt-0.5 size-5 shrink-0 ${iconStyle}`} aria-hidden="true" />
@@ -86,6 +85,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     if (newest !== undefined) list.showPopover();
   }, [newest]);
   const empty = toasts.length === 0;
+  // What screen readers announce: the newest toast, from regions that are always in the page
+  // (errors at once, the rest when the reader is free).
+  const latest = toasts.at(-1);
+  const announced = latest ? `${latest.title}. ${latest.text ?? ''}` : '';
   useEffect(() => {
     const list = listRef.current;
     if (empty && list?.matches(':popover-open')) list.hidePopover();
@@ -94,6 +97,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext value={api}>
       {children}
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {latest && latest.tone !== 'error' ? announced : ''}
+      </div>
+      <div className="sr-only" aria-live="assertive" aria-atomic="true">
+        {latest?.tone === 'error' ? announced : ''}
+      </div>
       <div
         ref={listRef}
         popover="manual"

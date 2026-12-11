@@ -52,7 +52,8 @@ export function PlayerSearch({
         id={id}
         role="combobox"
         autoComplete="off"
-        placeholder="Nombre, liga o Nr."
+        spellCheck={false}
+        placeholder="Nombre, liga o Nr.: Ana, 12…"
         aria-autocomplete="list"
         aria-expanded={shown}
         aria-controls={listId}

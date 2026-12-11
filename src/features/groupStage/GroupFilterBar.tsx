@@ -17,10 +17,10 @@ export function GroupFilterBar({
   noGroups = false,
 }: GroupFilterBarProps) {
   const placeholder = noGroups
-    ? 'Nr., nombre o n.º de partido'
+    ? 'Nr., nombre o n.º de partido: 12, #23…'
     : byMatchId
-      ? 'Nr., nombre, grupo o n.º de partido'
-      : 'Nr., nombre o grupo (g3)';
+      ? 'Nr., nombre, grupo o n.º de partido: g3, #23…'
+      : 'Nr., nombre o grupo: 12, Ana, g3…';
   const help = noGroups
     ? 'Un número solo (23) busca el jugador con Nr. 23 y el partido 23. Para uno solo: nr 23 (jugador) o #23 (partido). También nombre o liga.'
     : byMatchId
@@ -35,14 +35,16 @@ export function GroupFilterBar({
           aria-hidden="true"
         />
         <input
-          type="text"
+          type="search"
+          autoComplete="off"
+          spellCheck={false}
           value={query}
           onChange={(event) => {
             onQueryChange(event.target.value);
           }}
           placeholder={placeholder}
           title={help}
-          className="h-11 w-full rounded-full border border-white/10 bg-neutral-900/80 pr-10 pl-10 backdrop-blur-md text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-primary-500 focus:outline-none"
+          className="h-11 w-full rounded-full border border-white/10 bg-neutral-900/80 pr-10 pl-10 backdrop-blur-md text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/30 focus:outline-none"
         />
         {query && (
           <button

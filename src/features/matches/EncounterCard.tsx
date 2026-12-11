@@ -117,7 +117,7 @@ function BibField({
         onChange={(event) => {
           onChange(event.target.value.replace(/\D/g, ''));
         }}
-        className="h-9 w-20 shrink-0 rounded-lg border border-white/10 bg-neutral-900 px-2 text-center text-sm font-semibold text-neutral-100 tabular-nums focus:border-primary-500 focus:outline-none disabled:opacity-50"
+        className="h-9 w-20 shrink-0 rounded-lg border border-white/10 bg-neutral-900 px-2 text-center text-sm font-semibold text-neutral-100 tabular-nums focus:border-primary-500 focus:ring-2 focus:ring-primary-500/30 focus:outline-none disabled:opacity-50"
       />
       <datalist id={listId}>
         {candidates.map((candidate) => (

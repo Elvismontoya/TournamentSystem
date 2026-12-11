@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useUrlParam, useUrlQuery } from '../../features/navigation/useUrlParam.ts';
 import { Link, useOutletContext } from 'react-router-dom';
 import { categoriesOf, isDirectKnockout, isTeamCompetition, type Player } from '../../api/types.ts';
 import { Button } from '../../components/ui/Button.tsx';
@@ -348,7 +349,7 @@ function categorySeeds(players: Player[], category: string, mixed: boolean): Map
 
 /** A filter select of the phone layout; highlighted while it filters. */
 function mobileSelectClass(active: boolean): string {
-  return `h-11 w-full rounded-lg border px-3 text-sm focus:border-primary-500 focus:outline-none ${
+  return `h-11 w-full rounded-lg border px-3 text-sm focus:border-primary-500 focus:ring-2 focus:ring-primary-500/30 focus:outline-none ${
     active
       ? 'border-primary-500/60 bg-primary-500/10 text-primary-100'
       : 'border-white/10 bg-neutral-900 text-neutral-100'
@@ -388,9 +389,14 @@ export function ParticipantsPage() {
   // The top players by ranking head one group each (decided by the server).
   const SEEDS = seedIds.length;
   const [openModal, setOpenModal] = useState<OpenModal>(null);
-  const [query, setQuery] = useState('');
-  // 'competition': the competition shown; 'all': every player of the tournament (the default).
-  const [scope, setScope] = useState<'competition' | 'all'>('all');
+  // The search and the list shown live in the URL (kept on reload and in a shared link).
+  const [query, setQuery] = useUrlQuery();
+  // 'competition' (?ver=categoria): the competition shown; 'all': every player (the default).
+  const [scopeParam, setScopeParam] = useUrlParam('ver');
+  const scope = scopeParam === 'categoria' ? 'competition' : 'all';
+  const setScope = (value: 'competition' | 'all') => {
+    setScopeParam(value === 'competition' ? 'categoria' : null);
+  };
   const showAll = scope === 'all' || pairsShown;
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
@@ -551,13 +557,15 @@ export function ParticipantsPage() {
             />
             <input
               type="search"
-              placeholder="Buscar por Nr., nombre o liga"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="Nr., nombre o liga: 12, Ana, Antioquia…"
               value={query}
               onChange={(event) => {
                 setQuery(event.target.value);
                 setPage(1);
               }}
-              className="h-11 w-full rounded-full border border-white/10 bg-neutral-900/80 pr-4 pl-10 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-primary-500 focus:outline-none"
+              className="h-11 w-full rounded-full border border-white/10 bg-neutral-900/80 pr-4 pl-10 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/30 focus:outline-none"
             />
           </label>
           {/* On a phone the Género and Categoría columns are hidden: their filters go here. */}

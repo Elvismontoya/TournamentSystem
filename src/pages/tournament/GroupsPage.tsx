@@ -9,6 +9,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useUrlQuery } from '../../features/navigation/useUrlParam.ts';
 import { Link, useOutletContext, useParams } from 'react-router-dom';
 import { ApiError } from '../../api/client.ts';
 import {
@@ -626,7 +627,8 @@ export function GroupsPage() {
   // Who plays the groups: the players (Individual) or the teams (Equipos).
   const players: Participant[] = teams ? view.teams : view.players;
   const knockoutStarted = view.knockout?.hasResults ?? false;
-  const [query, setQuery] = useState('');
+  // The search lives in the URL (kept on reload and in a shared link).
+  const [query, setQuery] = useUrlQuery();
   // "Volver a sortear" goes back to the draw setup to choose the group size again.
   const [redrawing, setRedrawing] = useState(false);
   // Asked first: a redraw replaces every group.

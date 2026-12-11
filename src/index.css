@@ -327,6 +327,14 @@ dialog[open]::backdrop {
   h3 {
     @apply font-display text-neutral-50;
     letter-spacing: -0.02em;
+    /* No word left alone on the last line. */
+    text-wrap: balance;
+  }
+
+  /* Taps answer at once (no wait for a double-tap zoom), with a soft highlight. */
+  :where(a, button, input, select, textarea, summary, label, [role='button']) {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: rgb(61 79 240 / 0.2);
   }
 
   /* Every control shows a clear ring when reached with the keyboard. */

@@ -60,7 +60,7 @@ function FreeSize({ pageSize, onChange }: { pageSize: number; onChange: (size: n
           onKeyDown={(event) => {
             if (event.key === 'Enter') apply();
           }}
-          className="h-8 w-16 rounded-full border border-white/10 bg-neutral-900 px-2 text-center text-neutral-100 tabular-nums placeholder:text-neutral-500 focus:border-primary-500 focus:outline-none"
+          className="h-8 w-16 rounded-full border border-white/10 bg-neutral-900 px-2 text-center text-neutral-100 tabular-nums placeholder:text-neutral-500 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/30 focus:outline-none"
         />
       </label>
       <button
@@ -132,7 +132,7 @@ export function Pagination({
               onChange={(event) => {
                 onPageSizeChange(Number(event.target.value));
               }}
-              className="h-8 rounded-full border border-white/10 bg-neutral-900 px-2 text-neutral-100 focus:border-primary-500 focus:outline-none"
+              className="h-8 rounded-full border border-white/10 bg-neutral-900 px-2 text-neutral-100 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/30 focus:outline-none"
             >
               {pageSizes.map((choice) => (
                 <option key={choice} value={choice}>

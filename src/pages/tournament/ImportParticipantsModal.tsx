@@ -298,7 +298,7 @@ export function ImportParticipantsModal({
                       onChange={(event) => {
                         assign(entry.name, event.target.value);
                       }}
-                      className={`h-9 w-full rounded-lg border bg-neutral-850 px-2 text-sm text-neutral-100 focus:border-primary-500 focus:outline-none ${
+                      className={`h-9 w-full rounded-lg border bg-neutral-850 px-2 text-sm text-neutral-100 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/30 focus:outline-none ${
                         entry.assigned ? 'border-neutral-700' : 'border-tertiary-500/60'
                       }`}
                     >
@@ -374,7 +374,7 @@ export function ImportParticipantsModal({
                           event.preventDefault();
                           applyCode(entry.code);
                         }}
-                        className={`h-9 w-full rounded-lg border bg-neutral-850 px-2 text-sm text-neutral-100 uppercase focus:border-primary-500 focus:outline-none ${
+                        className={`h-9 w-full rounded-lg border bg-neutral-850 px-2 text-sm text-neutral-100 uppercase focus:border-primary-500 focus:ring-2 focus:ring-primary-500/30 focus:outline-none ${
                           wrong ? 'border-tertiary-500/60' : 'border-neutral-700'
                         }`}
                       />

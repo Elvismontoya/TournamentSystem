@@ -32,7 +32,7 @@ export function Modal({ open, onClose, title, description, size = 'md', children
       ref={dialogRef}
       aria-labelledby={titleId}
       onClose={onClose}
-      className={`m-auto w-[calc(100%-2rem)] ${size === 'lg' ? 'max-w-3xl' : 'max-w-xl'} max-h-[calc(100dvh-2rem)] animate-pop overflow-y-auto rounded-3xl border border-white/10 bg-neutral-900 p-0 text-neutral-200 shadow-2xl shadow-black/60 backdrop:bg-black/75 backdrop:backdrop-blur-sm`}
+      className={`m-auto w-[calc(100%-2rem)] ${size === 'lg' ? 'max-w-3xl' : 'max-w-xl'} max-h-[calc(100dvh-2rem)] animate-pop overflow-y-auto overscroll-contain rounded-3xl border border-white/10 bg-neutral-900 p-0 text-neutral-200 shadow-2xl shadow-black/60 backdrop:bg-black/75 backdrop:backdrop-blur-sm`}
     >
       <div className="p-6 sm:p-7">
         <div className="flex items-start justify-between gap-4">

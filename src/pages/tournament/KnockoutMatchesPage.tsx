@@ -1,6 +1,7 @@
 import { Network, Printer, Trophy } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useUrlQuery, useUrlStateFilter } from '../../features/navigation/useUrlParam.ts';
+import { Link } from 'react-router-dom';
 import { isTeamCompetition, participantName } from '../../api/types.ts';
 import { toolButtonClass } from '../../components/ui/buttonStyles.ts';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
@@ -10,7 +11,7 @@ import { SectionHeader } from '../../components/ui/SectionHeader.tsx';
 import { GroupFilterBar } from '../../features/groupStage/GroupFilterBar.tsx';
 import { KnockoutMatches } from '../../features/knockout/KnockoutMatches.tsx';
 import { knockoutSearch, playableMatches } from '../../features/knockout/knockoutMatchSearch.ts';
-import { countStates, type StateFilter } from '../../features/matches/matchState.ts';
+import { countStates } from '../../features/matches/matchState.ts';
 import { StateFilterBar } from '../../features/matches/StateFilterBar.tsx';
 import { PrintMatchModal } from '../../features/print/PrintMatchModal.tsx';
 import {
@@ -38,9 +39,9 @@ export function KnockoutMatchesPage({ tournament }: { tournament: Tournament }) 
   const { knockout, settings } = view;
   const { direct } = view;
   const teams = isTeamCompetition(view.competition);
-  const [params] = useSearchParams();
-  const [query, setQuery] = useState(() => params.get('buscar') ?? '');
-  const [state, setState] = useState<StateFilter>('todos');
+  // The search and the state filter live in the URL (kept on reload and in a shared link).
+  const [query, setQuery] = useUrlQuery();
+  const [state, setState] = useUrlStateFilter();
   // The print window, and what comes chosen in it (null: closed).
   const [printing, setPrinting] = useState<KnockoutPrintStart | null>(null);
 

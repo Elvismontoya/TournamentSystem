@@ -169,6 +169,7 @@ export function EditParticipantModal({
           >
             <Input
               id="edit-participant-delegation"
+              spellCheck={false}
               type="text"
               aria-describedby="edit-participant-delegation-hint"
               value={form.delegation}
@@ -184,6 +185,7 @@ export function EditParticipantModal({
           >
             <Input
               id="edit-participant-code"
+              spellCheck={false}
               type="text"
               autoComplete="off"
               maxLength={MAX_CODE_LENGTH}

@@ -107,7 +107,7 @@ function Durations({
               onChange({ ...minutes, [key]: value });
             }
           }}
-          className="h-10 w-24 rounded-xl border border-white/10 bg-neutral-950/60 px-3 text-sm text-neutral-100 tabular-nums focus:border-primary-500 focus:outline-none"
+          className="h-10 w-24 rounded-xl border border-white/10 bg-neutral-950/60 px-3 text-sm text-neutral-100 tabular-nums focus:border-primary-500 focus:ring-2 focus:ring-primary-500/30 focus:outline-none"
         />
         <span className="text-sm text-neutral-400">minutos</span>
       </span>
@@ -170,7 +170,7 @@ function EventCode({
           onBlur={(change) => {
             onCode(change.target.value.trim());
           }}
-          className="w-28 bg-transparent font-display text-lg font-bold text-white uppercase placeholder:text-neutral-500 focus:outline-none"
+          className="w-28 bg-transparent font-display text-lg font-bold text-white uppercase placeholder:text-neutral-500"
         />
       </label>
       <p className="text-sm text-neutral-400">

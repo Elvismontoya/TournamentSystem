@@ -8,6 +8,7 @@ import { SplitButton } from '../../components/ui/SplitButton.tsx';
 import { EncounterPrintLinks, PrintLink } from '../../features/print/PrintLink.tsx';
 import { groupMatchNumber, numberedMatches } from '../../features/print/printing.ts';
 import { useState } from 'react';
+import { useUrlQuery, useUrlStateFilter } from '../../features/navigation/useUrlParam.ts';
 import { Link, Navigate, useOutletContext, useParams } from 'react-router-dom';
 import { ApiError } from '../../api/client.ts';
 import { useToast } from '../../components/toast/toastContext.ts';
@@ -32,12 +33,7 @@ import { GroupFilterBar } from '../../features/groupStage/GroupFilterBar.tsx';
 import { GroupPosition } from '../../features/groupStage/PlayerBadges.tsx';
 import { MatchScheduleControl } from '../../features/matches/MatchScheduleControl.tsx';
 import { ScoreCard } from '../../features/matches/ScoreCard.tsx';
-import {
-  countStates,
-  STATE_FILTERS,
-  stateOf,
-  type StateFilter,
-} from '../../features/matches/matchState.ts';
+import { countStates, STATE_FILTERS, stateOf } from '../../features/matches/matchState.ts';
 import { StateFilterBar } from '../../features/matches/StateFilterBar.tsx';
 import {
   bestOfLabel,
@@ -235,8 +231,9 @@ function GroupMatchesPage({ tournament }: { tournament: Tournament }) {
   const { slug = '' } = useParams();
   // Equipos: each group match is an encounter between two teams.
   const teams = isTeamCompetition(view.competition);
-  const [query, setQuery] = useState('');
-  const [state, setState] = useState<StateFilter>('todos');
+  // The search and the state filter live in the URL (kept on reload and in a shared link).
+  const [query, setQuery] = useUrlQuery();
+  const [state, setState] = useUrlStateFilter();
   // The print window, and what comes chosen in it (null: closed).
   const [printing, setPrinting] = useState<GroupPrintStart | null>(null);
   // Groups opened or closed by hand; the others follow whether all their matches are played.

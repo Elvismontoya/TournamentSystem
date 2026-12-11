@@ -191,6 +191,7 @@ export function AddParticipantModal({
           >
             <Input
               id="participant-delegation"
+              spellCheck={false}
               name="delegation"
               type="text"
               placeholder="ANTIOQUIA"
@@ -208,6 +209,7 @@ export function AddParticipantModal({
           >
             <Input
               id="participant-code"
+              spellCheck={false}
               name="code"
               type="text"
               autoComplete="off"

@@ -55,6 +55,17 @@ export function AppLayout() {
         <div className="app-light app-light-c" />
         <div className="app-light app-light-d" />
       </div>
+      {/* For keyboard users: straight past the top bar to the page (shown when reached). */}
+      <a
+        href="#contenido"
+        onClick={(event) => {
+          event.preventDefault();
+          document.getElementById('contenido')?.focus();
+        }}
+        className="sr-only rounded-full bg-primary-600 px-4 py-2 font-display text-xs font-semibold tracking-wider text-white uppercase focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
+      >
+        Saltar al contenido
+      </a>
       <TopBar
         onLogin={context.openLogin}
         onLogout={() => {
@@ -67,7 +78,7 @@ export function AppLayout() {
         }}
       />
 
-      <main className="flex-1">
+      <main id="contenido" tabIndex={-1} className="flex-1 scroll-mt-20 outline-none">
         <Outlet context={context} />
       </main>
 
