@@ -80,6 +80,17 @@ function categoriesSummary({ players }: ImportPreview): string {
   return [...counts].map(([name, count]) => `${name}: ${String(count)}`).join(' · ');
 }
 
+/** The preview's rows come in one after another, 30 ms apart; past the first 20, at once. */
+const STAGGERED_ROWS = 20;
+function staggered(index: number, className = '') {
+  return index < STAGGERED_ROWS
+    ? {
+        className: `animate-enter ${className}`,
+        style: { animationDelay: `${String(index * 30)}ms` },
+      }
+    : { className };
+}
+
 /** Value of the "don't import" option in the category selects. */
 const SKIP = '__skip__';
 
@@ -416,8 +427,8 @@ export function ImportParticipantsModal({
               (nuevas X o etiquetas en el archivo).
             </p>
             <ul className="mt-2 flex max-h-40 flex-col gap-0.5 overflow-y-auto pl-6 text-xs text-secondary-300">
-              {updates.map((update) => (
-                <li key={update.playerId}>
+              {updates.map((update, index) => (
+                <li key={update.playerId} {...staggered(index)}>
                   {update.name}: + {updateText(update)}
                 </li>
               ))}
@@ -439,8 +450,11 @@ export function ImportParticipantsModal({
               con las etiquetas DB/DX.
             </p>
             <ul className="mt-2 flex max-h-40 flex-col gap-0.5 overflow-y-auto pl-6 text-xs text-secondary-300">
-              {preview.pairs.map((pair) => (
-                <li key={`${pair.modality}-${pair.category}-${pair.names.join('/')}`}>
+              {preview.pairs.map((pair, index) => (
+                <li
+                  key={`${pair.modality}-${pair.category}-${pair.names.join('/')}`}
+                  {...staggered(index)}
+                >
                   {pair.label} · {pair.modality} {pair.category}: {pair.names.join(' / ')}
                 </li>
               ))}
@@ -455,8 +469,8 @@ export function ImportParticipantsModal({
               Participantes):
             </p>
             <ul className="mt-2 flex max-h-40 flex-col gap-1 overflow-y-auto text-xs">
-              {preview.pairNotices.map((notice) => (
-                <li key={notice} className="flex items-start gap-2">
+              {preview.pairNotices.map((notice, index) => (
+                <li key={notice} {...staggered(index, 'flex items-start gap-2')}>
                   <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                   {notice}
                 </li>
@@ -479,8 +493,8 @@ export function ImportParticipantsModal({
               con los códigos TEAM.
             </p>
             <ul className="mt-2 flex max-h-40 flex-col gap-0.5 overflow-y-auto pl-6 text-xs text-secondary-300">
-              {preview.teams.map((team) => (
-                <li key={`${team.category}-${team.label}-${team.delegation}`}>
+              {preview.teams.map((team, index) => (
+                <li key={`${team.category}-${team.label}-${team.delegation}`} {...staggered(index)}>
                   {team.label} · {team.delegation} · Equipos {team.category}:{' '}
                   {team.names.join(', ')}
                 </li>
@@ -496,8 +510,8 @@ export function ImportParticipantsModal({
               en Equipos):
             </p>
             <ul className="mt-2 flex max-h-40 flex-col gap-1 overflow-y-auto text-xs">
-              {preview.teamNotices.map((notice) => (
-                <li key={notice} className="flex items-start gap-2">
+              {preview.teamNotices.map((notice, index) => (
+                <li key={notice} {...staggered(index, 'flex items-start gap-2')}>
                   <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                   {notice}
                 </li>
@@ -520,8 +534,8 @@ export function ImportParticipantsModal({
           <div className="rounded-xl border border-primary-500/30 bg-primary-500/10 px-4 py-3 text-sm text-primary-100">
             <p className="font-medium">Avisos (no impiden importar):</p>
             <ul className="mt-2 flex max-h-40 flex-col gap-1 overflow-y-auto text-xs">
-              {notices.map((notice) => (
-                <li key={notice} className="flex items-start gap-2">
+              {notices.map((notice, index) => (
+                <li key={notice} {...staggered(index, 'flex items-start gap-2')}>
                   <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                   {notice}
                 </li>
@@ -544,8 +558,8 @@ export function ImportParticipantsModal({
           <div className="rounded-xl border border-tertiary-500/40 bg-tertiary-500/10 px-4 py-3 text-sm text-tertiary-200">
             <p className="font-medium">Corrige esto en el archivo y vuelve a elegirlo:</p>
             <ul className="mt-2 flex max-h-48 flex-col gap-1 overflow-y-auto">
-              {fileErrors.map((error) => (
-                <li key={error} className="flex items-start gap-2">
+              {fileErrors.map((error, index) => (
+                <li key={error} {...staggered(index, 'flex items-start gap-2')}>
                   <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                   {error}
                 </li>

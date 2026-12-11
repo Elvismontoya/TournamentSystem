@@ -50,6 +50,7 @@ import { GroupFilterBar } from '../../features/groupStage/GroupFilterBar.tsx';
 import { GroupPosition, PlayerBib } from '../../features/groupStage/PlayerBadges.tsx';
 import { TieBreakPanel } from '../../features/groupStage/TieBreakPanel.tsx';
 import { TieOrderModal } from '../../features/groupStage/TieOrderModal.tsx';
+import { seenRowKey, useSeenChanges } from '../../features/tournament/seenStandings.ts';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
 
 /** "4 grupos de 4" or "5 grupos: 1 de 4 y 4 de 3". */
@@ -333,9 +334,12 @@ function GroupMatrix({
   canEdit,
   onSavePlayers,
   onSetTieOrder,
+  seenKey,
 }: {
   /** The organizer: can edit the group's players. */
   canEdit: boolean;
+  /** Names the table for what was last seen of it (see seenStandings). */
+  seenKey: string;
   group: GroupView;
   groupIndex: number;
   groups: GroupView[];
@@ -365,6 +369,19 @@ function GroupMatrix({
   // A tie of 3+ players in a finished group is flagged in orange with its calculation.
   const multiTie = complete ? ties.find((tie) => tie.players.length >= 3) : undefined;
   const tiedIds = new Set(multiTie?.players.map((entry) => entry.row.player.id));
+
+  // Since the table was last seen: a row whose place changed blinks once, and one that made
+  // the knockout for the first time gets a green sweep. The rows stay in draw order.
+  const qualifiedIds = new Set(qualified.map((player) => player.id));
+  const changes = useSeenChanges(
+    seenKey,
+    standings.map((row, line) => ({
+      id: row.player.id,
+      place: row.played > 0 ? `${String(row.position)}${row.tieUnresolved ? '?' : ''}` : null,
+      line,
+      qualified: qualifiedIds.has(row.player.id),
+    })),
+  );
 
   return (
     <section
@@ -476,7 +493,12 @@ function GroupMatrix({
                     !(qualificationPending && row.tieUnresolved);
                   const inTie = tiedIds.has(row.player.id);
                   return (
-                    <tr key={row.player.id} className="border-b border-neutral-800/60">
+                    <tr
+                      key={seenRowKey(row.player.id, changes)}
+                      className={`border-b border-neutral-800/60 ${
+                        changes.changed.has(row.player.id) ? 'row-blink' : ''
+                      } ${changes.qualified.has(row.player.id) ? 'row-qualify' : ''}`}
+                    >
                       <th
                         scope="row"
                         className={`border-l-2 py-2 pr-1 pl-3 text-left font-normal ${
@@ -844,6 +866,7 @@ export function GroupsPage() {
                 maxSize={settings.maxGroupSize}
                 query={playerQuery}
                 canEdit={canEdit}
+                seenKey={`${view.id}|${view.category}|grupo ${group.name}`}
                 onSavePlayers={(playerIds) => setGroupPlayers(groupIndex, playerIds)}
                 onSetTieOrder={
                   // Once the bracket has results, the group positions can't change (and only

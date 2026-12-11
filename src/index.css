@@ -401,6 +401,69 @@ dialog[open]::backdrop {
   }
 }
 
+/*
+ * Standings (Grupos, Clasificación) show what changed since they were last seen (see
+ * seenStandings): a row whose place changed blinks once; in the final ranking the rows that
+ * moved also slide from their old line (--shift lines away, one row height each); a group row
+ * that made the knockout for the first time gets a green band sweeping it left to right.
+ * Participantes: the player just added flashes green. All of them fill "backwards" (see the
+ * entrances above) and rest with nothing left behind.
+ */
+.row-blink {
+  animation: row-blink 800ms var(--ease-out-soft) backwards;
+}
+.row-move {
+  animation: row-move 300ms var(--ease-out-soft) backwards;
+}
+.row-qualify {
+  /* The band sits in the middle third of a background three times the row's width: moving it
+   * from its right end to its left one, the band crosses the row left to right and ends out of
+   * sight. */
+  background-image: linear-gradient(
+    90deg,
+    transparent 33.3%,
+    color-mix(in oklab, var(--color-secondary-500) 28%, transparent) 50%,
+    transparent 66.7%
+  );
+  background-size: 300% 100%;
+  background-repeat: no-repeat;
+  background-position: 0 0;
+  animation: row-qualify 600ms var(--ease-out-soft) backwards;
+}
+.row-move.row-blink {
+  animation:
+    row-move 300ms var(--ease-out-soft) backwards,
+    row-blink 800ms var(--ease-out-soft) backwards;
+}
+.row-blink.row-qualify {
+  animation:
+    row-blink 800ms var(--ease-out-soft) backwards,
+    row-qualify 600ms var(--ease-out-soft) backwards;
+}
+.row-flash {
+  animation: row-flash 800ms var(--ease-out-soft) backwards;
+}
+@keyframes row-blink {
+  from {
+    background-color: color-mix(in oklab, var(--color-primary-500) 20%, transparent);
+  }
+}
+@keyframes row-move {
+  from {
+    transform: translateY(calc(var(--shift, 0) * 100%));
+  }
+}
+@keyframes row-qualify {
+  from {
+    background-position: 100% 0;
+  }
+}
+@keyframes row-flash {
+  from {
+    background-color: color-mix(in oklab, var(--color-secondary-500) 22%, transparent);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
   ::view-transition-old(*),
@@ -409,6 +472,12 @@ dialog[open]::backdrop {
   }
   .skeleton {
     background-image: none;
+    animation: none;
+  }
+  .row-blink,
+  .row-move,
+  .row-qualify,
+  .row-flash {
     animation: none;
   }
 }

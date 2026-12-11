@@ -1,4 +1,5 @@
 import { Medal } from 'lucide-react';
+import type { CSSProperties } from 'react';
 import {
   isPair,
   isTeam,
@@ -9,6 +10,7 @@ import {
 } from '../../api/types.ts';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
 import { PlayerBib } from '../groupStage/PlayerBadges.tsx';
+import { seenRowKey, useSeenChanges } from '../tournament/seenStandings.ts';
 
 /** Medal colors for the podium (1st, 2nd, 3rd); everyone else gets a plain number. */
 const PODIUM_TONES: Partial<Record<number, string>> = {
@@ -28,6 +30,11 @@ interface FinalRankingProps {
    * id. Left out: the server's position.
    */
   labels?: Map<string, string>;
+  /**
+   * Names the ranking for what was last seen of it (see seenStandings): the rows that moved
+   * since then slide from their old line, and those whose place changed blink once.
+   */
+  seenKey?: string;
 }
 
 /** "1.º", or the range as it is ("5 a 8"). */
@@ -37,9 +44,14 @@ const placeText = (label: string) => (label.includes(' a ') ? label : `${label}.
  * Final ranking computed by the server: shared places show the same label, as a range for
  * each round ("5 a 8" for every quarterfinal loser), like the federation's books.
  */
-export function FinalRanking({ ranking, limit, fullTo, labels }: FinalRankingProps) {
+export function FinalRanking({ ranking, limit, fullTo, labels, seenKey }: FinalRankingProps) {
   const visible = limit === undefined ? ranking : ranking.slice(0, limit);
   const hidden = ranking.length - visible.length;
+  const placeOf = (entry: RankingEntry) => labels?.get(entry.player.id) ?? String(entry.position);
+  const changes = useSeenChanges(
+    seenKey ?? null,
+    ranking.map((entry, line) => ({ id: entry.player.id, place: placeOf(entry), line })),
+  );
 
   return (
     <div className="overflow-x-auto rounded-3xl border border-white/10 bg-neutral-900/45">
@@ -63,10 +75,18 @@ export function FinalRanking({ ranking, limit, fullTo, labels }: FinalRankingPro
           </tr>
         </thead>
         <tbody className="divide-y divide-white/10">
-          {visible.map((entry) => {
+          {visible.map((entry, line) => {
             const tone = PODIUM_TONES[entry.position];
+            const id = entry.player.id;
+            // Lines it moved (up is positive): it slides from there, one row height per line.
+            const from = changes.from.get(id);
+            const shift = from === undefined ? 0 : from - line;
             return (
-              <tr key={entry.player.id}>
+              <tr
+                key={seenRowKey(id, changes)}
+                className={`${shift !== 0 ? 'row-move' : ''} ${changes.changed.has(id) ? 'row-blink' : ''}`}
+                style={shift !== 0 ? ({ '--shift': String(shift) } as CSSProperties) : undefined}
+              >
                 <td className="py-3 pr-1 pl-4 sm:pl-5">
                   <span
                     className={`inline-flex h-7 min-w-9 items-center justify-center gap-1 rounded-md px-1.5 font-display text-xs font-bold whitespace-nowrap tabular-nums ${
@@ -74,7 +94,7 @@ export function FinalRanking({ ranking, limit, fullTo, labels }: FinalRankingPro
                     }`}
                   >
                     {tone && <Medal className="size-3.5" aria-hidden="true" />}
-                    {placeText(labels?.get(entry.player.id) ?? String(entry.position))}
+                    {placeText(placeOf(entry))}
                   </span>
                 </td>
                 <td className="px-3 py-3">

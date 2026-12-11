@@ -389,6 +389,8 @@ export function ParticipantsPage() {
   // The top players by ranking head one group each (decided by the server).
   const SEEDS = seedIds.length;
   const [openModal, setOpenModal] = useState<OpenModal>(null);
+  // The player just added: their row flashes green once (also with "Añadir y crear otro").
+  const [addedId, setAddedId] = useState<string | null>(null);
   // The search and the list shown live in the URL (kept on reload and in a shared link).
   const [query, setQuery] = useUrlQuery();
   // 'competition' (?ver=categoria): the competition shown; 'all': every player (the default).
@@ -731,7 +733,15 @@ export function ParticipantsPage() {
               // The best seeds head one group each in the draw (known for the competition shown).
               const headsGroup = !showAll && seedIds.includes(player.id);
               return (
-                <tr key={player.id} className="transition-colors hover:bg-neutral-850">
+                <tr
+                  key={player.id}
+                  className={`transition-colors hover:bg-neutral-850 ${
+                    player.id === addedId ? 'row-flash' : ''
+                  }`}
+                  onAnimationEnd={(event) => {
+                    if (event.target === event.currentTarget) setAddedId(null);
+                  }}
+                >
                   {showSeed && (
                     <td className="py-3 pr-1 pl-4 sm:px-5">
                       <span
@@ -888,7 +898,11 @@ export function ParticipantsPage() {
                 : null
           }
           players={view.allPlayers}
-          onAdd={addPlayer}
+          onAdd={async (entry) => {
+            const player = await addPlayer(entry);
+            setAddedId(player.id);
+            return player;
+          }}
         />
       )}
       {typeof openModal === 'object' && openModal?.kind === 'edit' && (
