@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ProgramItem } from '../../api/types.ts';
+import { TEAM_MODALITY, type ProgramItem } from '../../api/types.ts';
 import { Modal } from '../../components/Modal.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { Field } from '../../components/ui/form.tsx';
@@ -79,6 +79,10 @@ export function CellModal({
         : (events.at(0)?.key ?? '')),
   );
   const event = events.find((entry) => entry.key === competition);
+  // Equipos: its groups go encounter by encounter (each one lasts an encounter), never whole.
+  const teams = event?.modality === TEAM_MODALITY;
+  const matchWord = teams ? 'encuentro' : 'partido';
+  const matchWords = teams ? 'encuentros' : 'partidos';
   const firstFreeGroup = () => {
     const taken = placed.groups.get(competition) ?? new Set<number>();
     for (let index = 0; index < (event?.groups ?? 0); index++) if (!taken.has(index)) return index;
@@ -138,8 +142,12 @@ export function CellModal({
   const kinds = KINDS.filter(([value]) =>
     value === 'round'
       ? roundChoices.length > 0
-      : !groupsDone || (item !== undefined && item.kind !== 'round'),
-  );
+      : !(teams && value === 'group') &&
+        (!groupsDone || (item !== undefined && item.kind !== 'round')),
+  ).map(([value, label]): [ProgramItem['kind'], string] => [
+    value,
+    teams && value === 'match' ? 'Encuentro de grupo' : label,
+  ]);
   const [chosenKind, setKind] = useState<ProgramItem['kind'] | null>(item?.kind ?? null);
   // The kind chosen, or the first left (another category may have other things left).
   const kind = kinds.some(([value]) => value === chosenKind)
@@ -235,8 +243,8 @@ export function CellModal({
     : 'Solo este grupo, en esta mesa. Los marcados con ✓ ya están en la programación.';
   const matchCount = freeMatches.reduce((sum, entry) => sum + entry.matchIndexes.length, 0);
   const matchNote = everyGroup
-    ? `Van los ${plural(matchCount, 'partido', 'partidos')} de ${plural(freeMatches.length, 'grupo', 'grupos')} que aún no están en la programación, llenando solas las mesas libres: en esta fila desde esta mesa, y en las siguientes desde la mesa 1 (también las que dejó libres otra categoría). Cada grupo juega a la vez los partidos que no comparten jugador (1-3 y 2-4 en un grupo de 4; uno en un grupo de 3), en su orden de juego: primero ese turno de todos los grupos, luego el siguiente, y así (se agregan rondas si hace falta).`
-    : 'Solo este partido, en esta mesa. En el orden de juego del grupo; los marcados con ✓ ya están en la programación.';
+    ? `Van los ${plural(matchCount, matchWord, matchWords)} de ${plural(freeMatches.length, 'grupo', 'grupos')} que aún no están en la programación, llenando solas las mesas libres: en esta fila desde esta mesa, y en las siguientes desde la mesa 1 (también las que dejó libres otra categoría). Cada grupo juega a la vez los ${matchWords} que no comparten ${teams ? 'equipo' : 'jugador'} (1-3 y 2-4 en un grupo de 4; uno en un grupo de 3), en su orden de juego: primero ese turno de todos los grupos, luego el siguiente, y así (se agregan rondas si hace falta).`
+    : `Solo este ${matchWord}, en esta mesa. En el orden de juego del grupo; los marcados con ✓ ya están en la programación.`;
   // What a new round will take, said before saving.
   const roundNote =
     roundTotal - roundPlaced <= 0
@@ -397,7 +405,7 @@ export function CellModal({
         )}
 
         {kind === 'match' && event && !everyGroup && (
-          <Field id="cell-match" label="Partido" hint={matchNote}>
+          <Field id="cell-match" label={teams ? 'Encuentro' : 'Partido'} hint={matchNote}>
             <select
               id="cell-match"
               value={match}
@@ -408,7 +416,7 @@ export function CellModal({
             >
               {matches.map((_, index) => (
                 <option key={index} value={String(index + 1)}>
-                  {index + 1}.º partido · {groupMatchLabel(event, groupNumber - 1, index)}
+                  {index + 1}.º {matchWord} · {groupMatchLabel(event, groupNumber - 1, index)}
                   {placed.matches
                     .get(competition)
                     ?.has(`${String(groupNumber - 1)}-${String(index)}`)
@@ -466,7 +474,7 @@ export function CellModal({
                 Van{' '}
                 {kind === 'group'
                   ? plural(rowCount, 'grupo', 'grupos')
-                  : plural(rowCount, 'partido', 'partidos')}{' '}
+                  : plural(rowCount, matchWord, matchWords)}{' '}
                 en las mesas libres de esta fila
                 {kind === 'match' && everyGroup ? ' (el siguiente turno de cada grupo)' : ''}; lo
                 que no quepa queda sin programar para ponerlo en otra fila.

@@ -180,7 +180,9 @@ function EventCode({
             ? event.playable
               ? `Sin grupos: se programan las rondas de su llave de ${String(event.rounds.at(0) ?? 2)}.`
               : 'Sin grupos: se programa al tener 2 parejas (con una sola, esa es la campeona).'
-            : `${String(placed)} de ${String(event.groups ?? 0)} grupos programados completos.`}
+            : event.modality === TEAM_MODALITY
+              ? 'Sus grupos se programan encuentro por encuentro (cada uno dura lo de un encuentro).'
+              : `${String(placed)} de ${String(event.groups ?? 0)} grupos programados completos.`}
         </span>
       </p>
       {others.length > 0 && (
