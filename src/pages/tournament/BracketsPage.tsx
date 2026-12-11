@@ -532,7 +532,9 @@ export function BracketsPage() {
           start={
             canEdit &&
             knockout.hasResults && (
-              <span className="flex items-center gap-1.5 text-sm text-neutral-400">
+              // A pill like the buttons: the bar stays over the page when scrolling, and bare
+              // text would mix with what passes under it.
+              <span className="flex h-10 items-center gap-1.5 rounded-full border border-white/10 bg-neutral-900/80 px-4 text-sm text-neutral-400 shadow-lg shadow-black/40 backdrop-blur-md">
                 <Lock className="size-4" aria-hidden="true" />
                 Cuadro cerrado: ya hay resultados
               </span>

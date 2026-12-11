@@ -16,11 +16,12 @@ export function GroupFilterBar({
   byMatchId = false,
   noGroups = false,
 }: GroupFilterBarProps) {
+  // Short enough to fit the box; the title gives the details.
   const placeholder = noGroups
-    ? 'Nr., nombre o n.º de partido: 12, #23…'
+    ? 'Nr., nombre o partido (#23)…'
     : byMatchId
-      ? 'Nr., nombre, grupo o n.º de partido: g3, #23…'
-      : 'Nr., nombre o grupo: 12, Ana, g3…';
+      ? 'Nr., nombre, grupo (g3) o #23…'
+      : 'Nr., nombre o grupo (g3)…';
   const help = noGroups
     ? 'Un número solo (23) busca el jugador con Nr. 23 y el partido 23. Para uno solo: nr 23 (jugador) o #23 (partido). También nombre o liga.'
     : byMatchId
@@ -30,8 +31,9 @@ export function GroupFilterBar({
     <div className="flex justify-end">
       <label className={`relative block w-full ${byMatchId || noGroups ? 'sm:w-80' : 'sm:w-72'}`}>
         <span className="sr-only">Buscar por Nr. o nombre del jugador, o por grupo</span>
+        {/* z-10: the box's blur paints it as a layer, and it would cover the icon. */}
         <Search
-          className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-neutral-500"
+          className="pointer-events-none absolute top-1/2 left-4 z-10 size-4 -translate-y-1/2 text-neutral-500"
           aria-hidden="true"
         />
         <input

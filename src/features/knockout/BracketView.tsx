@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp } from 'lucide-react';
 import { useState } from 'react';
 import type { BracketSlot, KnockoutView } from '../../api/types.ts';
 import { BookBracket, type BookPart } from './BookBracket.tsx';
+import { SegmentedIndicator } from '../../components/ui/SegmentedIndicator.tsx';
 
 /** What to show for a bracket position. */
 export interface SlotInfo {
@@ -129,26 +130,32 @@ export function BracketView({ draw, describe }: BracketViewProps) {
     <div className="flex flex-col gap-5">
       {/* With only the final there are no halves. */}
       {draw.rounds.length > 1 && (
-        <div role="group" aria-label="Parte del cuadro" className="flex flex-wrap gap-2">
+        // The same segmented control as the other pages, with the sliding pill.
+        <div
+          role="radiogroup"
+          aria-label="Parte del cuadro"
+          className="relative flex w-fit max-w-full flex-wrap gap-0.5 rounded-full border border-white/10 bg-neutral-900/60 p-0.5"
+        >
+          <SegmentedIndicator active={part} />
           {parts.map((option) => (
             <button
               key={option.id}
               type="button"
-              aria-pressed={part === option.id}
+              role="radio"
+              aria-checked={part === option.id}
+              data-segment-active={part === option.id}
               onClick={() => {
                 setPart(option.id);
               }}
-              className={`rounded-lg px-3 py-1.5 font-display text-sm font-medium transition-colors ${
-                part === option.id
-                  ? 'bg-primary-600 text-white'
-                  : 'bg-neutral-850 text-neutral-400 hover:text-white'
+              className={`relative rounded-full px-3 py-1 font-display text-[11px] font-semibold tracking-wide uppercase transition-colors ${
+                part === option.id ? 'text-white' : 'text-neutral-400 hover:text-white'
               }`}
             >
               {option.label}
               {option.range && (
                 <span
-                  className={`ml-1.5 text-xs tabular-nums ${
-                    part === option.id ? 'text-primary-900' : 'text-neutral-500'
+                  className={`ml-1.5 tabular-nums ${
+                    part === option.id ? 'text-primary-100' : 'text-neutral-500'
                   }`}
                 >
                   {option.range}

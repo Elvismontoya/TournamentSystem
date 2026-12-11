@@ -12,9 +12,10 @@ export function PlayedCounter({ played, total }: { played: number; total: number
 
 /**
  * The bar under the section header of Grupos, Partidos and Llaves, the same in all three: on
- * the left a filter or a note, on the right the actions and then the search. It stays
- * under the top bar (h-16 + its border) while scrolling; the strip itself is see-through and
- * lets clicks pass, only its contents take them.
+ * the left a filter or a note, on the right the actions and then the search. From sm up it
+ * stays under the top bar (h-16 + its border) while scrolling; on a phone it scrolls away,
+ * since its rows of buttons would cover a good part of the screen. The strip itself is
+ * see-through and lets clicks pass, only its contents take them.
  */
 export function PageToolbar({
   start,
@@ -26,7 +27,7 @@ export function PageToolbar({
   search?: ReactNode;
 }) {
   return (
-    <div className="pointer-events-none sticky top-[65px] z-10 -my-3 flex flex-wrap items-center justify-between gap-3 py-3 [&_input]:shadow-lg [&_input]:shadow-black/40">
+    <div className="pointer-events-none z-10 -my-3 sm:sticky sm:top-[65px] flex flex-wrap items-center justify-between gap-3 py-3 [&_input]:shadow-lg [&_input]:shadow-black/40">
       <div className="pointer-events-auto">{start}</div>
       {/* On the right, also when it doesn't fit beside the filter and goes to its own row. */}
       <div className="ml-auto flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">

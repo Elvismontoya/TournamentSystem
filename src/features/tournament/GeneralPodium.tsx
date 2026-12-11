@@ -24,12 +24,24 @@ const STEPS: Partial<Record<number, { height: string; tone: string }>> = {
 
 const total = (league: LeagueMedals) => league.gold + league.silver + league.bronze;
 
+/** The same words ignoring case and accents: «JARDÍN» and «Jardin». */
+function sameText(a: string | null, b: string): boolean {
+  const plain = (text: string) =>
+    text
+      .normalize('NFD')
+      .replace(/\p{Diacritic}/gu, '')
+      .toLowerCase()
+      .trim();
+  return a !== null && plain(a) === plain(b);
+}
+
 /** One step of the podium: the league's code over its block with its place. */
 function Step({ league }: { league: LeagueMedals }) {
   const step = STEPS[league.position] ?? STEPS[3];
   return (
     <li className="flex w-24 flex-col items-center gap-1.5 sm:w-32" title={league.name}>
-      <span className="max-w-full truncate font-poster text-xl leading-none tracking-tight text-white uppercase">
+      {/* leading-tight, not none: `truncate` clips, and the accent of «AMAGÁ» would be cut. */}
+      <span className="max-w-full truncate font-poster text-xl leading-tight tracking-tight text-white uppercase">
         {league.code ?? league.name}
       </span>
       <div
@@ -173,7 +185,10 @@ export function GeneralPodium({ competitions }: { competitions: CategoryView[] }
                     <td className="py-1.5 text-neutral-500 tabular-nums">{league.position}</td>
                     <td className="max-w-0 truncate py-1.5 pr-2" title={league.name}>
                       {league.code && <b className="mr-1.5 text-white">{league.code}</b>}
-                      <span className="text-neutral-400">{league.name}</span>
+                      {/* Once when the code already is the name («AMAGÁ AMAGÁ»). */}
+                      {!sameText(league.code, league.name) && (
+                        <span className="text-neutral-400">{league.name}</span>
+                      )}
                     </td>
                     {MEDALS.map(({ key }) => (
                       <td key={key} className="py-1.5 text-center tabular-nums">

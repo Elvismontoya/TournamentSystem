@@ -559,7 +559,7 @@ export function ParticipantsPage() {
               type="search"
               autoComplete="off"
               spellCheck={false}
-              placeholder="Nr., nombre o liga: 12, Ana, Antioquia…"
+              placeholder="Nr., nombre o liga…"
               value={query}
               onChange={(event) => {
                 setQuery(event.target.value);
