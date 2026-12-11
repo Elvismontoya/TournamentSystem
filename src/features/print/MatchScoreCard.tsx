@@ -117,7 +117,7 @@ export interface ScoreGridProps {
   sides: [ScoreCardSide, ScoreCardSide];
   /** Best of N games: the rows after it (up to minRows) are crossed out. */
   bestOf: number;
-  /** Game rows at least, as the printed form (7); the group's sheet uses just the best of. */
+  /** Game rows at least, as the printed form (7). */
   minRows?: number;
   /** Height of a game row, in mm. */
   rowMm: number;
@@ -260,17 +260,23 @@ export function ScoreGrid({
   );
 }
 
-export function MatchScoreCard({
+/**
+ * The top of a scoresheet: the tournament, then «PLANILLA PARTIDO INDIVIDUAL» with the match
+ * number, event, stage, day, time and table. Shared by the individual and the group sheets.
+ */
+export function SheetHeading({
   tournament,
   matchId,
+  idLabel = 'Match ID:',
   event,
   stage,
-  sides,
-  bestOf,
   schedule = null,
-}: MatchScoreCardProps) {
+}: Pick<MatchScoreCardProps, 'tournament' | 'matchId' | 'event' | 'stage' | 'schedule'> & {
+  /** «Match ID:» on the individual sheet, «Partido:» on the group's (as the federation's). */
+  idLabel?: string;
+}) {
   return (
-    <div className="flex h-[132mm] flex-col gap-[2mm] text-[10px] leading-tight text-black">
+    <>
       {/* The tournament. */}
       <div className="border-2 border-black px-2 py-1 text-center">
         <p className="text-[13px] font-bold uppercase">{tournament.name}</p>
@@ -289,7 +295,7 @@ export function MatchScoreCard({
             >
               PLANILLA PARTIDO INDIVIDUAL
             </td>
-            <td className={`${cell} ${fill} w-[20mm] px-1 text-[11px] font-semibold`}>Match ID:</td>
+            <td className={`${cell} ${fill} w-[20mm] px-1 text-[11px] font-semibold`}>{idLabel}</td>
             <td colSpan={2} className={`${cell} text-center text-[15px] font-bold`}>
               {matchId}
             </td>
@@ -325,6 +331,28 @@ export function MatchScoreCard({
           </tr>
         </tbody>
       </table>
+    </>
+  );
+}
+
+export function MatchScoreCard({
+  tournament,
+  matchId,
+  event,
+  stage,
+  sides,
+  bestOf,
+  schedule = null,
+}: MatchScoreCardProps) {
+  return (
+    <div className="flex h-[132mm] flex-col gap-[2mm] text-[10px] leading-tight text-black">
+      <SheetHeading
+        tournament={tournament}
+        matchId={matchId}
+        event={event}
+        stage={stage}
+        schedule={schedule}
+      />
 
       {/* Players and games. */}
       <ScoreGrid
