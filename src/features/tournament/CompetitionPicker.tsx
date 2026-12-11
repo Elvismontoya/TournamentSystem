@@ -1,6 +1,6 @@
 import { Check, ChevronDown, Lock } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { Division } from '../../api/types.ts';
+import { categoriesOf, type Division, type Player, type PlayedModality } from '../../api/types.ts';
 import { MODALITIES } from '../../constants/catalog.ts';
 import type { Tournament } from './useTournament.ts';
 
@@ -13,6 +13,39 @@ const DIVISION_ORDER: Division[] = ['Masculino', 'Femenino', 'Mixto'];
 /** Players (pairs, in doubles) of these competitions. */
 const sumRegistered = (competitions: { registered: number }[]) =>
   competitions.reduce((total, competition) => total + competition.registered, 0);
+
+/** Does the player sign up for that modality (doubles, mixed and teams: with a code)? */
+function playsModality(player: Player, modality: PlayedModality): boolean {
+  const { modalities } = player;
+  if (modality === 'Individual') return modalities.individual;
+  if (modality === 'Dobles') return modalities.doubles !== null;
+  if (modality === 'Dobles mixtos') return modalities.mixed !== null;
+  return modalities.team !== null;
+}
+
+/**
+ * Has the competition anyone: players, pairs or teams registered, or (doubles and teams) players
+ * signed up for it whose pairs or teams aren't formed yet.
+ */
+function hasPlayers(
+  competition: {
+    modality: PlayedModality;
+    category: string;
+    division: Division;
+    registered: number;
+  },
+  players: Player[],
+): boolean {
+  if (competition.registered > 0) return true;
+  const gender =
+    competition.division === 'Masculino' ? 'M' : competition.division === 'Femenino' ? 'F' : null;
+  return players.some(
+    (player) =>
+      playsModality(player, competition.modality) &&
+      categoriesOf(player).includes(competition.category) &&
+      (gender === null || player.gender === gender),
+  );
+}
 
 /** A button that opens a small menu below it; closes on Escape, a click outside or a choice. */
 function Menu({
@@ -130,8 +163,17 @@ export function CompetitionPicker({ tournament }: { tournament: Tournament }) {
   const { competitions, view, selectCategory, data } = tournament;
   const shown = competitions.find((competition) => competition.name === view.category);
   const modality = shown?.modality ?? view.competition.modality;
-  // The division menus are those of the modality shown.
-  const ofModality = competitions.filter((competition) => competition.modality === modality);
+  // The division menus are those of the modality shown, with only its categories that have
+  // players (pairs, teams) — and the one shown, even empty. With nobody registered in the
+  // modality yet, all of them (there is nothing else to choose from).
+  const allOfModality = competitions.filter((competition) => competition.modality === modality);
+  const peopled = allOfModality.filter((competition) => hasPlayers(competition, data.players));
+  const ofModality =
+    peopled.length > 0
+      ? allOfModality.filter(
+          (competition) => peopled.includes(competition) || competition.name === view.category,
+        )
+      : allOfModality;
   const divisions = DIVISION_ORDER.filter((division) =>
     ofModality.some((competition) => competition.division === division),
   );
