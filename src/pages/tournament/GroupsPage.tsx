@@ -13,9 +13,16 @@ import { Link, useOutletContext } from 'react-router-dom';
 import { ApiError } from '../../api/client.ts';
 import {
   isDirectKnockout,
+  isTeam,
+  isTeamCompetition,
+  participantBib,
+  participantDelegation,
+  participantName,
+  participantRanking,
+  teamSize,
   type DrawPreview,
   type GroupView,
-  type Player,
+  type Participant,
   type Scoring,
 } from '../../api/types.ts';
 import { Modal } from '../../components/Modal.tsx';
@@ -83,7 +90,10 @@ function DrawSetup({
   const [preview, setPreview] = useState<DrawPreview | null>(null);
   const [drawing, setDrawing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const playerCount = view.players.length;
+  // Equipos draws its teams; Individual, its players.
+  const teams = isTeamCompetition(view.competition);
+  const playerCount = teams ? view.teams.length : view.players.length;
+  const nouns = teams ? 'equipos' : 'jugadores';
 
   useEffect(() => {
     let active = true;
@@ -111,19 +121,23 @@ function DrawSetup({
         title={onCancel ? 'Volver a sortear grupos' : 'Grupos'}
         text={
           onCancel
-            ? 'Elige de nuevo los jugadores por grupo. Los grupos actuales se reemplazan solo al sortear.'
+            ? `Elige de nuevo los ${nouns} por grupo. Los grupos actuales se reemplazan solo al sortear.`
             : 'Sortea los grupos para empezar la fase de grupos.'
         }
       />
 
       <Card className="flex flex-col gap-6">
         <div>
-          <h3 className="font-semibold">Jugadores por grupo</h3>
+          <h3 className="font-semibold">{teams ? 'Equipos' : 'Jugadores'} por grupo</h3>
           <p className="mt-1 text-sm text-neutral-400">
             Ningún grupo pasa de este tamaño: si no da exacto, algunos quedan con uno menos (y solo
             si eso dejara grupos de menos de {minGroupSize}, alguno queda con uno más).
           </p>
-          <div role="group" aria-label="Jugadores por grupo" className="mt-3 flex flex-wrap gap-2">
+          <div
+            role="group"
+            aria-label={`${teams ? 'Equipos' : 'Jugadores'} por grupo`}
+            className="mt-3 flex flex-wrap gap-2"
+          >
             {sizeOptions.map((size) => (
               <button
                 key={size}
@@ -146,7 +160,7 @@ function DrawSetup({
 
         <div className="grid gap-4 sm:grid-cols-3">
           {[
-            ['Jugadores', String(playerCount)],
+            [teams ? 'Equipos' : 'Jugadores', String(playerCount)],
             ['Grupos', current ? describeSizes(current.sizes) : '…'],
             ['Clasifican', `${String(qualifiersPerGroup)} por grupo`],
           ].map(([label, value]) => (
@@ -164,7 +178,14 @@ function DrawSetup({
         <div>
           <h3 className="font-semibold">Cabezas de serie</h3>
           <p className="mt-1 text-sm text-neutral-400">
-            {seeded ? (
+            {seeded && teams ? (
+              <>
+                Los {current?.groupCount ?? '…'} mejores equipos por ranking (la suma del de sus{' '}
+                {teamSize(view.settings.teamSystem).positions} mejores jugadores) encabezan un grupo
+                cada uno. El resto se reparte en serpiente por ranking, separando a los de la misma
+                delegación cuando se puede.
+              </>
+            ) : seeded ? (
               <>
                 Los {current?.groupCount ?? '…'} primeros del ranking encabezan un grupo cada uno
                 (jugador 1 del grupo). El resto se reparte en serpiente por ranking: la fila
@@ -173,7 +194,7 @@ function DrawSetup({
               </>
             ) : (
               <>
-                Desactivadas en Configuración: todos los jugadores se reparten al azar, sin mirar el
+                Desactivadas en Configuración: todos los {nouns} se reparten al azar, sin mirar el
                 ranking, separando a los de la misma delegación siempre que se pueda.
               </>
             )}
@@ -188,9 +209,11 @@ function DrawSetup({
                   {index + 1}
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate font-medium text-white">{player.name}</p>
+                  <p className="truncate font-medium text-white">{participantName(player)}</p>
                   <p className="text-xs text-neutral-500">
-                    Grupo {index + 1} · ranking {player.ranking ?? '—'}
+                    Grupo {index + 1} · ranking{' '}
+                    {participantRanking(player, teamSize(view.settings.teamSystem).positions) ??
+                      '—'}
                   </p>
                 </div>
               </li>
@@ -295,6 +318,7 @@ function GroupMatrix({
   groupIndex,
   groups,
   players,
+  teams,
   seedIds,
   qualifiersPerGroup,
   scoring,
@@ -310,8 +334,10 @@ function GroupMatrix({
   group: GroupView;
   groupIndex: number;
   groups: GroupView[];
-  /** Every registered player, to look them up by Nr. when editing. */
-  players: Player[];
+  /** Every registered player, to look them up by Nr. when editing (Equipos: its teams). */
+  players: Participant[];
+  /** Equipos: the group holds teams. */
+  teams: boolean;
   /** Ids of the seeded players (top of the ranking, one per group). */
   seedIds: string[];
   qualifiersPerGroup: number;
@@ -356,7 +382,7 @@ function GroupMatrix({
             onClick={() => {
               setEditing(true);
             }}
-            aria-label={`Editar jugadores del grupo ${group.name}`}
+            aria-label={`Editar ${teams ? 'equipos' : 'jugadores'} del grupo ${group.name}`}
             className="flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-neutral-400 hover:bg-neutral-800 hover:text-white"
           >
             <Pencil className="size-3.5" aria-hidden="true" />
@@ -375,7 +401,7 @@ function GroupMatrix({
           <Badge tone="secondary">Completo</Badge>
         ) : (
           <Badge>
-            {finished} de {total} partidos
+            {finished} de {total} {teams ? 'encuentros' : 'partidos'}
           </Badge>
         )}
       </header>
@@ -387,6 +413,7 @@ function GroupMatrix({
             groupIndex={groupIndex}
             groups={groups}
             players={players}
+            teams={teams}
             minSize={minSize}
             maxSize={maxSize}
             onSave={async (playerIds) => {
@@ -407,12 +434,13 @@ function GroupMatrix({
               style={{ minWidth: `${String(13 + group.players.length * 3.75 + 5)}rem` }}
             >
               <caption className="sr-only">
-                Resultados del grupo {group.name}: cada fila es un jugador y cada columna su rival
+                Resultados del grupo {group.name}: cada fila es un {teams ? 'equipo' : 'jugador'} y
+                cada columna su rival
               </caption>
               <thead>
                 <tr className="border-y border-white/10 font-display text-xs text-neutral-500">
                   <th scope="col" className="py-2 pl-4 text-left font-medium">
-                    Jugador
+                    {teams ? 'Equipo' : 'Jugador'}
                   </th>
                   {group.players.map((player, index) => (
                     <th
@@ -420,7 +448,7 @@ function GroupMatrix({
                       scope="col"
                       className="w-[3.75rem] py-2 text-center font-medium"
                     >
-                      <abbr title={`Contra ${player.name}`} className="no-underline">
+                      <abbr title={`Contra ${participantName(player)}`} className="no-underline">
                         {index + 1}
                       </abbr>
                     </th>
@@ -452,7 +480,7 @@ function GroupMatrix({
                       >
                         <span className="flex min-w-0 items-center gap-1.5">
                           <GroupPosition value={row.number} />
-                          <PlayerBib value={row.player.bib} />
+                          {!isTeam(row.player) && <PlayerBib value={participantBib(row.player)} />}
                           <span className="flex min-w-0 flex-col leading-tight">
                             <span className="flex min-w-0 items-center gap-1.5">
                               <span
@@ -461,9 +489,9 @@ function GroupMatrix({
                                     ? 'rounded bg-tertiary-500/20 px-1 font-semibold text-tertiary-200'
                                     : 'text-neutral-100'
                                 }`}
-                                title={row.player.name}
+                                title={participantName(row.player)}
                               >
-                                {row.player.name}
+                                {participantName(row.player)}
                               </span>
                               {seedIds.includes(row.player.id) && (
                                 <span
@@ -476,9 +504,9 @@ function GroupMatrix({
                             </span>
                             <span
                               className="truncate text-xs text-neutral-500"
-                              title={row.player.delegation}
+                              title={participantDelegation(row.player)}
                             >
-                              {row.player.delegation}
+                              {participantDelegation(row.player)}
                             </span>
                           </span>
                         </span>
@@ -568,13 +596,14 @@ function GroupMatrix({
                 <span className="text-neutral-300">
                   Clasifican:{' '}
                   <span className="font-medium text-white">
-                    {qualified.map((player) => player.name).join(' y ')}
+                    {qualified.map((player) => participantName(player)).join(' y ')}
                   </span>
                 </span>
               </>
             ) : (
               <span className="text-neutral-500">
-                Faltan {total - finished} partidos para definir los clasificados.
+                Faltan {total - finished} {teams ? 'encuentros' : 'partidos'} para definir los
+                clasificados.
               </span>
             )}
           </footer>
@@ -587,7 +616,10 @@ function GroupMatrix({
 export function GroupsPage() {
   const tournament = useOutletContext<Tournament>();
   const { view, canEdit, setGroupPlayers, setTieOrder } = tournament;
-  const { players, seedIds, settings, groupStage } = view;
+  const { seedIds, settings, groupStage } = view;
+  const teams = isTeamCompetition(view.competition);
+  // Who plays the groups: the players (Individual) or the teams (Equipos).
+  const players: Participant[] = teams ? view.teams : view.players;
   const knockoutStarted = view.knockout?.hasResults ?? false;
   const [query, setQuery] = useState('');
   // "Volver a sortear" goes back to the draw setup to choose the group size again.
@@ -745,7 +777,7 @@ export function GroupsPage() {
 
       {visibleGroups.length === 0 ? (
         <p className="rounded-3xl border border-dashed border-white/15 px-5 py-8 text-center text-sm text-neutral-400">
-          Ningún jugador ni grupo coincide con «{query}».
+          Ningún {teams ? 'equipo' : 'jugador'} ni grupo coincide con «{query}».
         </p>
       ) : (
         // As many groups a row as fit whole: each table needs about 32rem (groups of 5-6, with
@@ -765,6 +797,7 @@ export function GroupsPage() {
                 groupIndex={groupIndex}
                 groups={groups}
                 players={players}
+                teams={teams}
                 seedIds={seedIds}
                 qualifiersPerGroup={settings.qualifiersPerGroup}
                 scoring={settings.scoring}
@@ -795,8 +828,9 @@ export function GroupsPage() {
             Sin grupo ({withoutGroup.length})
           </h3>
           <p className="mt-1 text-sm text-neutral-400">
-            Inscritos después del sorteo o quitados de un grupo a mano. Para ubicarlos, edita un
-            grupo y escribe su Nr. en una posición
+            {teams
+              ? 'Armados después del sorteo o quitados de un grupo a mano. Para ubicarlos, edita un grupo y elígelos en una posición'
+              : 'Inscritos después del sorteo o quitados de un grupo a mano. Para ubicarlos, edita un grupo y escribe su Nr. en una posición'}
             {hasResults ? '.' : ', o vuelve a sortear para repartir a todos.'}
           </p>
           <ul className="mt-3 flex flex-wrap gap-2">
@@ -805,9 +839,9 @@ export function GroupsPage() {
                 key={player.id}
                 className="flex items-center gap-2 rounded-lg bg-neutral-900 px-3 py-1.5 text-sm"
               >
-                <PlayerBib value={player.bib} />
-                <span className="text-neutral-100">{player.name}</span>
-                <span className="text-xs text-neutral-500">{player.delegation}</span>
+                {!isTeam(player) && <PlayerBib value={participantBib(player)} />}
+                <span className="text-neutral-100">{participantName(player)}</span>
+                <span className="text-xs text-neutral-500">{participantDelegation(player)}</span>
               </li>
             ))}
           </ul>

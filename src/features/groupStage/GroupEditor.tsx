@@ -1,7 +1,12 @@
 import { ArrowLeftRight, TriangleAlert, UserMinus } from 'lucide-react';
 import { useId, useState } from 'react';
 import { ApiError } from '../../api/client.ts';
-import type { GroupView, Player } from '../../api/types.ts';
+import {
+  participantDelegation,
+  participantName,
+  type GroupView,
+  type Participant,
+} from '../../api/types.ts';
 import { Button } from '../../components/ui/Button.tsx';
 import { GroupPosition } from './PlayerBadges.tsx';
 
@@ -9,8 +14,10 @@ interface GroupEditorProps {
   group: GroupView;
   groupIndex: number;
   groups: GroupView[];
-  /** Every registered player, to look them up by Nr. */
-  players: Player[];
+  /** Every registered player (looked up by Nr.) or, in Equipos, the competition's teams. */
+  players: Participant[];
+  /** Equipos: each slot picks a team from a list (teams have no Nr.). */
+  teams?: boolean;
   minSize: number;
   maxSize: number;
   /** Saves on the server (which applies the swaps and clears the touched groups' results). */
@@ -18,17 +25,22 @@ interface GroupEditorProps {
   onCancel: () => void;
 }
 
-/** Index of the group a player is in, or null if they have none. */
-function groupOf(groups: GroupView[], player: Player): number | null {
-  const index = groups.findIndex((group) => group.players.some((p) => p.id === player.id));
+/** What a slot holds: a player's Nr., or a team's id. */
+function keyOf(participant: Participant): string {
+  return 'bib' in participant ? String(participant.bib) : participant.id;
+}
+
+/** Index of the group a player (or team) is in, or null if they have none. */
+function groupOf(groups: GroupView[], participant: Participant): number | null {
+  const index = groups.findIndex((group) => group.players.some((p) => p.id === participant.id));
   return index === -1 ? null : index;
 }
 
 interface DraftRow {
   value: string;
-  /** True for "0" or blank: no player in this slot. */
+  /** True for "0" or blank: nobody in this slot. */
   empty: boolean;
-  player: Player | undefined;
+  player: Participant | undefined;
   error: string | null;
   /** Group the player comes from, when it isn't this one; null if none. */
   fromGroup: number | null;
@@ -39,14 +51,16 @@ interface DraftRow {
 /**
  * Edits a group by typing each slot's player Nr. (up to 6 slots); the name and delegation
  * fill in automatically. "0" or blank leaves the slot empty, so groups can have 3-6 players.
- * A player taken from another group is swapped with one leaving this group; players leaving
- * with no spot to fill end up "sin grupo". The preview here mirrors what the server will do.
+ * In Equipos each slot picks a team instead. A player taken from another group is swapped
+ * with one leaving this group; players leaving with no spot to fill end up "sin grupo". The
+ * preview here mirrors what the server will do.
  */
 export function GroupEditor({
   group,
   groupIndex,
   groups,
   players,
+  teams = false,
   minSize: MIN_GROUP_SIZE,
   maxSize: MAX_GROUP_SIZE,
   onSave,
@@ -56,24 +70,29 @@ export function GroupEditor({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [values, setValues] = useState(() =>
-    Array.from({ length: MAX_GROUP_SIZE }, (_, index) =>
-      index < group.players.length ? String(group.players[index]?.bib ?? '') : '',
-    ),
+    Array.from({ length: MAX_GROUP_SIZE }, (_, index) => {
+      const participant = group.players.at(index);
+      return participant ? keyOf(participant) : '';
+    }),
   );
+  const noun = teams ? 'equipo' : 'jugador';
+  const nouns = teams ? 'equipos' : 'jugadores';
 
   const rows: DraftRow[] = values.map((value, slot) => {
     const trimmed = value.trim();
     const base = { value, fromGroup: null, fromNoGroup: false };
-    if (trimmed === '' || Number(trimmed) === 0) {
+    if (trimmed === '' || trimmed === '0' || (!teams && Number(trimmed) === 0)) {
       return { ...base, empty: true, player: undefined, error: null };
     }
-    const player = players.find((candidate) => String(candidate.bib) === trimmed);
+    const player = players.find((candidate) => keyOf(candidate) === trimmed);
     if (!player) {
       return {
         ...base,
         empty: false,
         player,
-        error: `No hay ningún jugador con el Nr. ${trimmed}`,
+        error: teams
+          ? 'Ese equipo ya no está inscrito'
+          : `No hay ningún jugador con el Nr. ${trimmed}`,
       };
     }
     if (values.findIndex((other) => other.trim() === trimmed) !== slot) {
@@ -94,7 +113,7 @@ export function GroupEditor({
   const hasErrors = rows.some((row) => row.error !== null);
   const sizeError =
     newPlayers.length < MIN_GROUP_SIZE || newPlayers.length > MAX_GROUP_SIZE
-      ? `Un grupo necesita entre ${String(MIN_GROUP_SIZE)} y ${String(MAX_GROUP_SIZE)} jugadores (ahora ${String(newPlayers.length)}).`
+      ? `Un grupo necesita entre ${String(MIN_GROUP_SIZE)} y ${String(MAX_GROUP_SIZE)} ${nouns} (ahora ${String(newPlayers.length)}).`
       : null;
   const valid = !hasErrors && sizeError === null;
 
@@ -127,6 +146,11 @@ export function GroupEditor({
   let filled = 0;
   const finalPosition = rows.map((row) => (row.player && !row.error ? ++filled : null));
 
+  const inputClass = (error: boolean) =>
+    `h-8 rounded-md border bg-neutral-850 font-display text-sm font-bold text-primary-200 focus:ring-2 focus:ring-primary-500/30 focus:outline-none ${
+      error ? 'border-red-500/60' : 'border-neutral-700 focus:border-primary-500'
+    }`;
+
   return (
     <form
       onSubmit={(event) => {
@@ -142,8 +166,17 @@ export function GroupEditor({
       className="flex flex-col gap-3 px-5 py-4"
     >
       <p className="text-xs text-neutral-400">
-        Escribe el Nr. del jugador en cada posición; <strong>0</strong> o vacío deja la posición sin
-        jugador. Si el jugador está en otro grupo, se intercambia con el que sale de este.
+        {teams ? (
+          <>
+            Elige el equipo de cada posición; <strong>Sin equipo</strong> la deja vacía. Si el
+            equipo está en otro grupo, se intercambia con el que sale de este.
+          </>
+        ) : (
+          <>
+            Escribe el Nr. del jugador en cada posición; <strong>0</strong> o vacío deja la posición
+            sin jugador. Si el jugador está en otro grupo, se intercambia con el que sale de este.
+          </>
+        )}
       </p>
 
       <ol className="flex flex-col gap-2">
@@ -151,9 +184,14 @@ export function GroupEditor({
           const inputId = `${idPrefix}-${String(slot)}`;
           const swap = swaps[slot];
           const position = finalPosition[slot];
+          const update = (value: string) => {
+            const next = [...values];
+            next[slot] = value;
+            setValues(next);
+          };
           return (
             <li key={slot} className="flex items-start gap-3">
-              <div className="flex items-center gap-2 pt-1.5">
+              <div className="flex min-w-0 items-center gap-2 pt-1.5">
                 {position ? (
                   <GroupPosition value={position} />
                 ) : (
@@ -162,42 +200,71 @@ export function GroupEditor({
                   </span>
                 )}
                 <label htmlFor={inputId} className="sr-only">
-                  Nr. del jugador en la casilla {slot + 1}
+                  {teams ? 'Equipo' : 'Nr. del jugador'} en la casilla {slot + 1}
                 </label>
-                <input
-                  id={inputId}
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={4}
-                  value={row.value}
-                  placeholder="0"
-                  aria-invalid={row.error !== null}
-                  onChange={(event) => {
-                    const next = [...values];
-                    next[slot] = event.target.value.replace(/\D/g, '');
-                    setValues(next);
-                  }}
-                  className={`h-8 w-16 rounded-md border bg-neutral-850 text-center font-display text-sm font-bold text-primary-200 tabular-nums placeholder:text-neutral-700 focus:ring-2 focus:ring-primary-500/30 focus:outline-none ${
-                    row.error ? 'border-red-500/60' : 'border-neutral-700 focus:border-primary-500'
-                  }`}
-                />
+                {teams ? (
+                  <select
+                    id={inputId}
+                    value={row.value}
+                    aria-invalid={row.error !== null}
+                    onChange={(event) => {
+                      update(event.target.value);
+                    }}
+                    className={`${inputClass(row.error !== null)} w-56 max-w-full px-2`}
+                  >
+                    <option value="">Sin equipo</option>
+                    {players.map((team) => {
+                      const origin = groupOf(groups, team);
+                      return (
+                        <option key={team.id} value={team.id}>
+                          {participantName(team)}
+                          {origin === null
+                            ? ' (sin grupo)'
+                            : ` (Grupo ${groups[origin]?.name ?? ''})`}
+                        </option>
+                      );
+                    })}
+                  </select>
+                ) : (
+                  <input
+                    id={inputId}
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={4}
+                    value={row.value}
+                    placeholder="0"
+                    aria-invalid={row.error !== null}
+                    onChange={(event) => {
+                      update(event.target.value.replace(/\D/g, ''));
+                    }}
+                    className={`${inputClass(row.error !== null)} w-16 text-center tabular-nums placeholder:text-neutral-700`}
+                  />
+                )}
               </div>
               <div className="min-w-0 flex-1 pt-1">
                 {row.error ? (
                   <p className="pt-1 text-sm text-red-300">{row.error}</p>
                 ) : row.empty ? (
-                  <p className="pt-1 text-sm text-neutral-600 italic">Sin jugador</p>
+                  <p className="pt-1 text-sm text-neutral-600 italic">Sin {noun}</p>
                 ) : (
                   <>
-                    <p className="truncate text-sm text-neutral-100">{row.player?.name}</p>
-                    <p className="truncate text-xs text-neutral-500">{row.player?.delegation}</p>
+                    {!teams && row.player && (
+                      <p className="truncate text-sm text-neutral-100">
+                        {participantName(row.player)}
+                      </p>
+                    )}
+                    {row.player && (
+                      <p className="truncate text-xs text-neutral-500">
+                        {participantDelegation(row.player)}
+                      </p>
+                    )}
                     {row.fromGroup !== null && (
                       <p className="mt-0.5 flex items-center gap-1 text-xs text-tertiary-300">
                         <ArrowLeftRight className="size-3 shrink-0" aria-hidden="true" />
                         Viene del Grupo {groups[row.fromGroup]?.name}
                         {swap
-                          ? ` · ${swap.name} pasa a ese grupo`
-                          : ' · ese grupo queda con un jugador menos'}
+                          ? ` · ${participantName(swap)} pasa a ese grupo`
+                          : ` · ese grupo queda con un ${noun} menos`}
                       </p>
                     )}
                     {row.fromNoGroup && (
@@ -216,8 +283,8 @@ export function GroupEditor({
       {toNoGroup.length > 0 && (
         <p className="flex items-start gap-2 rounded-lg border border-neutral-700 bg-neutral-850 px-3 py-2 text-xs text-neutral-300">
           <UserMinus className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-          Quedarán sin grupo: {toNoGroup.map((player) => player.name).join(', ')}. Podrás ubicarlos
-          después desde otro grupo.
+          Quedarán sin grupo: {toNoGroup.map((player) => participantName(player)).join(', ')}.
+          Podrás ubicarlos después desde otro grupo.
         </p>
       )}
 
@@ -227,7 +294,7 @@ export function GroupEditor({
             <p className="flex items-start gap-2">
               <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
               {smallGroups.map((index) => `Grupo ${groups[index]?.name ?? ''}`).join(', ')} quedaría
-              con menos de {MIN_GROUP_SIZE} jugadores.
+              con menos de {MIN_GROUP_SIZE} {nouns}.
             </p>
           )}
           {withResults.length > 0 && (

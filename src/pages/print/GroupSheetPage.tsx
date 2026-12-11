@@ -1,6 +1,13 @@
 import { useState } from 'react';
 import { useOutletContext, useParams } from 'react-router-dom';
-import type { GroupView, MatchView, TournamentView } from '../../api/types.ts';
+import {
+  participantBib,
+  participantName,
+  type GroupView,
+  type MatchView,
+  type TournamentView,
+} from '../../api/types.ts';
+import { delegationCodeOf } from '../../features/participants/delegations.ts';
 import { shortDayText } from '../../features/matches/schedule.ts';
 import { ScoreGrid } from '../../features/print/MatchScoreCard.tsx';
 import { competitionTitle } from '../../features/print/report.ts';
@@ -145,10 +152,10 @@ function GroupSheet({
               {group.players.map((player, row) => (
                 <tr key={player.id} className="h-[6.5mm]">
                   <td className="pr-1 text-right text-[8px]">{row + 1}</td>
-                  <td className={`${cell} text-center font-semibold`}>{player.bib}</td>
-                  <td className={`${cell} px-1 font-semibold`}>{player.name}</td>
+                  <td className={`${cell} text-center font-semibold`}>{participantBib(player)}</td>
+                  <td className={`${cell} px-1 font-semibold`}>{participantName(player)}</td>
                   <td className={`${cell} text-center text-[8px] uppercase`}>
-                    {player.delegationCode ?? player.delegation}
+                    {delegationCodeOf(player) ?? ''}
                   </td>
                   {Array.from({ length: size }, (_, column) => (
                     <td

@@ -1,6 +1,12 @@
 import { Info, Lock } from 'lucide-react';
 import type { ReactNode } from 'react';
-import type { Division, Scoring } from '../../api/types.ts';
+import {
+  TEAM_MODALITY,
+  TEAM_SYSTEM_NAME,
+  type Division,
+  type Scoring,
+  type TeamSystem,
+} from '../../api/types.ts';
 import { Field, Input, RequiredMark, Select } from '../../components/ui/form.tsx';
 import {
   CATEGORIES,
@@ -181,7 +187,7 @@ export function GeneralFields({
         onChange={(selected) => {
           set('modalities', selected);
         }}
-        hint="Dobles y dobles mixtos se juegan por llave directa (sin grupos); equipos llegará más adelante."
+        hint="Dobles y dobles mixtos se juegan por llave directa (sin grupos); equipos, por grupos y llaves, encuentro por encuentro."
       />
       <CheckboxGroup
         legend="Categorías"
@@ -334,7 +340,70 @@ export function FormatFields({ idPrefix, values, set, limits }: SectionProps) {
             : 'Lo juegan los perdedores de semifinal. Si no se juega, los dos comparten el 3.er puesto.'}
         </p>
       </div>
+      {values.modalities.includes(TEAM_MODALITY) && (
+        <TeamSystemField idPrefix={idPrefix} values={values} set={set} limits={limits} />
+      )}
     </div>
+  );
+}
+
+const TEAM_SYSTEM_TEXT: Record<TeamSystem, string> = {
+  olimpico:
+    'Equipos de 3 o 4 jugadores; en cada encuentro juegan 3 (A, B, C contra X, Y, Z): cuatro individuales y un dobles.',
+  'olimpico-modificado':
+    'Equipos de 3 o 4 jugadores; en cada encuentro juegan 3: primero el dobles y luego cuatro individuales.',
+  corbillon:
+    'Equipos de 2 a 4 jugadoras o jugadores; en cada encuentro juegan 2 (A, B contra X, Y): cuatro individuales y un dobles.',
+};
+
+/** Equipos: how every encounter between two teams is played (one system for the tournament). */
+function TeamSystemField({ idPrefix, values, set, limits }: SectionProps) {
+  const id = (name: string) => `${idPrefix}-${name}`;
+  const locked = limits.teamSystemLocked;
+  return (
+    <fieldset>
+      <legend className="font-display text-sm font-medium text-neutral-300">
+        Sistema de equipos
+        <RequiredMark />
+      </legend>
+      <div className="mt-2 grid gap-3 sm:grid-cols-3">
+        {(Object.keys(TEAM_SYSTEM_TEXT) as TeamSystem[]).map((system) => {
+          const checked = values.teamSystem === system;
+          return (
+            <label
+              key={system}
+              className={`flex gap-3 rounded-xl border p-3 text-sm transition-colors ${
+                checked ? 'border-primary-500/60 bg-primary-500/10' : 'border-neutral-700'
+              } ${locked ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:border-neutral-500'}`}
+            >
+              <input
+                type="radio"
+                name={id('team-system')}
+                checked={checked}
+                disabled={locked}
+                aria-label={TEAM_SYSTEM_NAME[system]}
+                aria-describedby={id(`team-system-${system}`)}
+                onChange={() => {
+                  set('teamSystem', system);
+                }}
+                className="mt-0.5 size-4 accent-primary-500"
+              />
+              <span>
+                <span className="block font-medium text-white">{TEAM_SYSTEM_NAME[system]}</span>
+                <span id={id(`team-system-${system}`)} className="text-xs text-neutral-400">
+                  {TEAM_SYSTEM_TEXT[system]}
+                </span>
+              </span>
+            </label>
+          );
+        })}
+      </div>
+      <p className="mt-1.5 text-xs text-neutral-500">
+        {locked
+          ? 'Ya hay grupos de equipos sorteados: el sistema no se puede cambiar.'
+          : 'Uno para todo el torneo. Gana el encuentro el equipo que llega primero a 3 partidos.'}
+      </p>
+    </fieldset>
   );
 }
 

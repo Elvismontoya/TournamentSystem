@@ -2,7 +2,13 @@
 // current values, client-side checks and conversion to the API body. The fields are in
 // settingsForm.tsx.
 
-import type { Division, Scoring, SettingsUpdate, TournamentView } from '../../api/types.ts';
+import type {
+  Division,
+  Scoring,
+  SettingsUpdate,
+  TeamSystem,
+  TournamentView,
+} from '../../api/types.ts';
 import { FORMATS, MODALITIES, SPORTS, type CatalogItem } from '../../constants/catalog.ts';
 /** Form values: numbers typed by hand stay as text until saving. */
 export interface SettingsFormValues {
@@ -28,6 +34,8 @@ export interface SettingsFormValues {
   pointsWin: string;
   pointsLoss: string;
   pointsWalkover: string;
+  /** How team encounters are played (Equipos). */
+  teamSystem: TeamSystem;
 }
 
 export type SetValue = <K extends keyof SettingsFormValues>(
@@ -44,6 +52,8 @@ export interface FormLimits {
   /** Knockout results entered: knockout sets and qualifiers are fixed. */
   knockoutRulesLocked: boolean;
   thirdPlaceLocked: boolean;
+  /** A team competition has its groups drawn: the team system is fixed. */
+  teamSystemLocked: boolean;
 }
 
 /** A new tournament: nothing locked. */
@@ -53,6 +63,7 @@ export const NEW_TOURNAMENT_LIMITS: FormLimits = {
   rulesLocked: false,
   knockoutRulesLocked: false,
   thirdPlaceLocked: false,
+  teamSystemLocked: false,
 };
 
 const firstAvailable = (items: CatalogItem[]) => items.find((item) => item.available)?.name ?? '';
@@ -90,6 +101,7 @@ export function newTournamentValues(): SettingsFormValues {
     pointsWin: '2',
     pointsLoss: '1',
     pointsWalkover: '0',
+    teamSystem: 'olimpico',
   };
 }
 
@@ -121,6 +133,7 @@ export function formValuesOf({
     pointsWin: String(settings.pointsWin),
     pointsLoss: String(settings.pointsLoss),
     pointsWalkover: String(settings.pointsWalkover),
+    teamSystem: settings.teamSystem,
   };
 }
 
@@ -201,5 +214,6 @@ export function settingsUpdateOf(values: SettingsFormValues): SettingsUpdate {
     pointsWin: integer(values.pointsWin, 'Victoria'),
     pointsLoss: integer(values.pointsLoss, 'Derrota'),
     pointsWalkover: integer(values.pointsWalkover, 'No presentado (W.O.)'),
+    teamSystem: values.teamSystem,
   };
 }

@@ -17,6 +17,7 @@ import type {
   Program,
   ScheduleTarget,
   SettingsUpdate,
+  Team,
   TournamentData,
   TournamentSummary,
 } from './types.ts';
@@ -85,6 +86,34 @@ export const tournamentsApi = {
     request<{ view: TournamentData; formed: number; warnings: string[] }>(
       'POST',
       `${base(id)}/parejas/desde-etiquetas`,
+    ),
+
+  /**
+   * A team made by hand (2 to 4 players, as the system allows; all men or all women), in the
+   * category chosen: without one, the oldest of its players' own ones.
+   */
+  addTeam: (id: string, playerIds: string[], category?: string) =>
+    request<{ view: TournamentData; added: Team }>('POST', `${base(id)}/equipos`, {
+      playerIds,
+      category,
+    }),
+
+  /** Changes a team's players (once in its groups, only replacements) and/or its category. */
+  updateTeam: (id: string, teamId: string, playerIds: string[], category?: string) =>
+    request<TournamentData>('PUT', `${base(id)}/equipos/${encodeURIComponent(teamId)}`, {
+      playerIds,
+      category,
+    }),
+
+  /** Dissolves a team (its players stay registered); not once it is in its groups. */
+  removeTeam: (id: string, teamId: string) =>
+    request<TournamentData>('DELETE', `${base(id)}/equipos/${encodeURIComponent(teamId)}`),
+
+  /** Forms the teams the registered players' TEAM codes give (those in no team yet). */
+  formLabelTeams: (id: string) =>
+    request<{ view: TournamentData; formed: number; warnings: string[] }>(
+      'POST',
+      `${base(id)}/equipos/desde-etiquetas`,
     ),
 
   /**

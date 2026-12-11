@@ -1,7 +1,7 @@
 // Delegations ("ligas") and their codes as the forms check them before sending; the server
 // checks the same rules again. Also each player's seed in their competition.
 
-import { playersOf, type Pair, type Participant, type Player } from '../../api/types.ts';
+import { playersOf, type Pair, type Participant, type Player, type Team } from '../../api/types.ts';
 
 /** Longest delegation code (same limit as the server). */
 export const MAX_CODE_LENGTH = 10;
@@ -63,11 +63,11 @@ export function codeProblem(
 }
 
 /**
- * "ANTIOQUIA (ANT)", or just the name when there's no code. A pair of two leagues shows both
- * ("ANTIOQUIA (ANT) / BOGOTÁ (BOG)").
+ * "ANTIOQUIA (ANT)", or just the name when there's no code. A pair (or team) of two leagues
+ * shows both ("ANTIOQUIA (ANT) / BOGOTÁ (BOG)").
  */
 export function delegationLabel(
-  participant: Pick<Player, 'delegation' | 'delegationCode'> | Pair,
+  participant: Pick<Player, 'delegation' | 'delegationCode'> | Pair | Team,
 ): string {
   if ('members' in participant) {
     return [...new Set(participant.members.map((member) => delegationLabel(member)))].join(' / ');

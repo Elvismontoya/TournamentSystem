@@ -1,7 +1,7 @@
 import { Printer } from 'lucide-react';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import type { GroupView } from '../../api/types.ts';
+import { participantBib, participantName, type GroupView } from '../../api/types.ts';
 import { Modal } from '../../components/Modal.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { Field, Input } from '../../components/ui/form.tsx';
@@ -192,7 +192,7 @@ export function PrintGroupsModal({
                       return (
                         <p key={position} className="text-neutral-300">
                           {player
-                            ? `${String(player.bib)} · ${player.name}`
+                            ? `${participantBib(player) || '–'} · ${participantName(player)}`
                             : `${String(position + 1)} del Grupo ${group.name}`}
                         </p>
                       );

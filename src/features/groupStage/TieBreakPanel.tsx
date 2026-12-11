@@ -1,13 +1,26 @@
 import { Shuffle, TriangleAlert } from 'lucide-react';
-import type { Scoring, TieCriterion, TieDetail } from '../../api/types.ts';
+import {
+  isTeam,
+  participantName,
+  type Scoring,
+  type TieCriterion,
+  type TieDetail,
+} from '../../api/types.ts';
 
 const DECIDED_BY: Record<TieCriterion, string> = {
   matchPoints: 'Desempatado por los puntos de los partidos entre ellos.',
   sets: 'Desempatado por el cociente de sets entre ellos.',
+  subSets: 'Desempatado por el cociente de sets de los partidos entre ellos.',
   points: 'Desempatado por el cociente de puntos entre ellos.',
   draw: 'Los criterios entre ellos daban igual: el orden se definió por sorteo.',
   unresolved:
     'Sin resolver: los criterios entre ellos dan igual. Hay que definir el orden por sorteo.',
+};
+
+/** In Equipos the "sets" of a tie are the encounters' matches. */
+const TEAM_DECIDED_BY: Partial<Record<TieCriterion, string>> = {
+  matchPoints: 'Desempatado por los puntos de los encuentros entre ellos.',
+  sets: 'Desempatado por el cociente de partidos entre ellos.',
 };
 
 /** Won/lost ratio as shown on scoresheets ("1.667"); "∞" when nothing was lost. */
@@ -33,6 +46,8 @@ export function TieBreakPanel({
   const byDraw = unresolved || tie.decidedBy === 'draw';
   // Without set points (final score only) there is no point ratio.
   const withPoints = scoring === 'points';
+  // Equipos: matches of the encounters, then their sets, then points.
+  const teams = tie.players.some((entry) => isTeam(entry.row.player));
   const title =
     tie.players.length === 3 ? 'Triple empate' : `Empate de ${String(tie.players.length)}`;
 
@@ -43,28 +58,51 @@ export function TieBreakPanel({
         {title} a {tie.points} pts
       </p>
       <p className="mt-1 text-xs text-neutral-400">
-        Se calcula solo con los partidos entre los empatados (los partidos contra los demás del
-        grupo no cuentan): puntos → cociente de sets (ganados ÷ perdidos)
-        {withPoints ? ' → cociente de puntos' : ''}.
+        {teams ? (
+          <>
+            Se calcula solo con los encuentros entre los empatados (los encuentros contra los demás
+            del grupo no cuentan): puntos → cociente de partidos (ganados ÷ perdidos) → cociente de
+            sets
+            {withPoints ? ' → cociente de puntos' : ''}.
+          </>
+        ) : (
+          <>
+            Se calcula solo con los partidos entre los empatados (los partidos contra los demás del
+            grupo no cuentan): puntos → cociente de sets (ganados ÷ perdidos)
+            {withPoints ? ' → cociente de puntos' : ''}.
+          </>
+        )}
       </p>
 
       <div className="mt-3 overflow-x-auto">
         <table className="w-full text-xs">
-          <caption className="sr-only">Resultados entre los jugadores empatados</caption>
+          <caption className="sr-only">
+            Resultados entre los {teams ? 'equipos' : 'jugadores'} empatados
+          </caption>
           <thead>
             <tr className="font-display text-neutral-500">
               <th scope="col" className="pb-1 text-left font-medium">
-                Jugador
+                {teams ? 'Equipo' : 'Jugador'}
               </th>
               <th scope="col" className="pb-1 text-center font-medium">
                 Pts
               </th>
               <th scope="col" className="pb-1 text-center font-medium">
-                Sets
+                {teams ? 'Partidos' : 'Sets'}
               </th>
               <th scope="col" className="pb-1 text-center font-medium">
                 Cociente
               </th>
+              {teams && (
+                <>
+                  <th scope="col" className="pb-1 text-center font-medium">
+                    Sets
+                  </th>
+                  <th scope="col" className="pb-1 text-center font-medium">
+                    Cociente
+                  </th>
+                </>
+              )}
               {withPoints && (
                 <>
                   <th scope="col" className="pb-1 text-center font-medium">
@@ -84,7 +122,7 @@ export function TieBreakPanel({
                   <span className="mr-1.5 font-display text-tertiary-300">
                     {unresolved ? '=' : `${String(index + 1)}.º`}
                   </span>
-                  {entry.row.player.name}
+                  {participantName(entry.row.player)}
                 </th>
                 <td className="py-1.5 text-center text-neutral-200">{entry.matchPoints}</td>
                 <td className="py-1.5 text-center text-neutral-300">
@@ -97,6 +135,22 @@ export function TieBreakPanel({
                 >
                   {ratio(entry.setsWon, entry.setsLost)}
                 </td>
+                {teams && (
+                  <>
+                    <td className="py-1.5 text-center text-neutral-300">
+                      {entry.subSetsWon}-{entry.subSetsLost}
+                    </td>
+                    <td
+                      className={`py-1.5 text-center ${
+                        tie.decidedBy === 'subSets'
+                          ? 'font-semibold text-white'
+                          : 'text-neutral-400'
+                      }`}
+                    >
+                      {ratio(entry.subSetsWon, entry.subSetsLost)}
+                    </td>
+                  </>
+                )}
                 {withPoints && (
                   <>
                     <td className="py-1.5 text-center text-neutral-300">
@@ -121,7 +175,7 @@ export function TieBreakPanel({
         <p
           className={`text-xs font-medium ${unresolved ? 'text-tertiary-300' : 'text-neutral-300'}`}
         >
-          {DECIDED_BY[tie.decidedBy]}
+          {(teams ? TEAM_DECIDED_BY[tie.decidedBy] : undefined) ?? DECIDED_BY[tie.decidedBy]}
         </p>
         {byDraw && onDefineOrder && (
           <button

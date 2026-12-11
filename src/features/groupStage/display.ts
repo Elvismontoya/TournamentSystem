@@ -1,7 +1,7 @@
 // Display helpers (not tournament rules: those live in the backend): the search box, round
 // names and keys for the bracket selects.
 
-import { playersOf, type BracketSlot, type Participant, type Player } from '../../api/types.ts';
+import { isTeam, playersOf, type BracketSlot, type Participant } from '../../api/types.ts';
 
 /** Lowercase without accents, so "mejia" matches "Mejía". */
 function normalize(text: string): string {
@@ -40,7 +40,7 @@ function bibFromQuery(query: string): number | null {
  * True when the group passes the search: "g3" matches that group; a bare number, that group
  * or the one with that Nr.; a name or Nr. search, groups with a matching player.
  */
-export function groupMatchesQuery(group: { name: string; players: Player[] }, query: string) {
+export function groupMatchesQuery(group: { name: string; players: Participant[] }, query: string) {
   const groupNumber = groupNumberFromQuery(query);
   if (groupNumber !== null) return group.name === groupNumber;
   if (group.name === bareNumberFromQuery(query)) return true;
@@ -48,13 +48,17 @@ export function groupMatchesQuery(group: { name: string; players: Player[] }, qu
 }
 
 /**
- * True when the player (or either player of a pair) passes the search (empty = everyone):
- * their Nr. ("12", "nr 12", "#12"), or their name or league containing the text.
+ * True when the player (or a player of a pair or team) passes the search (empty = everyone):
+ * their Nr. ("12", "nr 12", "#12"), or their name or league containing the text; a team, also
+ * by its name ("antioquia 2").
  */
 export function matchesPlayer(participant: Participant, query: string): boolean {
   const needle = normalize(query);
   if (needle === '') return true;
   const bib = bibFromQuery(query);
+  if (bib === null && isTeam(participant) && normalize(participant.name).includes(needle)) {
+    return true;
+  }
   return playersOf(participant).some((player) =>
     bib !== null
       ? player.bib === bib

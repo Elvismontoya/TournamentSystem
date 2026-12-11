@@ -20,7 +20,7 @@ import {
   UsersRound,
   type LucideIcon,
 } from 'lucide-react';
-import type { PlayedModality } from '../api/types.ts';
+import { TEAM_MODALITY, type PlayedModality } from '../api/types.ts';
 import { Fragment, useEffect, useRef } from 'react';
 import {
   Link,
@@ -61,11 +61,19 @@ const SECTIONS: { to: string; label: string; icon: LucideIcon }[] = [
 
 /**
  * The sections, as the competition shown plays: doubles have no groups, so "Grupos" is where
- * their pairs are formed ("Parejas"; "Partidos" only has Llaves). The summary is
- * the whole tournament's: the usual names there.
+ * their pairs are formed ("Parejas"; "Partidos" only has Llaves); teams are formed in their
+ * own section ("Equipos", before Grupos). The summary is the whole tournament's: the usual
+ * names there.
  */
 function sectionsFor(modality: PlayedModality, onSummary: boolean) {
   if (onSummary || modality === 'Individual') return SECTIONS;
+  if (modality === TEAM_MODALITY) {
+    return SECTIONS.flatMap((section) =>
+      section.to === 'grupos'
+        ? [{ to: 'equipos', label: 'Equipos', icon: UsersRound }, section]
+        : [section],
+    );
+  }
   return SECTIONS.map((section) =>
     section.to === 'grupos' ? { ...section, label: 'Parejas', icon: UsersRound } : section,
   );

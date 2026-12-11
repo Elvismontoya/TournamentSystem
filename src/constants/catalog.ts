@@ -30,7 +30,7 @@ export const MODALITIES: CatalogItem[] = [
   { id: 'individual', name: 'Individual', available: true },
   { id: 'dobles', name: 'Dobles', available: true },
   { id: 'dobles-mixtos', name: 'Dobles mixtos', available: true },
-  { id: 'equipos', name: 'Equipos', available: false },
+  { id: 'equipos', name: 'Equipos', available: true },
 ];
 
 /**

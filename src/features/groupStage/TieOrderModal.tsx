@@ -1,10 +1,11 @@
 import { ArrowDown, ArrowUp, LoaderCircle } from 'lucide-react';
 import { useState } from 'react';
 import { ApiError } from '../../api/client.ts';
-import type { TieDetail } from '../../api/types.ts';
+import { isTeam, participantBib, participantName, type TieDetail } from '../../api/types.ts';
 import { Modal } from '../../components/Modal.tsx';
 import { useToast } from '../../components/toast/toastContext.ts';
 import { Button } from '../../components/ui/Button.tsx';
+import { delegationCodeOf } from '../participants/delegations.ts';
 
 /**
  * Sets the order of a tie no criterion breaks (the result of the draw): the organizer puts
@@ -66,7 +67,7 @@ export function TieOrderModal({
         if (!saving) onClose();
       }}
       title={`Desempate por sorteo · Grupo ${groupName}`}
-      description="Ningún criterio separa a estos jugadores. Ordénalos según el sorteo: el primero queda arriba. Así se definen sus puestos y quién clasifica."
+      description="Ningún criterio separa a estos participantes. Ordénalos según el sorteo: el primero queda arriba. Así se definen sus puestos y quién clasifica."
     >
       <ol className="flex flex-col gap-2">
         {order.map((player, index) => {
@@ -81,9 +82,12 @@ export function TieOrderModal({
                 {place}.º
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium text-white">{player.name}</span>
+                <span className="block truncate font-medium text-white">
+                  {participantName(player)}
+                </span>
                 <span className="text-xs text-neutral-400">
-                  Nr. {player.bib} · {player.delegationCode ?? player.delegation}
+                  {isTeam(player) ? '' : `Nr. ${participantBib(player)} · `}
+                  {delegationCodeOf(player) ?? ''}
                 </span>
               </span>
               {qualifies && (
@@ -98,7 +102,7 @@ export function TieOrderModal({
                   onClick={() => {
                     move(index, index - 1);
                   }}
-                  aria-label={`Subir a ${player.name}`}
+                  aria-label={`Subir a ${participantName(player)}`}
                   className="grid size-8 place-items-center rounded-lg text-neutral-400 hover:bg-neutral-800 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent"
                 >
                   <ArrowUp className="size-4" aria-hidden="true" />
@@ -109,7 +113,7 @@ export function TieOrderModal({
                   onClick={() => {
                     move(index, index + 1);
                   }}
-                  aria-label={`Bajar a ${player.name}`}
+                  aria-label={`Bajar a ${participantName(player)}`}
                   className="grid size-8 place-items-center rounded-lg text-neutral-400 hover:bg-neutral-800 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent"
                 >
                   <ArrowDown className="size-4" aria-hidden="true" />

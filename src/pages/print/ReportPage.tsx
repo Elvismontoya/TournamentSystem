@@ -3,10 +3,12 @@ import { useOutletContext } from 'react-router-dom';
 import {
   isDirectKnockout,
   participantBib,
+  participantDelegation,
   participantName,
   type CategoryView,
   type GroupView,
   type TieDetail,
+  type TieStats,
   type TournamentData,
 } from '../../api/types.ts';
 import {
@@ -86,10 +88,12 @@ function Leagues({ data }: { data: TournamentData }) {
   );
 }
 
-/** "Femenino" (individual), "Dobles femenino", "Dobles mixtos". */
+/** "Femenino" (individual), "Dobles femenino", "Dobles mixtos", "Equipos femenino". */
 function medalsTitle({ modality, division }: CategoryView): string {
   if (modality === 'Dobles mixtos') return 'Dobles mixtos';
-  return modality === 'Dobles' ? `Dobles ${division.toLocaleLowerCase('es')}` : division;
+  return modality === 'Dobles' || modality === 'Equipos'
+    ? `${modality} ${division.toLocaleLowerCase('es')}`
+    : division;
 }
 
 /** Medals of one competition (a division, or doubles), as in "MEDALLERÍA". */
@@ -234,20 +238,26 @@ function groupColumns(groups: GroupView[]): GroupColumns {
 const TIE_LABEL: Record<TieDetail['decidedBy'], string> = {
   matchPoints: 'puntos entre los empatados',
   sets: 'sets ganados/perdidos entre los empatados',
+  subSets: 'sets de los partidos entre los empatados',
   points: 'puntos ganados/perdidos entre los empatados',
   draw: 'definido por sorteo',
   unresolved: 'sin resolver (pendiente de sorteo)',
 };
 
+/** What a tie was compared by: points, sets of the matches (Equipos) or sets. */
+function tieRatio(decidedBy: TieDetail['decidedBy'], stats: TieStats): [number, number] {
+  if (decidedBy === 'points') return [stats.pointsWon, stats.pointsLost];
+  if (decidedBy === 'subSets') return [stats.subSetsWon, stats.subSetsLost];
+  return [stats.setsWon, stats.setsLost];
+}
+
 /** How a tie was broken: "Empate a 5 pts · sets…: 51 (5/3), 52 (3/4)". */
 function tieText(tie: TieDetail): string {
   const detail = tie.players
     .map((stats) => {
-      const ratio =
-        tie.decidedBy === 'points'
-          ? `${String(stats.pointsWon)}/${String(stats.pointsLost)}`
-          : `${String(stats.setsWon)}/${String(stats.setsLost)}`;
-      return `${String(stats.row.player.bib)} (${ratio})`;
+      const [won, lost] = tieRatio(tie.decidedBy, stats);
+      const who = participantBib(stats.row.player) || participantName(stats.row.player);
+      return `${who} (${String(won)}/${String(lost)})`;
     })
     .join(', ');
   return `Empate a ${String(tie.points)} pts · ${TIE_LABEL[tie.decidedBy]}: ${detail}`;
@@ -269,9 +279,7 @@ function tieCell(group: GroupView, playerId: string): { top: string; bottom: str
   for (const tie of group.table.ties) {
     const stats = tie.players.find((entry) => entry.row.player.id === playerId);
     if (!stats || tie.decidedBy === 'matchPoints') continue;
-    const byPoints = tie.decidedBy === 'points';
-    const won = byPoints ? stats.pointsWon : stats.setsWon;
-    const lost = byPoints ? stats.pointsLost : stats.setsLost;
+    const [won, lost] = tieRatio(tie.decidedBy, stats);
     return { top: `${String(won)}/${String(lost)}`, bottom: ratioText(won, lost) };
   }
   return null;
@@ -374,11 +382,13 @@ function GroupResults({
               return (
                 <tr key={player.id} className="h-[8mm]">
                   <td className={`${cell} text-center font-bold`}>{row + 1}</td>
-                  <td className={`${cell} text-center font-bold text-blue-700`}>{player.bib}</td>
-                  <td className={`${cell} leading-tight font-bold`}>{player.name}</td>
+                  <td className={`${cell} text-center font-bold text-blue-700`}>
+                    {participantBib(player)}
+                  </td>
+                  <td className={`${cell} leading-tight font-bold`}>{participantName(player)}</td>
                   <td
                     className={`${cell} truncate text-center text-[8px]`}
-                    title={player.delegation}
+                    title={participantDelegation(player)}
                   >
                     {leagueOf(player)}
                   </td>

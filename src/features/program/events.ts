@@ -410,12 +410,13 @@ function roundMatchesOf(
 }
 
 /**
- * The federation's event code: I (individual), D (doubles) or XD (mixed doubles), then the
- * division's letter: "IM", "IF", "DM", "DF", "XD".
+ * The federation's event code: I (individual), D (doubles), XD (mixed doubles) or E (teams),
+ * then the division's letter: "IM", "IF", "DM", "DF", "XD", "EM", "EF".
  */
 function eventPrefix(competition: CategoryView): string {
   if (competition.modality === 'Dobles mixtos') return 'XD';
-  const modality = competition.modality === 'Dobles' ? 'D' : 'I';
+  const modality =
+    competition.modality === 'Dobles' ? 'D' : competition.modality === 'Equipos' ? 'E' : 'I';
   return `${modality}${competition.division.charAt(0)}`;
 }
 

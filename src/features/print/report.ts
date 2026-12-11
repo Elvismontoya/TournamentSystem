@@ -9,7 +9,7 @@ import type {
   GroupStageView,
   KnockoutMatchView,
   MatchView,
-  Pair,
+  Participant,
   PlayedModality,
   Player,
   RankingEntry,
@@ -19,7 +19,7 @@ import { delegationCodeOf } from '../participants/delegations.ts';
 
 /** Women first, as in the federation's books. */
 const DIVISION_ORDER: Division[] = ['Femenino', 'Masculino', 'Mixto'];
-const MODALITY_ORDER: PlayedModality[] = ['Individual', 'Dobles', 'Dobles mixtos'];
+const MODALITY_ORDER: PlayedModality[] = ['Individual', 'Dobles', 'Dobles mixtos', 'Equipos'];
 
 /** A category of the report and its competitions with players (one per division). */
 export interface ReportCategory {
@@ -34,7 +34,7 @@ export function reportCategories(data: TournamentData): ReportCategory[] {
       category,
       competitions: data.categories
         .filter((competition) => competition.category === category && competition.registered > 0)
-        // Individual, then doubles, then mixed doubles; women first in each.
+        // Individual, then doubles, mixed doubles and teams; women first in each.
         .toSorted(
           (a, b) =>
             MODALITY_ORDER.indexOf(a.modality) - MODALITY_ORDER.indexOf(b.modality) ||
@@ -46,7 +46,7 @@ export function reportCategories(data: TournamentData): ReportCategory[] {
 
 /**
  * "FEMENINO SUB 13"; "SUB 13" for a mixed competition; "DOBLES FEMENINO SUB 13" and "DOBLES
- * MIXTOS SUB 13" for doubles.
+ * MIXTOS SUB 13" for doubles; "EQUIPOS FEMENINO SUB 13" for teams.
  */
 export function competitionTitle(
   competition: Pick<CategoryView, 'category' | 'division'> &
@@ -55,9 +55,12 @@ export function competitionTitle(
   if (competition.modality === 'Dobles mixtos') {
     return `Dobles mixtos ${competition.category}`.toLocaleUpperCase('es');
   }
-  const doubles = competition.modality === 'Dobles' ? 'Dobles ' : '';
+  const modality =
+    competition.modality === 'Dobles' || competition.modality === 'Equipos'
+      ? `${competition.modality} `
+      : '';
   const division = competition.division === 'Mixto' ? '' : `${competition.division} `;
-  return `${doubles}${division}${competition.category}`.toLocaleUpperCase('es');
+  return `${modality}${division}${competition.category}`.toLocaleUpperCase('es');
 }
 
 /** A participating delegation ("liga") and its code. */
@@ -81,9 +84,9 @@ export function reportLeagues(players: Player[]): ReportLeague[] {
 
 /**
  * How a player's league shows in the tables: its code, or the name when there's none; a pair
- * of two leagues shows both ("ANT/BOG").
+ * (or team) of two leagues shows both ("ANT/BOG").
  */
-export const leagueOf = (player: Pick<Player, 'delegation' | 'delegationCode'> | Pair) =>
+export const leagueOf = (player: Pick<Player, 'delegation' | 'delegationCode'> | Participant) =>
   'members' in player
     ? (delegationCodeOf(player) ?? '')
     : (player.delegationCode ?? player.delegation);

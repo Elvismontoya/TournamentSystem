@@ -24,6 +24,7 @@ import { ParticipantsPage } from './pages/tournament/ParticipantsPage.tsx';
 import { ProgramPage } from './pages/tournament/ProgramPage.tsx';
 import { RankingPage } from './pages/tournament/RankingPage.tsx';
 import { SettingsPage } from './pages/tournament/SettingsPage.tsx';
+import { TeamsPage } from './pages/tournament/TeamsPage.tsx';
 
 export const router = createBrowserRouter([
   {
@@ -45,6 +46,8 @@ export const router = createBrowserRouter([
           { path: 'participantes', element: <ParticipantsPage /> },
           // Partidos › Grupos (partidos/grupos) and Partidos › Llaves (partidos/llaves).
           { path: 'partidos/:fase?', element: <MatchesPage /> },
+          // Equipos only: where its teams are formed (before Grupos).
+          { path: 'equipos', element: <TeamsPage /> },
           { path: 'grupos', element: <GroupsPage /> },
           { path: 'llaves', element: <BracketsPage /> },
           { path: 'programacion', element: <ProgramPage /> },

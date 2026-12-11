@@ -2,7 +2,7 @@ import type { Division, PlayedModality } from '../../api/types.ts';
 import { categoryAge } from '../participants/pairs.ts';
 import type { ProgramEvent } from './events.ts';
 
-const MODALITY_ORDER: PlayedModality[] = ['Individual', 'Dobles', 'Dobles mixtos'];
+const MODALITY_ORDER: PlayedModality[] = ['Individual', 'Dobles', 'Dobles mixtos', 'Equipos'];
 const DIVISION_ORDER: Division[] = ['Masculino', 'Femenino', 'Mixto'];
 
 /** A column of the table: a modality in a division ("Dobles · Femenino"). */

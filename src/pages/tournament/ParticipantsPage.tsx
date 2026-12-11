@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
-import { categoriesOf, isDirectKnockout, type Player } from '../../api/types.ts';
+import { categoriesOf, isDirectKnockout, isTeamCompetition, type Player } from '../../api/types.ts';
 import { Button } from '../../components/ui/Button.tsx';
 import { Pagination } from '../../components/ui/Pagination.tsx';
 import { SectionHeader } from '../../components/ui/SectionHeader.tsx';
@@ -381,8 +381,9 @@ export function ParticipantsPage() {
     importPlayers,
   } = tournament;
   const { players, seedIds, groupStage, knockout, settings, category } = view;
-  // A doubles competition has pairs, not players: its list is the pairs section below.
-  const pairsShown = isDirectKnockout(view.competition);
+  // A doubles (or team) competition has pairs (teams), not players: every player is listed,
+  // and its pairs and teams are in their own sections.
+  const pairsShown = isDirectKnockout(view.competition) || isTeamCompetition(view.competition);
   // The top players by ranking head one group each (decided by the server).
   const SEEDS = seedIds.length;
   const [openModal, setOpenModal] = useState<OpenModal>(null);
@@ -844,11 +845,20 @@ export function ParticipantsPage() {
       </p>
 
       {/* The pairs are formed in each doubles competition (its "Parejas" section). */}
-      {settings.modalities.some((modality) => modality !== 'Individual') && (
+      {settings.modalities.some(
+        (modality) => modality === 'Dobles' || modality === 'Dobles mixtos',
+      ) && (
         <p className="flex items-start gap-2 text-sm text-neutral-400">
           <Users className="mt-0.5 size-4 shrink-0 text-primary-300" aria-hidden="true" />
           Las parejas de dobles y mixtos se arman en la sección Parejas: elige Dobles o Dobles
           mixtos en «Modalidad», arriba.
+        </p>
+      )}
+      {/* The teams, in a team competition's "Equipos" section. */}
+      {settings.modalities.includes('Equipos') && (
+        <p className="flex items-start gap-2 text-sm text-neutral-400">
+          <Users className="mt-0.5 size-4 shrink-0 text-primary-300" aria-hidden="true" />
+          Los equipos se arman en la sección Equipos: elige Equipos en «Modalidad», arriba.
         </p>
       )}
 

@@ -66,7 +66,11 @@ export function programClashes(data: TournamentData): ProgramClashes {
       for (const match of group.matches) {
         seat(
           match.schedule,
-          match.players.map((position) => group.players.at(position) ?? null),
+          // Every player of a team counts.
+          match.players.flatMap((position) => {
+            const participant = group.players.at(position);
+            return participant ? playersOf(participant) : [];
+          }),
           `${competition.name} · Grupo ${group.name}`,
         );
       }

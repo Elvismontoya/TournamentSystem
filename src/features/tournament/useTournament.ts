@@ -2,7 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../api/client.ts';
 import { useAuth } from '../auth/authContext.ts';
 import { tournamentsApi } from '../../api/tournaments.ts';
-import { categoriesOf, isDirectKnockout, participantRanking } from '../../api/types.ts';
+import {
+  categoriesOf,
+  isDirectKnockout,
+  isTeamCompetition,
+  participantRanking,
+  teamSize,
+} from '../../api/types.ts';
 import type {
   PairModality,
   PlayedModality,
@@ -83,6 +89,17 @@ export interface Tournament {
   removePair: (pairId: string) => Promise<void>;
   /** Forms the pairs of the saved DB/DX labels. Throws ApiError. */
   formLabelPairs: () => Promise<{ formed: number; warnings: string[] }>;
+  /**
+   * A team made by hand, in the category chosen (default: the oldest of its players' own ones).
+   * Throws ApiError (genders, already in a team, too few players…) for the form.
+   */
+  addTeam: (playerIds: string[], category?: string) => Promise<void>;
+  /** Changes a team's players and/or its category (kept when not sent). Throws ApiError. */
+  updateTeam: (teamId: string, playerIds: string[], category?: string) => Promise<void>;
+  /** Dissolves a team. Throws ApiError (it is in its groups). */
+  removeTeam: (teamId: string) => Promise<void>;
+  /** Forms the teams of the saved TEAM codes. Throws ApiError. */
+  formLabelTeams: () => Promise<{ formed: number; warnings: string[] }>;
   previewImport: (
     rows: string[][],
     categoryMap: CategoryMap,
@@ -135,6 +152,7 @@ const EMPTY_CATEGORY: Omit<CategoryView, 'name' | 'category' | 'division'> = {
   modality: 'Individual',
   registered: 0,
   pairs: [],
+  teams: [],
   withoutBracket: [],
   seedIds: [],
   groupStage: null,
@@ -168,6 +186,7 @@ export function viewOf(data: TournamentData, key: string): TournamentView {
     category: '',
     division: 'Mixto' as const,
   };
+  const teamRanked = teamSize(data.settings.teamSystem).positions;
   return {
     id: data.id,
     name: data.name,
@@ -184,8 +203,14 @@ export function viewOf(data: TournamentData, key: string): TournamentView {
       (a, b) => (participantRanking(b) ?? -1) - (participantRanking(a) ?? -1),
     ),
     withoutBracket: competition.withoutBracket,
+    // Seeded by the sum of their best rankings (3, or 2 in Corbillon).
+    teams: competition.teams.toSorted(
+      (a, b) =>
+        (participantRanking(b, teamRanked) ?? -1) - (participantRanking(a, teamRanked) ?? -1),
+    ),
     allPlayers: data.players,
     allPairs: data.pairs,
+    allTeams: data.teams,
     nextBib: data.nextBib,
     seedIds: competition.seedIds,
     groupStage: competition.groupStage,
@@ -379,13 +404,16 @@ export function useTournament(
 
   const id = tournamentId;
   // Only competitions with registered players are offered (all of them while nobody is
-  // registered); doubles always, as their pairs are formed there (in Parejas). The chosen one,
-  // or the first offered (also when the chosen one empties).
+  // registered); doubles and teams always, as their pairs and teams are formed there (in
+  // Parejas, Equipos). The chosen one, or the first offered (also when the chosen one empties).
   const withPlayers = data.categories.filter((competition) => competition.registered > 0);
   const offered = (
     withPlayers.length > 0
       ? data.categories.filter(
-          (competition) => competition.registered > 0 || isDirectKnockout(competition),
+          (competition) =>
+            competition.registered > 0 ||
+            isDirectKnockout(competition) ||
+            isTeamCompetition(competition),
         )
       : data.categories
   ).map(({ name, modality, category, division, registered }) => ({
@@ -452,6 +480,21 @@ export function useTournament(
         const result = { formed: 0, warnings: [] as string[] };
         await mutate(async () => {
           const response = await tournamentsApi.formLabelPairs(id);
+          result.formed = response.formed;
+          result.warnings = response.warnings;
+          return response.view;
+        });
+        return result;
+      },
+      addTeam: (playerIds, teamCategory) =>
+        mutate(async () => (await tournamentsApi.addTeam(id, playerIds, teamCategory)).view),
+      updateTeam: (teamId, playerIds, teamCategory) =>
+        mutate(() => tournamentsApi.updateTeam(id, teamId, playerIds, teamCategory)),
+      removeTeam: (teamId) => mutate(() => tournamentsApi.removeTeam(id, teamId)),
+      formLabelTeams: async () => {
+        const result = { formed: 0, warnings: [] as string[] };
+        await mutate(async () => {
+          const response = await tournamentsApi.formLabelTeams(id);
           result.formed = response.formed;
           result.warnings = response.warnings;
           return response.view;

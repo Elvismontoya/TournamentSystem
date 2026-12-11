@@ -38,18 +38,19 @@ const MAX_CODE_LENGTH = 10;
 
 /** Columns of the federation's spreadsheet (the template). */
 const TEMPLATE_ROWS = [
-  ['NUMBER', 'NOMBRE', 'LIGA', 'CÓDIGO', 'GÉNERO', 'RK_POINTS', 'IND', 'DB', 'DX', 'CATEG'],
-  ['1', 'Vanesa Mazo Cardona', 'AMAGÁ', 'AMAGÁ', 'F', '', 'X', '', 'DX1', 'Sub 19'],
-  ['2', 'Martín Puerta Cortes', 'AMAGÁ', 'AMAGÁ', 'M', '1500', 'X', '', 'DX1', 'Sub 19'],
+  ['NUMBER', 'NOMBRE', 'LIGA', 'CÓDIGO', 'GÉNERO', 'RK_POINTS', 'IND', 'DB', 'DX', 'TEAM', 'CATEG'],
+  ['1', 'Vanesa Mazo Cardona', 'AMAGÁ', 'AMAGÁ', 'F', '', 'X', '', 'DX1', '', 'Sub 19'],
+  ['2', 'Martín Puerta Cortes', 'AMAGÁ', 'AMAGÁ', 'M', '1500', 'X', '', 'DX1', '', 'Sub 19'],
 ];
 
-/** "+ Sub 19, individual, DB DM1, DX DX2": what the file adds to a registered player. */
+/** "+ Sub 19, individual, DB DM1, DX DX2, TEAM 101": what the file adds to a registered player. */
 function updateText(update: ImportPreview['updates'][number]): string {
   return [
     ...update.add,
     update.individual && 'individual',
     update.doubles && `DB ${update.doubles}`,
     update.mixed && `DX ${update.mixed}`,
+    update.team && `TEAM ${update.team}`,
   ]
     .filter(Boolean)
     .join(', ');
@@ -464,6 +465,47 @@ export function ImportParticipantsModal({
           </div>
         )}
 
+        {/* Teams the TEAM codes form. */}
+        {preview && preview.teams.length > 0 && errors.length === 0 && (
+          <div
+            role="status"
+            className="rounded-xl border border-secondary-500/30 bg-secondary-500/10 px-4 py-3 text-sm text-secondary-200"
+          >
+            <p className="flex items-center gap-2 font-medium">
+              <CircleCheck className="size-4 shrink-0" aria-hidden="true" />
+              {preview.teams.length === 1
+                ? 'Se forma 1 equipo'
+                : `Se forman ${String(preview.teams.length)} equipos`}{' '}
+              con los códigos TEAM.
+            </p>
+            <ul className="mt-2 flex max-h-40 flex-col gap-0.5 overflow-y-auto pl-6 text-xs text-secondary-300">
+              {preview.teams.map((team) => (
+                <li key={`${team.category}-${team.label}-${team.delegation}`}>
+                  {team.label} · {team.delegation} · Equipos {team.category}:{' '}
+                  {team.names.join(', ')}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {preview && preview.teamNotices.length > 0 && (
+          <div className="rounded-xl border border-tertiary-500/40 bg-tertiary-500/10 px-4 py-3 text-sm text-tertiary-200">
+            <p className="font-medium">
+              Códigos TEAM que no forman equipo (no impiden importar; esos equipos se arman a mano
+              en Equipos):
+            </p>
+            <ul className="mt-2 flex max-h-40 flex-col gap-1 overflow-y-auto text-xs">
+              {preview.teamNotices.map((notice) => (
+                <li key={notice} className="flex items-start gap-2">
+                  <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                  {notice}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {preview && preview.skippedExisting > 0 && (
           <p className="flex items-start gap-2 text-xs text-neutral-400">
             <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
@@ -494,8 +536,7 @@ export function ImportParticipantsModal({
             {preview.skipped === 1
               ? '1 fila no juega nada de este torneo y no se importa'
               : `${String(preview.skipped)} filas no juegan nada de este torneo y no se importan`}{' '}
-            (sin X en IND ni etiqueta DB/DX de una modalidad que se juegue; por ejemplo, solo
-            equipos).
+            (sin X en IND, ni etiqueta DB/DX ni código TEAM de una modalidad que se juegue).
           </p>
         )}
 

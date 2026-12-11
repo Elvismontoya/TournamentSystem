@@ -16,12 +16,14 @@ import { useState } from 'react';
 import { Link, useOutletContext, useParams } from 'react-router-dom';
 import {
   isDirectKnockout,
+  isTeamCompetition,
   participantBib,
   participantDelegation,
   participantName,
+  playersOf,
   type BracketSlot,
   type Pair,
-  type Player,
+  type Participant,
 } from '../../api/types.ts';
 import { Modal } from '../../components/Modal.tsx';
 import { Button } from '../../components/ui/Button.tsx';
@@ -160,7 +162,7 @@ function QualifierList({
   /** Bracket size, to tell whether a position goes top or bottom. */
   size: number;
   /** Per group: 1st, 2nd… once decided (null while pending), as computed by the server. */
-  qualifiers: (Player | null)[][];
+  qualifiers: (Participant | null)[][];
   positionOf: (place: 1 | 2, groupIndex: number) => number | null;
 }) {
   return (
@@ -183,8 +185,8 @@ function QualifierList({
               </span>
               {player ? (
                 <span className="flex min-w-0 flex-1 items-center gap-2">
-                  <PlayerBib value={player.bib} />
-                  <span className="truncate text-neutral-100">{player.name}</span>
+                  <PlayerBib value={participantBib(player)} />
+                  <span className="truncate text-neutral-100">{participantName(player)}</span>
                 </span>
               ) : (
                 <span className="flex-1 text-xs text-neutral-500 italic">Pendiente</span>
@@ -214,7 +216,7 @@ function QualifierLists({
   size,
   both,
 }: {
-  qualifiers: (Player | null)[][];
+  qualifiers: (Participant | null)[][];
   positionOf: (place: 1 | 2, groupIndex: number) => number | null;
   size: number;
   /** Two per group qualify: the 2nd places too. */
@@ -249,6 +251,7 @@ export function BracketsPage() {
   const groups = view.groupStage?.groups;
   // Doubles and mixed doubles: no groups, the pairs go straight into the bracket.
   const direct = isDirectKnockout(view.competition);
+  const teams = isTeamCompetition(view.competition);
   const [editing, setEditing] = useState(false);
   const [printingMatch, setPrintingMatch] = useState(false);
   const [confirmingRedraw, setConfirmingRedraw] = useState(false);
@@ -361,19 +364,33 @@ export function BracketsPage() {
     return {
       label: `${String(slot.place)}.º G${String(slot.groupIndex + 1)}`,
       place: slot.place,
-      player: player ? { name: player.name, delegation: player.delegation, bib: player.bib } : null,
+      // A team shows its name; its first player's Nr. finds it in the manual editor.
+      player: player
+        ? {
+            name: participantName(player),
+            delegation: participantDelegation(player),
+            bib: playersOf(player)[0]?.bib ?? 0,
+          }
+        : null,
     };
   };
 
-  // Manual bracket by Nr.: find which qualifier slot (1.º/2.º of a group) the player holds.
+  // Manual bracket by Nr.: find which qualifier slot (1.º/2.º of a group) the player holds (in
+  // Equipos, the team of the player with that Nr.).
   const resolveQualifierBib = (bib: number): BibResolution => {
-    const player = players.find((candidate) => candidate.bib === bib);
-    if (!player) return { error: `No hay ningún jugador con el Nr. ${String(bib)}.` };
-    const groupIndex = groupList.findIndex((group) =>
-      group.players.some((candidate) => candidate.id === player.id),
-    );
-    if (groupIndex === -1) return { error: `${player.name} no está en ningún grupo.` };
-    const group = groupList[groupIndex];
+    const hasBib = (candidate: Participant) =>
+      playersOf(candidate).some((member) => member.bib === bib);
+    const groupIndex = groupList.findIndex((group) => group.players.some(hasBib));
+    const group = groupList.at(groupIndex);
+    const player = group?.players.find(hasBib);
+    if (groupIndex === -1 || !group || !player) {
+      const registered = players.find((candidate) => candidate.bib === bib);
+      return {
+        error: registered
+          ? `${registered.name} no está en ningún grupo.`
+          : `No hay ningún ${teams ? 'equipo con un jugador' : 'jugador'} con el Nr. ${String(bib)} en los grupos.`,
+      };
+    }
     const groupName = `Grupo ${group.name}`;
     const place = group.qualifiers.findIndex((qualifier) => qualifier?.id === player.id);
     if (place === 0 || place === 1) {
@@ -381,7 +398,7 @@ export function BracketsPage() {
     }
     if (!group.complete) {
       return {
-        error: `El ${groupName} aún no termina: elige el puesto de ${player.name} en la lista.`,
+        error: `El ${groupName} aún no termina: elige el puesto de ${participantName(player)} en la lista.`,
       };
     }
     if (group.qualificationPending) {
@@ -389,7 +406,7 @@ export function BracketsPage() {
         error: `El ${groupName} tiene un empate sin resolver: elige el puesto en la lista.`,
       };
     }
-    return { error: `${player.name} no clasificó (${groupName}).` };
+    return { error: `${participantName(player)} no clasificó (${groupName}).` };
   };
   // In doubles, either player's Nr. finds the pair.
   const resolveBib = direct

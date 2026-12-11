@@ -41,10 +41,11 @@ export function categoriesOf(player: Pick<Player, 'category' | 'categories'>): s
   return player.category === null ? [] : [player.category];
 }
 
-/** "Individual" and the modalities played in pairs. */
-export type PlayedModality = 'Individual' | PairModality;
+/** "Individual", the modalities played in pairs, and teams. */
+export type PlayedModality = 'Individual' | PairModality | typeof TEAM_MODALITY;
 export const PAIR_MODALITIES = ['Dobles', 'Dobles mixtos'] as const;
 export type PairModality = (typeof PAIR_MODALITIES)[number];
+export const TEAM_MODALITY = 'Equipos';
 
 /**
  * Two registered players who play doubles or mixed doubles together, in one category (the
@@ -59,43 +60,98 @@ export interface Pair {
   members: [Player, Player];
 }
 
-/** Who plays a competition: a player (Individual) or a pair (Dobles, Dobles mixtos). */
-export type Participant = Player | Pair;
+/**
+ * Players of a delegation who play the team event together (2 to 4, as the system allows), in
+ * one category. Men's and women's teams are apart (no mixed teams).
+ */
+export interface Team {
+  id: string;
+  modality: typeof TEAM_MODALITY;
+  category: string;
+  /** Its code in the federation's list (column TEAM, "101"); null when made by hand. */
+  label: string | null;
+  /** "ANTIOQUIA", or "ANTIOQUIA 2" when the delegation has more than one in its competition. */
+  name: string;
+  members: Player[];
+}
+
+/** How an encounter between two teams is played (one system for the whole tournament). */
+export const TEAM_SYSTEMS = ['olimpico', 'olimpico-modificado', 'corbillon'] as const;
+export type TeamSystem = (typeof TEAM_SYSTEMS)[number];
+
+export const TEAM_SYSTEM_NAME: Record<TeamSystem, string> = {
+  olimpico: 'Copa olímpica',
+  'olimpico-modificado': 'Copa olímpica modificada',
+  corbillon: 'Copa Corbillon',
+};
+
+/** Players a team has (min-max) and how many play each encounter (A, B, C / X, Y, Z). */
+export function teamSize(system: TeamSystem): { min: number; max: number; positions: number } {
+  return system === 'corbillon'
+    ? { min: 2, max: 4, positions: 2 }
+    : { min: 3, max: 4, positions: 3 };
+}
+
+/**
+ * Who plays a competition: a player (Individual), a pair (Dobles, Dobles mixtos) or a team
+ * (Equipos).
+ */
+export type Participant = Player | Pair | Team;
 
 export function isPair(participant: Participant): participant is Pair {
-  return 'members' in participant;
+  return 'members' in participant && participant.modality !== TEAM_MODALITY;
 }
 
-/** The players of a participant: the player, or the pair's two. */
+export function isTeam(participant: Participant): participant is Team {
+  return 'members' in participant && participant.modality === TEAM_MODALITY;
+}
+
+/** The players of a participant: the player, or the pair's two, or the team's. */
 export function playersOf(participant: Participant): Player[] {
-  return isPair(participant) ? participant.members : [participant];
+  return 'members' in participant ? participant.members : [participant];
 }
 
-/** "Ana Pérez", or "Ana Pérez / Eva Gil" for a pair. */
+/** "Ana Pérez", "Ana Pérez / Eva Gil" for a pair, or the team's name ("ANTIOQUIA 2"). */
 export function participantName(participant: Participant): string {
+  if (isTeam(participant)) return participant.name;
   return playersOf(participant)
     .map((player) => player.name)
     .join(' / ');
 }
 
-/** Nr. of a player, or of both players of a pair ("12 / 15"): pairs have no Nr. of their own. */
+/**
+ * Nr. of a player, or of both players of a pair ("12 / 15"): pairs have no Nr. of their own.
+ * A team has none either: its code ("101"), or nothing.
+ */
 export function participantBib(participant: Participant): string {
+  if (isTeam(participant)) return participant.label ?? '';
   return playersOf(participant)
     .map((player) => String(player.bib))
     .join(' / ');
 }
 
-/** Delegation of a player, or of a pair ("ANDES", or "ANDES / BELLO" for two leagues). */
+/** Delegation of a player, pair or team ("ANDES", or "ANDES / BELLO" for two leagues). */
 export function participantDelegation(participant: Participant): string {
   return [...new Set(playersOf(participant).map((player) => player.delegation))].join(' / ');
 }
 
-/** Ranking used to seed: the player's, or the sum of the pair's two (null if neither has one). */
-export function participantRanking(participant: Participant): number | null {
+/** Players of a team whose rankings make the team's (3; 2 in the Corbillon system). */
+export const TEAM_RANKED_PLAYERS = 3;
+
+/**
+ * Ranking used to seed: the player's, the sum of the pair's two, or the sum of the team's best
+ * `teamRanked` (null if none has one).
+ */
+export function participantRanking(
+  participant: Participant,
+  teamRanked: number = TEAM_RANKED_PLAYERS,
+): number | null {
   const rankings = playersOf(participant)
     .map((player) => player.ranking)
-    .filter((ranking): ranking is number => ranking !== null);
-  return rankings.length === 0 ? null : rankings.reduce((total, ranking) => total + ranking, 0);
+    .filter((ranking): ranking is number => ranking !== null)
+    .sort((a, b) => b - a);
+  const counted = isTeam(participant) ? rankings.slice(0, teamRanked) : rankings;
+  return counted.length === 0 ? null : counted.reduce((total, ranking) => total + ranking, 0);
 }
 
 /** Body of POST /participantes (a player added by hand; the Nr. is assigned). */
@@ -138,7 +194,8 @@ export interface PlayerUpdate {
 /** Points of one set: [first player, second player]; null = not entered yet. */
 export type SetScore = [number | null, number | null];
 
-export interface MatchResult {
+/** What was entered for one match between two players (or pairs). */
+export interface GameResult {
   sets: SetScore[];
   /** Final score in sets ("3-1"), in tournaments scored by sets only. */
   score?: [number | null, number | null];
@@ -146,9 +203,29 @@ export interface MatchResult {
   walkover?: 0 | 1;
 }
 
+/**
+ * Who plays an encounter between two teams, as the captains hand it in: player ids at A, B, C
+ * (side 0) and X, Y, Z (side 1), in that order (A, B / X, Y in Corbillon); null = not yet.
+ */
+export interface TeamLineup {
+  players: [string[] | null, string[] | null];
+  doubles: [[string, string] | null, [string, string] | null];
+}
+
+/**
+ * A match, or an encounter between two teams (`lineup` and `games`; `walkover` = a team that
+ * didn't show up).
+ */
+export interface MatchResult extends GameResult {
+  lineup?: TeamLineup;
+  games?: (GameResult | null)[];
+}
+
 export interface MatchSummary {
-  /** Sets won by each player. */
+  /** Sets won by each player (in an encounter: matches won by each team). */
   sets: [number, number];
+  /** Encounter only: sets won by each team in its decided matches. */
+  subSets?: [number, number];
   /** Game points won by each player in the decided sets. */
   points: [number, number];
   /** Number of sets that count toward the result. */
@@ -176,6 +253,33 @@ export interface MatchView {
   ownSchedule: MatchSchedule | null;
   /** Cards and time-out of each side (A, AR1, AR2, TO). */
   cards: MatchCards;
+  /** Equipos: the encounter (null in the other modalities). */
+  encounter: EncounterView | null;
+}
+
+/** One match of an encounter between two teams. */
+export interface EncounterGameView {
+  /** Its place in the encounter (0 = first match). */
+  index: number;
+  doubles: boolean;
+  /** How each side reads on the scoresheet ("A", "C / A o B", "X o Y"). */
+  labels: [string, string];
+  /** Who plays each side (player ids), as far as the lineup tells; null = not known yet. */
+  players: [string[] | null, string[] | null];
+  result: GameResult;
+  summary: MatchSummary;
+  setWinners: (0 | 1 | null)[];
+  notation: [string, string];
+  /** The encounter was decided before it: it isn't played. */
+  skipped: boolean;
+  cards: MatchCards;
+}
+
+/** An encounter between two teams: its lineup and its five matches. */
+export interface EncounterView {
+  system: TeamSystem;
+  lineup: TeamLineup;
+  games: EncounterGameView[];
 }
 
 /** A match's day, time and table as shown: its own, or the one the program gives it. */
@@ -249,14 +353,19 @@ export type ScheduleTarget =
   | { phase: 'knockout'; round: number; matchIndex: number };
 
 export interface StandingRow {
-  player: Player;
+  /** A player, or a team in Equipos. */
+  player: Participant;
   /** Player's number inside the group (1-6). */
   number: number;
   played: number;
   won: number;
   lost: number;
+  /** Sets won and lost (in Equipos: matches of the encounters). */
   setsFor: number;
   setsAgainst: number;
+  /** Equipos: sets inside the encounters' matches (0 otherwise). */
+  subSetsFor: number;
+  subSetsAgainst: number;
   pointsFor: number;
   pointsAgainst: number;
   /** Group points (per the tournament's settings; by default 2 per win, 1 per loss, 0 per W.O.). */
@@ -271,13 +380,17 @@ export interface StandingRow {
  * Criterion that finally separated a tie: 'draw' when nothing did and the organizer set the
  * order (by a draw); 'unresolved' while that order is missing.
  */
-export type TieCriterion = 'matchPoints' | 'sets' | 'points' | 'draw' | 'unresolved';
+export type TieCriterion = 'matchPoints' | 'sets' | 'subSets' | 'points' | 'draw' | 'unresolved';
 
 export interface TieStats {
   row: StandingRow;
   matchPoints: number;
+  /** In Equipos: matches. */
   setsWon: number;
   setsLost: number;
+  /** Equipos: sets inside the matches. */
+  subSetsWon: number;
+  subSetsLost: number;
   pointsWon: number;
   pointsLost: number;
 }
@@ -292,7 +405,8 @@ export interface TieDetail {
 
 export interface GroupView {
   name: string;
-  players: Player[];
+  /** Its players (Individual) or teams (Equipos). */
+  players: Participant[];
   matches: MatchView[];
   table: { rows: StandingRow[]; ties: TieDetail[] };
   finished: number;
@@ -300,15 +414,15 @@ export interface GroupView {
   complete: boolean;
   hasResults: boolean;
   /** 1st, 2nd… of the group once decided (null while pending). */
-  qualifiers: (Player | null)[];
+  qualifiers: (Participant | null)[];
   /** Finished, but an unresolved tie straddles the qualification cut (needs a draw). */
   qualificationPending: boolean;
 }
 
 export interface GroupStageView {
   groups: GroupView[];
-  /** Registered players not in any group. */
-  withoutGroup: Player[];
+  /** Registered players (or teams) not in any group. */
+  withoutGroup: Participant[];
   played: number;
   total: number;
   hasResults: boolean;
@@ -366,6 +480,8 @@ export interface KnockoutMatchView {
   ownSchedule: MatchSchedule | null;
   /** Cards and time-out of each side (A, AR1, AR2, TO). */
   cards: MatchCards;
+  /** Equipos: the encounter (null in the other modalities). */
+  encounter: EncounterView | null;
 }
 
 export interface KnockoutView extends KnockoutDraw {
@@ -431,6 +547,10 @@ export interface Settings {
   knockoutRulesLocked: boolean;
   /** The match for 3rd place has results: it can't be turned off. */
   thirdPlaceLocked: boolean;
+  /** How an encounter between two teams is played (Equipos). */
+  teamSystem: TeamSystem;
+  /** A team competition has its groups drawn: the system can't change. */
+  teamSystemLocked: boolean;
 }
 
 /** Body of POST /torneos (creation wizard) and PUT /configuracion: name plus every setting. */
@@ -457,6 +577,7 @@ export interface SettingsUpdate {
   pointsWin: number;
   pointsLoss: number;
   pointsWalkover: number;
+  teamSystem: TeamSystem;
 }
 
 /** One tournament in "Mis torneos" (GET /torneos). */
@@ -491,10 +612,12 @@ export interface CategoryView {
   modality: PlayedModality;
   category: string;
   division: Division;
-  /** Players of this competition (pairs, in doubles). */
+  /** Players of this competition (pairs, in doubles; teams, in Equipos). */
   registered: number;
   /** Pairs of this competition (none in Individual). */
   pairs: Pair[];
+  /** Teams of this competition (Equipos only). */
+  teams: Team[];
   /** Pairs formed after the bracket was drawn: not in it until redrawn or put on a bye. */
   withoutBracket: Pair[];
   /**
@@ -516,7 +639,12 @@ export interface CategoryView {
 
 /** Doubles and mixed doubles have no groups: their pairs go straight into the bracket. */
 export function isDirectKnockout(competition: { modality: PlayedModality }): boolean {
-  return competition.modality !== 'Individual';
+  return competition.modality === 'Dobles' || competition.modality === 'Dobles mixtos';
+}
+
+/** Equipos: teams play groups and bracket, encounter by encounter. */
+export function isTeamCompetition(competition: { modality: PlayedModality }): boolean {
+  return competition.modality === TEAM_MODALITY;
 }
 
 /** What the API returns for a tournament: every category's competition. */
@@ -530,6 +658,8 @@ export interface TournamentData {
   players: Player[];
   /** Pairs of doubles and mixed doubles of every category (their players are in `players`). */
   pairs: Pair[];
+  /** Teams of every category (their players are in `players`). */
+  teams: Team[];
   /** Nr. a new player gets if none is given (unique in the whole tournament). */
   nextBib: number;
   /** One competition per modality, category and division. */
@@ -560,10 +690,14 @@ export interface TournamentView {
   pairs: Pair[];
   /** Pairs of this competition not in its drawn bracket (formed after the draw). */
   withoutBracket: Pair[];
+  /** Teams of this competition (Equipos), highest ranking first; none in the others. */
+  teams: Team[];
   /** Players of every category (e.g. to check a Nr. is free). */
   allPlayers: Player[];
   /** Pairs of every competition. */
   allPairs: Pair[];
+  /** Teams of every competition. */
+  allTeams: Team[];
   nextBib: number;
   /** Seeds (players, or pairs in doubles), in seed order. */
   seedIds: string[];
@@ -610,8 +744,8 @@ export interface DrawPreview {
   groupSize: number;
   groupCount: number;
   sizes: number[];
-  /** Players who will head each group, in group order. */
-  seeds: Player[];
+  /** Players (or teams) who will head each group, in group order. */
+  seeds: Participant[];
   /** Match order for each group size present. */
   orders: { size: number; pairs: [number, number][] }[];
 }
@@ -640,6 +774,8 @@ export interface ImportPreview {
     individual?: true;
     doubles?: string;
     mixed?: string;
+    /** Team code given (column TEAM; they had none). */
+    team?: string;
   }[];
   /** Pairs the labels form (same delegation, category and DB/DX label). */
   pairs: { modality: PairModality; category: string; label: string; names: [string, string] }[];
@@ -648,6 +784,10 @@ export interface ImportPreview {
    * those pairs can be made by hand.
    */
   pairNotices: string[];
+  /** Teams the codes form (column TEAM: same delegation, category and code). */
+  teams: { category: string; label: string; delegation: string; names: string[] }[];
+  /** Codes that form no team (too few or too many players, men and women…): made by hand. */
+  teamNotices: string[];
   /** What the import does on its own, without blocking it (a Nr. already taken, changed). */
   notices: string[];
   /** Categories found in the file and where each goes. */

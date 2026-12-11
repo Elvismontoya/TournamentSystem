@@ -1,6 +1,11 @@
 import { ArrowRight, Check, Trophy } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { isDirectKnockout, participantName, type CategoryView } from '../../api/types.ts';
+import {
+  isDirectKnockout,
+  isTeamCompetition,
+  participantName,
+  type CategoryView,
+} from '../../api/types.ts';
 import { Card } from '../../components/ui/Card.tsx';
 
 /** What a competition still lacks, and the section where it's done. */
@@ -32,12 +37,14 @@ function pendingOf(competition: CategoryView): Pending | null {
   if (!groupStage) {
     return { competition, text: 'Falta sortear los grupos', to: 'grupos', progress: 0 };
   }
+  // Teams play encounters (each one of up to 5 matches).
+  const matches = isTeamCompetition(competition) ? 'encuentros' : 'partidos';
   if (groupStage.played < groupStage.total || competition.singleGroup) {
     // The groups are half the way; with a single group, the whole way (there's no bracket).
     const share = competition.singleGroup ? 1 : 0.5;
     return {
       competition,
-      text: `Grupos: ${String(groupStage.played)} de ${String(groupStage.total)} partidos`,
+      text: `Grupos: ${String(groupStage.played)} de ${String(groupStage.total)} ${matches}`,
       to: 'partidos/grupos',
       progress: groupStage.total === 0 ? 0 : (groupStage.played / groupStage.total) * share,
     };
@@ -47,7 +54,7 @@ function pendingOf(competition: CategoryView): Pending | null {
   }
   return {
     competition,
-    text: `Llaves: ${String(knockout.played)} de ${String(knockout.playable)} partidos`,
+    text: `Llaves: ${String(knockout.played)} de ${String(knockout.playable)} ${matches}`,
     to: 'partidos/llaves',
     progress: 0.5 + (knockout.playable === 0 ? 0 : (knockout.played / knockout.playable) * 0.5),
   };
@@ -101,7 +108,12 @@ export function PendingCompetitions({
                   <span className="truncate font-display font-medium text-white">
                     {competition.name}
                     <span className="ml-2 text-xs font-normal text-neutral-500">
-                      {competition.registered} {isDirectKnockout(competition) ? 'parejas' : 'jug.'}
+                      {competition.registered}{' '}
+                      {isDirectKnockout(competition)
+                        ? 'parejas'
+                        : isTeamCompetition(competition)
+                          ? 'equipos'
+                          : 'jug.'}
                     </span>
                   </span>
                   <span className="col-start-1 text-sm text-neutral-400 sm:col-start-auto">
