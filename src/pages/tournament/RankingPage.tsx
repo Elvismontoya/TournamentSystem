@@ -1,6 +1,6 @@
 import { Medal } from 'lucide-react';
 import { useOutletContext } from 'react-router-dom';
-import { isDirectKnockout, isTeamCompetition } from '../../api/types.ts';
+import { isTeamCompetition } from '../../api/types.ts';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { SectionHeader } from '../../components/ui/SectionHeader.tsx';
@@ -16,8 +16,11 @@ import type { Tournament } from '../../features/tournament/useTournament.ts';
 /** What is still missing before the ranking can be shown. */
 function missingText({ view }: Tournament): string {
   const { groupStage, knockout, singleGroup } = view;
-  if (isDirectKnockout(view.competition) && !knockout) {
-    return 'Sin grupos en dobles: sortea la llave de parejas y juégala.';
+  const teams = isTeamCompetition(view.competition);
+  if (view.direct && !knockout) {
+    return teams
+      ? 'Con 1 o 2 equipos no hay grupos: sortea la final y juégala.'
+      : 'Sin grupos en dobles: sortea la llave de parejas y juégala.';
   }
   if (!groupStage && !knockout) return 'Primero hay que sortear y jugar la fase de grupos.';
   if (singleGroup && groupStage) {
@@ -27,7 +30,7 @@ function missingText({ view }: Tournament): string {
   if (knockout.champion) {
     return 'Ya hay campeón: falta el partido por el 3.er puesto para cerrar la clasificación.';
   }
-  return `Se completa al terminar las llaves (${String(knockout.played)} de ${String(knockout.playable)} partidos jugados).`;
+  return `Se completa al terminar las llaves (${String(knockout.played)} de ${String(knockout.playable)} ${teams ? 'encuentros jugados' : 'partidos jugados'}).`;
 }
 
 export function RankingPage() {
@@ -63,7 +66,7 @@ export function RankingPage() {
             <p className="text-sm text-neutral-400">
               Como en los libros de la federación, los que pierden en la misma ronda comparten el
               rango de puestos (los de cuartos, «5 a 8»; los de octavos, «9 a 16»).
-              {!isDirectKnockout(tournament.view.competition) &&
+              {!tournament.view.direct &&
                 ' Los eliminados en grupos van después del cuadro según su puesto en el grupo: con un cuadro de 16, los 3.º quedan «17 a 32» y los 4.º «33 a 64».'}
             </p>
           )}

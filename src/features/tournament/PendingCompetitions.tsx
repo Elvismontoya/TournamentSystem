@@ -1,11 +1,6 @@
 import { ArrowRight, Check, Trophy } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import {
-  isDirectKnockout,
-  isTeamCompetition,
-  participantName,
-  type CategoryView,
-} from '../../api/types.ts';
+import { isTeamCompetition, participantName, type CategoryView } from '../../api/types.ts';
 import { Card } from '../../components/ui/Card.tsx';
 
 /** What a competition still lacks, and the section where it's done. */
@@ -22,14 +17,17 @@ interface Pending {
 function pendingOf(competition: CategoryView): Pending | null {
   const { groupStage, knockout } = competition;
   if (competition.finished) return null;
-  // Doubles: no groups, the whole way is the bracket.
-  if (isDirectKnockout(competition)) {
+  // Teams play encounters (each one of up to 5 matches).
+  const matches = isTeamCompetition(competition) ? 'encuentros' : 'partidos';
+  // Doubles (and 1–2 teams): no groups, the whole way is the bracket.
+  if (competition.direct) {
     if (!knockout) {
-      return { competition, text: 'Falta sortear la llave', to: 'llaves', progress: 0 };
+      const what = isTeamCompetition(competition) ? 'la final' : 'la llave';
+      return { competition, text: `Falta sortear ${what}`, to: 'llaves', progress: 0 };
     }
     return {
       competition,
-      text: `Llave: ${String(knockout.played)} de ${String(knockout.playable)} partidos`,
+      text: `Llave: ${String(knockout.played)} de ${String(knockout.playable)} ${matches}`,
       to: 'partidos/llaves',
       progress: knockout.playable === 0 ? 0 : knockout.played / knockout.playable,
     };
@@ -37,8 +35,6 @@ function pendingOf(competition: CategoryView): Pending | null {
   if (!groupStage) {
     return { competition, text: 'Falta sortear los grupos', to: 'grupos', progress: 0 };
   }
-  // Teams play encounters (each one of up to 5 matches).
-  const matches = isTeamCompetition(competition) ? 'encuentros' : 'partidos';
   if (groupStage.played < groupStage.total || competition.singleGroup) {
     // The groups are half the way; with a single group, the whole way (there's no bracket).
     const share = competition.singleGroup ? 1 : 0.5;
@@ -109,10 +105,10 @@ export function PendingCompetitions({
                     {competition.name}
                     <span className="ml-2 text-xs font-normal text-neutral-500">
                       {competition.registered}{' '}
-                      {isDirectKnockout(competition)
-                        ? 'parejas'
-                        : isTeamCompetition(competition)
-                          ? 'equipos'
+                      {isTeamCompetition(competition)
+                        ? 'equipos'
+                        : competition.direct
+                          ? 'parejas'
                           : 'jug.'}
                     </span>
                   </span>

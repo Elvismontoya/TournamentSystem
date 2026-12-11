@@ -1,5 +1,5 @@
 import {
-  isDirectKnockout,
+  TEAM_MODALITY,
   type CategoryView,
   type Division,
   type KnockoutMatchView,
@@ -451,16 +451,17 @@ export function programEvents(data: TournamentData): ProgramEvent[] {
     used[division] = index + 1;
     const palette = PALETTES[division];
     const defaultCode = `${eventPrefix(competition)}${several ? ` ${categoryShort(competition.category)}` : ''}`;
-    const direct = isDirectKnockout(competition);
-    // Doubles: the bracket of their pairs (drawn, or the one they make); individual: of the
-    // group qualifiers. Who enters it decides the first round's matches before the draw.
+    const { direct } = competition;
+    // Doubles (and 1–2 teams): the bracket of their pairs or teams (drawn, or the one they
+    // make); the rest: of the group qualifiers. Who enters it decides the first round's
+    // matches before the draw.
+    const directCount =
+      competition.modality === TEAM_MODALITY ? competition.teams.length : competition.pairs.length;
     const size =
       competition.knockout?.size ??
-      (direct
-        ? directBracketSize(competition.pairs.length)
-        : (competition.groupStage?.knockoutSize ?? 2));
+      (direct ? directBracketSize(directCount) : (competition.groupStage?.knockoutSize ?? 2));
     const entrants = direct
-      ? competition.pairs.length
+      ? directCount
       : (competition.groupStage?.groups.length ?? 0) * data.settings.qualifiersPerGroup;
     return {
       key: competition.name,
@@ -468,9 +469,9 @@ export function programEvents(data: TournamentData): ProgramEvent[] {
       division,
       modality: competition.modality,
       direct,
-      // A lone pair is the champion without playing: nothing to program.
+      // A lone pair (or team) is the champion without playing: nothing to program.
       playable: direct
-        ? competition.knockout !== null || competition.pairs.length >= 2
+        ? competition.knockout !== null || directCount >= 2
         : (competition.groupStage?.groups.length ?? 0) > 0,
       code: data.eventCodes[competition.name] ?? defaultCode,
       defaultCode,

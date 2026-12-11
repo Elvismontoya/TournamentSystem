@@ -1,7 +1,6 @@
 import { Fragment } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import {
-  isDirectKnockout,
   participantBib,
   participantDelegation,
   participantName,
@@ -171,8 +170,8 @@ function Positions({ competition }: { competition: CategoryView }) {
 
 /**
  * One category: a page with its medals (every competition, doubles and mixed included) and
- * another with its final positions (individual only: doubles and mixed doubles show their
- * pairs in their brackets, not as a list), one column per competition on each.
+ * another with its final positions (with groups only: doubles, mixed doubles and 1–2 teams show
+ * theirs in their brackets, not as a list), one column per competition on each.
  */
 function CategorySummary({
   category,
@@ -181,7 +180,7 @@ function CategorySummary({
   category: string;
   competitions: CategoryView[];
 }) {
-  const individual = competitions.filter((competition) => !isDirectKnockout(competition));
+  const individual = competitions.filter((competition) => !competition.direct);
   // Divisions side by side, each table as wide as its content; one under the other if they
   // don't fit across the page.
   const columns = 'flex flex-wrap items-start justify-center';

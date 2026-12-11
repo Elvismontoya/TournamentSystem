@@ -188,6 +188,7 @@ const EMPTY_CATEGORY: Omit<CategoryView, 'name' | 'category' | 'division'> = {
   registered: 0,
   pairs: [],
   teams: [],
+  direct: false,
   withoutBracket: [],
   seedIds: [],
   groupStage: null,
@@ -237,6 +238,7 @@ export function viewOf(data: TournamentData, key: string): TournamentView {
     pairs: competition.pairs.toSorted(
       (a, b) => (participantRanking(b) ?? -1) - (participantRanking(a) ?? -1),
     ),
+    direct: competition.direct,
     withoutBracket: competition.withoutBracket,
     // Seeded by the sum of their best rankings (3, or 2 in Corbillon).
     teams: competition.teams.toSorted(

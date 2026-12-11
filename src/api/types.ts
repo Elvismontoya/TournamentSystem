@@ -622,8 +622,13 @@ export interface CategoryView {
   pairs: Pair[];
   /** Teams of this competition (Equipos only). */
   teams: Team[];
-  /** Pairs formed after the bracket was drawn: not in it until redrawn or put on a bye. */
-  withoutBracket: Pair[];
+  /**
+   * Straight to the bracket, without groups: doubles always; Equipos with 1 or 2 teams (the
+   * final directly; a lone team is the champion) or whose bracket was drawn that way.
+   */
+  direct: boolean;
+  /** Pairs (teams) added after the bracket without groups was drawn: not in it. */
+  withoutBracket: Participant[];
   /**
    * Seeds in seed order: top of the ranking, one per group (Individual); the best pairs by the
    * sum of their rankings (doubles).
@@ -644,6 +649,15 @@ export interface CategoryView {
 /** Doubles and mixed doubles have no groups: their pairs go straight into the bracket. */
 export function isDirectKnockout(competition: { modality: PlayedModality }): boolean {
   return competition.modality === 'Dobles' || competition.modality === 'Dobles mixtos';
+}
+
+/** Who goes straight into a bracket without groups: the teams in Equipos, else the pairs. */
+export function directEntrants(view: {
+  competition: { modality: PlayedModality };
+  pairs: Pair[];
+  teams: Team[];
+}): Participant[] {
+  return view.competition.modality === TEAM_MODALITY ? view.teams : view.pairs;
 }
 
 /** Equipos: teams play groups and bracket, encounter by encounter. */
@@ -692,8 +706,10 @@ export interface TournamentView {
   players: Player[];
   /** Pairs of this competition (doubles), highest ranking first; none in Individual. */
   pairs: Pair[];
-  /** Pairs of this competition not in its drawn bracket (formed after the draw). */
-  withoutBracket: Pair[];
+  /** Without groups: straight to the bracket (doubles; Equipos with 1 or 2 teams). */
+  direct: boolean;
+  /** Pairs (teams) of this competition not in its drawn bracket (added after the draw). */
+  withoutBracket: Participant[];
   /** Teams of this competition (Equipos), highest ranking first; none in the others. */
   teams: Team[];
   /** Players of every category (e.g. to check a Nr. is free). */

@@ -15,14 +15,13 @@ import {
 import { useState } from 'react';
 import { Link, useOutletContext, useParams } from 'react-router-dom';
 import {
-  isDirectKnockout,
+  directEntrants,
   isTeamCompetition,
   participantBib,
   participantDelegation,
   participantName,
   playersOf,
   type BracketSlot,
-  type Pair,
   type Participant,
 } from '../../api/types.ts';
 import { Modal } from '../../components/Modal.tsx';
@@ -60,8 +59,18 @@ const RULES = [
   'Se sortea cuando terminan todos los grupos: así se conocen los clasificados y sus delegaciones.',
 ];
 
-/** How the bracket of doubles is drawn (no groups: the pairs go straight into it). */
-function directRules(seeded: boolean): string[] {
+/**
+ * How the bracket of doubles is drawn (no groups: the pairs go straight into it); in Equipos,
+ * the final of 1 or 2 teams.
+ */
+function directRules(seeded: boolean, teams: boolean): string[] {
+  if (teams) {
+    return [
+      'Con 1 o 2 equipos no hay grupos: se juega la final directamente.',
+      'Con un solo equipo, ese equipo es el campeón sin jugar.',
+      'Si se inscribe un 3.er equipo antes de jugar la final, borra el sorteo de la llave y sortea los grupos.',
+    ];
+  }
   return [
     'En dobles y dobles mixtos no hay grupos: todas las parejas van directo a la llave.',
     seeded
@@ -73,23 +82,26 @@ function directRules(seeded: boolean): string[] {
   ];
 }
 
-/** The pairs of a bracket without groups: seed, players, and where each one is. */
+/** The pairs (teams) of a bracket without groups: seed, players, and where each one is. */
 function PairList({
+  title,
   pairs,
   seedIds,
   slots,
   size,
   withoutBracket,
 }: {
-  pairs: Pair[];
+  /** "Parejas" or "Equipos". */
+  title: string;
+  pairs: Participant[];
   seedIds: string[];
   /** The drawn bracket's positions; empty before the draw. */
   slots: BracketSlot[];
   size: number;
-  /** Pairs formed after the draw (not in the bracket). */
-  withoutBracket: Pair[];
+  /** Pairs (teams) added after the draw (not in the bracket). */
+  withoutBracket: Participant[];
 }) {
-  const positionOf = (pair: Pair) => {
+  const positionOf = (pair: Participant) => {
     const index = slots.findIndex((slot) => slot.kind === 'entry' && slot.id === pair.id);
     return index === -1 ? null : index + 1;
   };
@@ -97,13 +109,14 @@ function PairList({
   return (
     <section className="overflow-hidden rounded-3xl border border-white/10 bg-neutral-900/45">
       <h3 className="border-b border-white/10 px-5 py-3 font-semibold">
-        Parejas <span className="text-sm font-normal text-neutral-400">({pairs.length})</span>
+        {title} <span className="text-sm font-normal text-neutral-400">({pairs.length})</span>
       </h3>
       <ul className="divide-y divide-neutral-800/60">
         {pairs.map((pair) => {
           const seed = seedIds.indexOf(pair.id);
           const position = positionOf(pair);
           const outside = withoutBracket.some((candidate) => candidate.id === pair.id);
+          const label = 'label' in pair ? pair.label : null;
           return (
             <li key={pair.id} className="flex items-center gap-3 px-5 py-2.5 text-sm">
               <span
@@ -122,7 +135,7 @@ function PairList({
                   <span className="truncate text-neutral-100">{participantName(pair)}</span>
                   <span className="truncate text-xs text-neutral-500">
                     {participantDelegation(pair)}
-                    {pair.label && ` · ${pair.label}`}
+                    {label && ` · ${label}`}
                   </span>
                 </span>
               </span>
@@ -249,9 +262,14 @@ export function BracketsPage() {
     useOutletContext<Tournament>();
   const { players, knockout, settings } = view;
   const groups = view.groupStage?.groups;
-  // Doubles and mixed doubles: no groups, the pairs go straight into the bracket.
-  const direct = isDirectKnockout(view.competition);
+  // Doubles and mixed doubles (and Equipos with 1 or 2 teams): no groups, the pairs (teams) go
+  // straight into the bracket.
+  const direct = view.direct;
   const teams = isTeamCompetition(view.competition);
+  const entries = directEntrants(view);
+  const noun = teams
+    ? { one: 'equipo', many: 'equipos', title: 'Equipos', section: '../equipos' }
+    : { one: 'pareja', many: 'parejas', title: 'Parejas', section: '../grupos' };
   const [editing, setEditing] = useState(false);
   const [printingMatch, setPrintingMatch] = useState(false);
   const [confirmingRedraw, setConfirmingRedraw] = useState(false);
@@ -274,38 +292,46 @@ export function BracketsPage() {
     setEditing(true);
   };
 
-  // A lone pair has nobody to play: it is the champion (the server decides it).
+  // A lone pair (team) has nobody to play: it is the champion (the server decides it).
   if (direct && !knockout && view.champion) {
     return (
       <div className="flex flex-col gap-6">
         <SectionHeader title="Sortear llaves" text="Cuadro principal de eliminación directa." />
         <EmptyState
           icon={Trophy}
-          title="Una sola pareja: es la campeona"
-          text={`${participantName(view.champion)} es la única pareja inscrita: gana sin jugar. Si se arma otra pareja en esta competencia, ya hay llave que sortear.`}
+          title={teams ? 'Un solo equipo: es el campeón' : 'Una sola pareja: es la campeona'}
+          text={
+            teams
+              ? `${participantName(view.champion)} es el único equipo inscrito: gana sin jugar. Si se arma otro equipo en esta competencia, se juega la final.`
+              : `${participantName(view.champion)} es la única pareja inscrita: gana sin jugar. Si se arma otra pareja en esta competencia, ya hay llave que sortear.`
+          }
         >
           <ButtonLink to="../clasificacion" relative="path" variant="soft">
             Ver clasificación
           </ButtonLink>
-          <ButtonLink to="../grupos" relative="path" variant="outlined">
-            Ir a parejas
+          <ButtonLink to={noun.section} relative="path" variant="outlined">
+            Ir a {noun.many}
           </ButtonLink>
         </EmptyState>
       </div>
     );
   }
 
-  if (direct && !knockout && view.pairs.length === 0) {
+  if (direct && !knockout && entries.length === 0) {
     return (
       <div className="flex flex-col gap-6">
         <SectionHeader title="Sortear llaves" text="Cuadro principal de eliminación directa." />
         <EmptyState
           icon={Network}
-          title="Aún no hay parejas"
-          text={`En ${view.competition.modality.toLowerCase()} no hay grupos: las parejas van directo a la llave. Ármalas en Parejas, a mano o desde las etiquetas DB/DX de la lista.`}
+          title={`Aún no hay ${noun.many}`}
+          text={
+            teams
+              ? 'Arma los equipos en Equipos, a mano o desde la columna TEAM de la lista. Con 1 o 2 equipos se juega la final directamente; con 3 o más, grupos y llaves.'
+              : `En ${view.competition.modality.toLowerCase()} no hay grupos: las parejas van directo a la llave. Ármalas en Parejas, a mano o desde las etiquetas DB/DX de la lista.`
+          }
         >
-          <ButtonLink to="../grupos" relative="path" variant="soft">
-            Ir a parejas
+          <ButtonLink to={noun.section} relative="path" variant="soft">
+            Ir a {noun.many}
           </ButtonLink>
         </EmptyState>
       </div>
@@ -355,8 +381,8 @@ export function BracketsPage() {
   const qualifiers = groupList.map((group) => group.qualifiers);
   const size =
     knockout?.size ??
-    (direct ? directBracketSize(view.pairs.length) : (view.groupStage?.knockoutSize ?? 2));
-  const describeEntry = describeDirectSlot(view.pairs, view.seedIds);
+    (direct ? directBracketSize(entries.length) : (view.groupStage?.knockoutSize ?? 2));
+  const describeEntry = describeDirectSlot(entries, view.seedIds);
 
   const describe = (slot: BracketSlot): SlotInfo => {
     if (slot.kind !== 'qualifier') return describeEntry(slot);
@@ -410,7 +436,7 @@ export function BracketsPage() {
   };
   // In doubles, either player's Nr. finds the pair.
   const resolveBib = direct
-    ? resolveDirectBib(view.pairs, view.competition.modality)
+    ? resolveDirectBib(entries, view.competition.modality)
     : resolveQualifierBib;
 
   const positionOf = (place: 1 | 2, groupIndex: number): number | null => {
@@ -428,20 +454,23 @@ export function BracketsPage() {
   // Doubles only need two pairs.
   const pending = groupList.find((group) => !group.complete || group.qualificationPending);
   const notReady = direct
-    ? view.pairs.length < 2
-      ? 'Se necesitan al menos 2 parejas para sortear la llave.'
-      : null
+    ? entries.length < 2
+      ? `Se necesitan al menos 2 ${noun.many} para sortear la llave.`
+      : teams && entries.length > 2
+        ? `Ya hay ${String(entries.length)} equipos: borra el sorteo de la llave y sortea los grupos.`
+        : null
     : pending
       ? pending.complete
         ? `El Grupo ${pending.name} tiene un empate sin resolver en los clasificados.`
         : `Faltan partidos de grupo (Grupo ${pending.name}: ${String(pending.finished)} de ${String(pending.total)}).`
       : null;
   const entrantsText = direct
-    ? `${String(view.pairs.length)} ${view.pairs.length === 1 ? 'pareja' : 'parejas'}`
+    ? `${String(entries.length)} ${entries.length === 1 ? noun.one : noun.many}`
     : `${String(decided)} de ${String(total)} clasificados definidos`;
   const entrants = direct ? (
     <PairList
-      pairs={view.pairs}
+      title={noun.title}
+      pairs={entries}
       seedIds={view.seedIds}
       slots={knockout?.slots ?? []}
       size={size}
@@ -456,7 +485,7 @@ export function BracketsPage() {
     />
   );
   const rules = direct
-    ? directRules(settings.seeded)
+    ? directRules(settings.seeded, teams)
     : RULES.filter(
         // Only winners qualify: there are no runners-up to place.
         (rule) => settings.qualifiersPerGroup === 2 || !rule.startsWith('Los segundos'),
@@ -616,7 +645,7 @@ export function BracketsPage() {
                 {hidden.section
                   ? 'Oculto.'
                   : direct
-                    ? 'Las parejas y el cuadro.'
+                    ? `Los ${noun.many} y el cuadro.`
                     : 'Clasificados de cada grupo y el cuadro.'}
               </p>
             </div>
@@ -642,7 +671,7 @@ export function BracketsPage() {
               <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-neutral-900/40 p-3">
                 <div className="flex items-center justify-between gap-3 px-1">
                   <h4 className="font-display text-sm font-semibold text-neutral-200">
-                    {direct ? 'Parejas' : 'Clasificados'}
+                    {direct ? noun.title : 'Clasificados'}
                   </h4>
                   <button
                     type="button"
@@ -656,7 +685,11 @@ export function BracketsPage() {
                       className={`size-3.5 transition-transform ${hidden.qualifiers ? '' : 'rotate-180'}`}
                       aria-hidden="true"
                     />
-                    {hidden.qualifiers ? (direct ? 'Ver parejas' : 'Ver clasificados') : 'Ocultar'}
+                    {hidden.qualifiers
+                      ? direct
+                        ? `Ver ${noun.many}`
+                        : 'Ver clasificados'
+                      : 'Ocultar'}
                   </button>
                 </div>
                 {!hidden.qualifiers && <div className="animate-unfold">{entrants}</div>}
@@ -676,12 +709,16 @@ export function BracketsPage() {
         <p className="flex items-start gap-2 rounded-xl border border-tertiary-500/40 bg-tertiary-500/10 px-4 py-3 text-sm text-tertiary-200">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <span>
-            {view.withoutBracket.length === 1
-              ? `La pareja ${participantName(view.withoutBracket[0])} se armó después del sorteo y no está en la llave.`
-              : `${String(view.withoutBracket.length)} parejas se armaron después del sorteo y no están en la llave.`}{' '}
+            {teams
+              ? `${view.withoutBracket.length === 1 ? `El equipo ${participantName(view.withoutBracket[0])} se armó` : `${String(view.withoutBracket.length)} equipos se armaron`} después de sortear la final y no ${view.withoutBracket.length === 1 ? 'está' : 'están'} en la llave.`
+              : view.withoutBracket.length === 1
+                ? `La pareja ${participantName(view.withoutBracket[0])} se armó después del sorteo y no está en la llave.`
+                : `${String(view.withoutBracket.length)} parejas se armaron después del sorteo y no están en la llave.`}{' '}
             {knockout.hasResults
               ? 'La llave ya tiene resultados, así que ya no puede entrar.'
-              : 'Ubícala en un bye (editar manualmente) o borra el sorteo y vuelve a sortear.'}
+              : teams
+                ? 'Con 3 equipos o más se juegan grupos: borra el sorteo de la llave y sortea los grupos.'
+                : 'Ubícala en un bye (editar manualmente) o borra el sorteo y vuelve a sortear.'}
           </span>
         </p>
       )}

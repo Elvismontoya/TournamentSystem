@@ -2,12 +2,7 @@
 // extra requests): status, setup steps and the start countdown. Display only: the rules (who
 // won, who advances) are already decided by the server.
 
-import {
-  isDirectKnockout,
-  type CategoryView,
-  type Settings,
-  type TournamentData,
-} from '../../api/types.ts';
+import type { CategoryView, Settings, TournamentData } from '../../api/types.ts';
 import { dateRangeText } from './settingsText.ts';
 
 /**
@@ -72,13 +67,13 @@ const categoriesText = (count: number) =>
 export function setupSteps(data: TournamentData): SetupStep[] {
   const { players, settings } = data;
   const played = playedCompetitions(data);
-  // Doubles and mixed doubles have no groups: they only take the bracket steps.
-  const grouped = played.filter((competition) => !isDirectKnockout(competition));
+  // Doubles, mixed doubles and 1–2 teams have no groups: they only take the bracket steps.
+  const grouped = played.filter((competition) => !competition.direct);
   const drawn = grouped.filter((competition) => competition.groupStage !== null);
-  // Categories that go on to a bracket: not a single group, nor doubles with a lone pair
-  // (it is the champion without playing).
+  // Categories that go on to a bracket: not a single group, nor a lone pair or team (it is
+  // the champion without playing).
   const withBracket = played.filter((competition) =>
-    isDirectKnockout(competition)
+    competition.direct
       ? !(competition.finished && competition.knockout === null)
       : !competition.singleGroup,
   );

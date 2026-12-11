@@ -1,7 +1,7 @@
 import { Network, Printer, Trophy } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { isDirectKnockout, isTeamCompetition, participantName } from '../../api/types.ts';
+import { isTeamCompetition, participantName } from '../../api/types.ts';
 import { iconButtonClass } from '../../components/ui/buttonStyles.ts';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
@@ -31,7 +31,8 @@ export function KnockoutMatchesPage({ tournament }: { tournament: Tournament }) 
     setCards,
   } = tournament;
   const { knockout, settings } = view;
-  const direct = isDirectKnockout(view.competition);
+  const { direct } = view;
+  const teams = isTeamCompetition(view.competition);
   const [params] = useSearchParams();
   const [query, setQuery] = useState(() => params.get('buscar') ?? '');
   const [state, setState] = useState<StateFilter>('todos');
@@ -41,26 +42,32 @@ export function KnockoutMatchesPage({ tournament }: { tournament: Tournament }) 
     <SectionHeader
       title="Partidos"
       text={
-        direct
-          ? `Llave · en ${view.competition.modality.toLowerCase()} no hay grupos: los partidos son los de la llave, ronda por ronda.`
-          : canEdit
-            ? 'Llaves · escribe los puntos de cada set; el ganador pasa solo a la ronda siguiente.'
-            : 'Llaves · resultados de cada partido, set por set.'
+        direct && teams
+          ? 'Final · con 1 o 2 equipos no hay grupos: se juega la final directamente.'
+          : direct
+            ? `Llave · en ${view.competition.modality.toLowerCase()} no hay grupos: los partidos son los de la llave, ronda por ronda.`
+            : canEdit
+              ? 'Llaves · escribe los puntos de cada set; el ganador pasa solo a la ronda siguiente.'
+              : 'Llaves · resultados de cada partido, set por set.'
       }
     >
       {knockout && <PlayedCounter played={knockout.played} total={knockout.playable} />}
     </SectionHeader>
   );
 
-  // Doubles with a lone pair: no matches, it is the champion.
+  // A lone pair (or team): no matches, it is the champion.
   if (!knockout && direct && view.champion) {
     return (
       <div className="flex flex-col gap-6">
         {header}
         <EmptyState
           icon={Trophy}
-          title="Una sola pareja: no hay partidos"
-          text={`${participantName(view.champion)} es la única pareja inscrita: es la campeona sin jugar.`}
+          title={teams ? 'Un solo equipo: no hay encuentros' : 'Una sola pareja: no hay partidos'}
+          text={
+            teams
+              ? `${participantName(view.champion)} es el único equipo inscrito: es el campeón sin jugar.`
+              : `${participantName(view.champion)} es la única pareja inscrita: es la campeona sin jugar.`
+          }
         >
           <ButtonLink to="../clasificacion" variant="soft">
             Ver clasificación
@@ -76,11 +83,19 @@ export function KnockoutMatchesPage({ tournament }: { tournament: Tournament }) 
         {header}
         <EmptyState
           icon={Network}
-          title={direct ? 'Primero sortea la llave' : 'Las llaves aún no se sortean'}
+          title={
+            direct && teams
+              ? 'Primero sortea la final'
+              : direct
+                ? 'Primero sortea la llave'
+                : 'Las llaves aún no se sortean'
+          }
           text={
-            direct
-              ? 'Los partidos de las parejas se generan al sortear la llave (o armarla a mano).'
-              : 'Se sortean en Llaves al terminar los grupos; sus partidos aparecen aquí, ronda por ronda.'
+            direct && teams
+              ? 'El encuentro de la final se genera al sortearla en Llaves (se necesitan 2 equipos).'
+              : direct
+                ? 'Los partidos de las parejas se generan al sortear la llave (o armarla a mano).'
+                : 'Se sortean en Llaves al terminar los grupos; sus partidos aparecen aquí, ronda por ronda.'
           }
         >
           <ButtonLink to="../llaves" variant="soft">

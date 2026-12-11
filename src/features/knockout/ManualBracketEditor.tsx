@@ -186,7 +186,13 @@ export function ManualBracketEditor({
 
   return (
     <div className="flex flex-col gap-5">
-      {direct ? (
+      {direct && teams ? (
+        <p className="text-sm text-neutral-400">
+          Escribe el <strong className="text-neutral-200">Nr.</strong> de cualquier jugador del
+          equipo en la posición donde va (se aplica al pulsar Enter o salir de la casilla). Si ese
+          equipo ya estaba en la otra posición, se intercambian.
+        </p>
+      ) : direct ? (
         <p className="text-sm text-neutral-400">
           Escribe el <strong className="text-neutral-200">Nr.</strong> de uno de los dos jugadores
           de la pareja en la posición donde va (se aplica al pulsar Enter o salir de la casilla). Si

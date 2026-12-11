@@ -28,6 +28,7 @@ import {
 import { Modal } from '../../components/Modal.tsx';
 import { Badge } from '../../components/ui/Badge.tsx';
 import { Button } from '../../components/ui/Button.tsx';
+import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
 import { PairsPage } from './PairsPage.tsx';
 import { iconButtonClass } from '../../components/ui/buttonStyles.ts';
 import { PageToolbar, PlayedCounter } from '../../components/ui/PageToolbar.tsx';
@@ -631,6 +632,30 @@ export function GroupsPage() {
   // Doubles and mixed doubles have no groups (the pairs go straight into the bracket): this
   // section is where their pairs are formed.
   if (isDirectKnockout(view.competition)) return <PairsPage tournament={tournament} />;
+  // 1 or 2 teams have no groups either: the final is drawn directly in Llaves (a lone team is
+  // the champion).
+  if (view.direct) {
+    return (
+      <div className="flex flex-col gap-6">
+        <SectionHeader title="Grupos" text="Fase de grupos del torneo." />
+        <EmptyState
+          icon={ListOrdered}
+          title="Sin fase de grupos"
+          text={
+            view.knockout
+              ? 'La final de esta competencia se sorteó sin grupos: se juega en Llaves.'
+              : view.teams.length === 1
+                ? 'Con un solo equipo no hay grupos: ese equipo es el campeón.'
+                : 'Con 1 o 2 equipos no hay grupos: se juega la final directamente.'
+          }
+        >
+          <ButtonLink to="../llaves" relative="path" variant="soft">
+            Ir a las llaves
+          </ButtonLink>
+        </EmptyState>
+      </div>
+    );
+  }
 
   if (!groupStage) {
     // Only the organizer draws; anyone else just sees that there are no groups yet.
