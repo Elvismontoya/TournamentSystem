@@ -1,6 +1,7 @@
 import { Medal } from 'lucide-react';
 import {
   isPair,
+  isTeam,
   participantBib,
   participantDelegation,
   participantName,
@@ -50,7 +51,11 @@ export function FinalRanking({ ranking, limit, fullTo, labels }: FinalRankingPro
               Puesto
             </th>
             <th scope="col" className="px-3 py-3 font-medium">
-              {ranking.some((entry) => isPair(entry.player)) ? 'Pareja' : 'Jugador'}
+              {ranking.some((entry) => isTeam(entry.player))
+                ? 'Equipo'
+                : ranking.some((entry) => isPair(entry.player))
+                  ? 'Pareja'
+                  : 'Jugador'}
             </th>
             <th scope="col" className="hidden px-3 py-3 font-medium sm:table-cell">
               Llegó a

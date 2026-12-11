@@ -1,7 +1,8 @@
 import { Fragment } from 'react';
 import { useOutletContext, useParams, useSearchParams } from 'react-router-dom';
-import type { TournamentView } from '../../api/types.ts';
+import { isTeamCompetition, type EncounterView, type TournamentView } from '../../api/types.ts';
 import { MatchScoreCard, type MatchScoreCardProps } from '../../features/print/MatchScoreCard.tsx';
+import { TeamEncounterSheet, TeamLineupSheet } from '../../features/print/TeamSheets.tsx';
 import {
   entrantSource,
   groupMatchNumber,
@@ -15,8 +16,13 @@ import { Sheet } from './PrintLayout.tsx';
 
 // Individual match scoresheets (knockout or group matches), two per A4 page: one match
 // (partido/…, grupo/…/partido/…) or a list of them (partidos?lista=k1-3,g0-5…).
+// Equipos: one A4 page per encounter, its «Planilla encuentro equipos», or with
+// ?planilla=inscripcion its «Planilla inscripción equipos» (each captain's lineup).
 
-type CardData = Omit<MatchScoreCardProps, 'tournament'>;
+type CardData = Omit<MatchScoreCardProps, 'tournament'> & {
+  /** Equipos: the encounter (null in the other modalities). */
+  encounter: EncounterView | null;
+};
 
 /** The sheet of a knockout match (round, index), or null if it doesn't exist. */
 function knockoutCard(view: TournamentView, round: number, index: number): CardData | null {
@@ -39,6 +45,7 @@ function knockoutCard(view: TournamentView, round: number, index: number): CardD
     sides: [side(0), side(1)],
     bestOf: settings.knockoutSetsPerMatch,
     schedule: match.schedule,
+    encounter: match.encounter,
   };
 }
 
@@ -60,6 +67,7 @@ function groupCard(view: TournamentView, groupIndex: number, matchIndex: number)
     sides: [side(first), side(second)],
     bestOf: view.settings.setsPerMatch,
     schedule: match.schedule,
+    encounter: match.encounter,
   };
 }
 
@@ -73,8 +81,12 @@ function cardOf(view: TournamentView, key: string): CardData | null {
     : groupCard(view, Number(a), Number(b));
 }
 
-/** The sheets, two per page with a cutting line between them. */
+/**
+ * The sheets, two per page with a cutting line between them; in Equipos, one encounter's per
+ * page (its lineup sheet with ?planilla=inscripcion).
+ */
 function Cards({ view, cards }: { view: TournamentView; cards: CardData[] }) {
+  const [search] = useSearchParams();
   if (cards.length === 0) {
     return <p className="py-24 text-center">Ese partido no existe.</p>;
   }
@@ -83,6 +95,23 @@ function Cards({ view, cards }: { view: TournamentView; cards: CardData[] }) {
     dates: dateRangeText(view.settings),
     location: view.settings.location,
   };
+  if (isTeamCompetition(view.competition)) {
+    const TeamSheet =
+      search.get('planilla') === 'inscripcion' ? TeamLineupSheet : TeamEncounterSheet;
+    return (
+      <>
+        {cards.flatMap(({ encounter, ...card }) =>
+          encounter
+            ? [
+                <Sheet key={card.matchId}>
+                  <TeamSheet tournament={tournament} encounter={encounter} {...card} />
+                </Sheet>,
+              ]
+            : [],
+        )}
+      </>
+    );
+  }
   const pages = Array.from({ length: Math.ceil(cards.length / 2) }, (_, page) =>
     cards.slice(page * 2, page * 2 + 2),
   );
@@ -95,7 +124,15 @@ function Cards({ view, cards }: { view: TournamentView; cards: CardData[] }) {
               {index === 1 && (
                 <div className="my-[4mm] border-t border-dashed border-neutral-400" />
               )}
-              <MatchScoreCard tournament={tournament} {...card} />
+              <MatchScoreCard
+                tournament={tournament}
+                matchId={card.matchId}
+                event={card.event}
+                stage={card.stage}
+                sides={card.sides}
+                bestOf={card.bestOf}
+                schedule={card.schedule}
+              />
             </Fragment>
           ))}
         </Sheet>

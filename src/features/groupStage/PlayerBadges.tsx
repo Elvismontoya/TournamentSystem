@@ -12,7 +12,7 @@ export function GroupPosition({ value }: { value: number }) {
 
 /**
  * Player's registration number ("Nr."), fixed for the whole tournament; a pair shows both
- * players' ("12 / 15").
+ * players' ("12 / 15"). A team has none (only its code, if any): nothing is shown for ''.
  */
 export function PlayerBib({
   value,
@@ -21,6 +21,7 @@ export function PlayerBib({
   value: number | string;
   highlight?: boolean;
 }) {
+  if (value === '') return null;
   return (
     <span
       title="Número del jugador (Nr.)"

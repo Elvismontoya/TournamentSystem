@@ -698,6 +698,7 @@ export function BracketsPage() {
             }}
             direct={direct}
             seeded={settings.seeded}
+            teams={teams}
           />
         </Card>
       ) : knockout ? (
@@ -723,6 +724,7 @@ export function BracketsPage() {
             <PrintMatchModal
               competition={view.category}
               knockout={knockout}
+              teams={teams}
               onClose={() => {
                 setPrintingMatch(false);
               }}

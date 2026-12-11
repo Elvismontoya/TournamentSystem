@@ -23,15 +23,21 @@ import {
 export function PrintMatchModal({
   competition,
   knockout,
+  teams = false,
   onClose,
 }: {
   /** Competition key ("Sub 19 · Femenino"). */
   competition: string;
   knockout: KnockoutView;
+  /** Equipos: one sheet per encounter (and per page), of the encounter or of the lineups. */
+  teams?: boolean;
   onClose: () => void;
 }) {
   const { slug = '' } = useParams();
   const matches = numberedMatches(knockout);
+  // Equipos: the lineup sheet («inscripción») or the encounter's.
+  const [lineups, setLineups] = useState(false);
+  const perPage = teams ? 1 : 2;
   // Some matches by their ID, or every match of one round (byes aren't played).
   const [all, setAll] = useState(false);
   // Starts on the next match still to play (with both players known), and on its round.
@@ -62,18 +68,50 @@ export function PrintMatchModal({
       open
       onClose={onClose}
       title="Imprimir partido"
-      description={`${competition}: todos los partidos de una ronda, o uno o varios por su ID (el número de cada partido en las llaves). Se imprimen 2 planillas por hoja.`}
+      description={
+        teams
+          ? `${competition}: todos los encuentros de una ronda, o uno o varios por su ID (el número de cada encuentro en las llaves). Se imprime un encuentro por hoja.`
+          : `${competition}: todos los partidos de una ronda, o uno o varios por su ID (el número de cada partido en las llaves). Se imprimen 2 planillas por hoja.`
+      }
     >
       <form
         onSubmit={(event) => {
           event.preventDefault();
           if (!ready) return;
           const keys = found.map(({ match }) => `k${String(match.round)}-${String(match.index)}`);
-          printInPage(printUrl(slug, competition, matchSheetsPath(keys)));
+          const path = matchSheetsPath(keys);
+          printInPage(printUrl(slug, competition, lineups ? `${path}&planilla=inscripcion` : path));
           onClose();
         }}
         className="space-y-5"
       >
+        {teams && (
+          <fieldset className="flex flex-wrap gap-x-5 gap-y-2">
+            <legend className="mb-2 font-display text-sm font-medium text-neutral-300">
+              Planilla
+            </legend>
+            {[
+              { value: true, label: 'Inscripción (alineaciones)' },
+              { value: false, label: 'Encuentro (sus 5 partidos)' },
+            ].map((option) => (
+              <label
+                key={option.label}
+                className="flex cursor-pointer items-center gap-2.5 text-sm text-neutral-200"
+              >
+                <input
+                  type="radio"
+                  name="print-match-sheet"
+                  checked={lineups === option.value}
+                  onChange={() => {
+                    setLineups(option.value);
+                  }}
+                  className="size-4 accent-primary-500"
+                />
+                {option.label}
+              </label>
+            ))}
+          </fieldset>
+        )}
         <label className="flex w-fit cursor-pointer items-center gap-2.5 text-sm text-neutral-200">
           <input
             type="checkbox"
@@ -92,7 +130,7 @@ export function PrintMatchModal({
             label="Ronda"
             hint={
               found.length > 0
-                ? `Se imprimen sus ${String(found.length)} ${found.length === 1 ? 'planilla' : 'planillas'} (sin los byes), del #${String(found.at(0)?.id ?? 0)} al #${String(found.at(-1)?.id ?? 0)}, en ${String(Math.ceil(found.length / 2))} ${Math.ceil(found.length / 2) === 1 ? 'hoja' : 'hojas'}.`
+                ? `Se imprimen sus ${String(found.length)} ${found.length === 1 ? 'planilla' : 'planillas'} (sin los byes), del #${String(found.at(0)?.id ?? 0)} al #${String(found.at(-1)?.id ?? 0)}, en ${String(Math.ceil(found.length / perPage))} ${Math.ceil(found.length / perPage) === 1 ? 'hoja' : 'hojas'}.`
                 : undefined
             }
           >

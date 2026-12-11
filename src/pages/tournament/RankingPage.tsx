@@ -1,6 +1,6 @@
 import { Medal } from 'lucide-react';
 import { useOutletContext } from 'react-router-dom';
-import { isDirectKnockout } from '../../api/types.ts';
+import { isDirectKnockout, isTeamCompetition } from '../../api/types.ts';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { SectionHeader } from '../../components/ui/SectionHeader.tsx';
@@ -33,6 +33,7 @@ function missingText({ view }: Tournament): string {
 export function RankingPage() {
   const tournament = useOutletContext<Tournament>();
   const { ranking, settings, singleGroup, champion } = tournament.view;
+  const who = isTeamCompetition(tournament.view.competition) ? 'equipos' : 'jugadores';
   // The whole tournament (every category), like the federation's book of results.
   const report = (
     <PrintLink competition={tournament.view.category} path="informe" label="Descargar informe" />
@@ -46,8 +47,8 @@ export function RankingPage() {
           singleGroup
             ? 'Grupo único: los puestos son los de la tabla del grupo (no hay llaves).'
             : settings.thirdPlaceMatch
-              ? 'Puestos de todos los jugadores. El 3.º y el 4.º salen del partido por el 3.er puesto.'
-              : 'Puestos de todos los jugadores. Sin partido por el 3.er puesto, los perdedores de semifinal comparten el 3.º.'
+              ? `Puestos de todos los ${who}. El 3.º y el 4.º salen del partido por el 3.er puesto.`
+              : `Puestos de todos los ${who}. Sin partido por el 3.er puesto, los perdedores de semifinal comparten el 3.º.`
         }
       >
         {report}

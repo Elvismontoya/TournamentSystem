@@ -2,7 +2,7 @@ import { ChevronDown, Info, Network, Printer, Shuffle, Table2 } from 'lucide-rea
 import { iconButtonClass } from '../../components/ui/buttonStyles.ts';
 import { PageToolbar, PlayedCounter } from '../../components/ui/PageToolbar.tsx';
 import { PrintGroupsModal } from '../../features/print/PrintGroupsModal.tsx';
-import { PrintLink } from '../../features/print/PrintLink.tsx';
+import { EncounterPrintLinks, PrintLink } from '../../features/print/PrintLink.tsx';
 import { groupMatchNumber, numberedMatches } from '../../features/print/printing.ts';
 import { useState } from 'react';
 import { Link, Navigate, useOutletContext, useParams } from 'react-router-dom';
@@ -98,6 +98,14 @@ function MatchCard({
   const toast = useToast();
   const { index: matchIndex } = match;
   const [first, second] = match.players;
+  // Equipos: an encounter of five matches, with its lineups.
+  const home = group.players.at(first);
+  const away = group.players.at(second);
+  const encounter =
+    match.encounter && home && away && isTeam(home) && isTeam(away)
+      ? { encounter: match.encounter, teams: [home, away] as const }
+      : null;
+  const printPath = `grupo/${String(groupIndex)}/partido/${String(matchIndex)}`;
   const header = (
     <>
       <span
@@ -120,28 +128,33 @@ function MatchCard({
         readOnly={readOnly}
         onSave={(schedule) => onSchedule({ phase: 'groups', groupIndex, matchIndex }, schedule)}
       />
-      <PrintLink
-        compact
-        competition={competition}
-        path={`grupo/${String(groupIndex)}/partido/${String(matchIndex)}`}
-        label={`Imprimir planilla del partido #${String(matchId)} (${String(first + 1)}-${String(second + 1)} del grupo ${group.name})`}
-      />
+      {encounter ? (
+        <EncounterPrintLinks
+          competition={competition}
+          path={printPath}
+          name={`#${String(matchId)} (${String(first + 1)}-${String(second + 1)} del grupo ${group.name})`}
+        />
+      ) : (
+        <PrintLink
+          compact
+          competition={competition}
+          path={printPath}
+          label={`Imprimir planilla del partido #${String(matchId)} (${String(first + 1)}-${String(second + 1)} del grupo ${group.name})`}
+        />
+      )}
     </>
   );
-  // Equipos: an encounter of five matches, with its lineups.
-  const home = group.players.at(first);
-  const away = group.players.at(second);
-  if (match.encounter && home && away && isTeam(home) && isTeam(away)) {
+  if (encounter) {
     return (
       <EncounterCard
         header={header}
         caption={`Encuentro ${String(first + 1)}-${String(second + 1)} del grupo ${group.name}`}
-        teams={[home, away]}
+        teams={encounter.teams}
         badges={[
           <GroupPosition key="home" value={first + 1} />,
           <GroupPosition key="away" value={second + 1} />,
         ]}
-        match={{ result: match.result, summary: match.summary, encounter: match.encounter }}
+        match={{ result: match.result, summary: match.summary, encounter: encounter.encounter }}
         target={{ phase: 'groups', groupIndex, matchIndex }}
         scoring={settings.scoring}
         walkoverText={teamWalkoverText(settings)}
@@ -467,6 +480,7 @@ function GroupMatchesPage({ tournament }: { tournament: Tournament }) {
         <PrintGroupsModal
           competition={view.category}
           groups={groups}
+          teams={teams}
           onClose={() => {
             setPrinting(false);
           }}

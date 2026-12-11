@@ -16,7 +16,8 @@ import {
 
 const ALL = 'todos';
 
-type Kind = 'group' | 'ids';
+/** The group's sheet, scoresheets by Match ID, or (Equipos) the lineup sheets by Match ID. */
+type Kind = 'group' | 'ids' | 'lineups';
 
 /** Key of a group match's scoresheet on the print page. */
 const sheetKey = (groupIndex: number, matchIndex: number) =>
@@ -30,6 +31,7 @@ export function PrintGroupsModal({
   competition,
   groups,
   wholeGroupsOnly = false,
+  teams = false,
   onClose,
 }: {
   /** Competition key ("Sub 19 · Femenino"). */
@@ -37,6 +39,8 @@ export function PrintGroupsModal({
   groups: GroupView[];
   /** Only the group's sheet (the Grupos section): no choice of individual scoresheets. */
   wholeGroupsOnly?: boolean;
+  /** Equipos: one sheet per encounter (and per page), of the encounter or of the lineups. */
+  teams?: boolean;
   onClose: () => void;
 }) {
   const { slug = '' } = useParams();
@@ -56,26 +60,50 @@ export function PrintGroupsModal({
     ? numbered
     : ids.flatMap((id) => numbered.filter((candidate) => candidate.id === id));
   const missing = ids.filter((id) => !numbered.some((candidate) => candidate.id === id));
-  const ready = kind !== 'ids' || (found.length > 0 && missing.length === 0);
+  const byId = kind !== 'group';
+  const ready = !byId || (found.length > 0 && missing.length === 0);
+  // Two scoresheets a page; one encounter a page in Equipos.
+  const perPage = teams ? 1 : 2;
+  const pageCount = Math.ceil(numbered.length / perPage);
 
-  const path = () =>
-    kind === 'group'
-      ? `grupo/${allGroups ? ALL : chosen}`
-      : matchSheetsPath(found.map(({ groupIndex, match }) => sheetKey(groupIndex, match.index)));
+  const path = () => {
+    if (kind === 'group') return `grupo/${allGroups ? ALL : chosen}`;
+    const sheets = matchSheetsPath(
+      found.map(({ groupIndex, match }) => sheetKey(groupIndex, match.index)),
+    );
+    return kind === 'lineups' ? `${sheets}&planilla=inscripcion` : sheets;
+  };
 
   const options = groups.map((group, index) => ({
     value: String(index),
     label: `Grupo ${group.name}`,
-    detail: `${String(group.players.length)} jug. · ${String(group.total)} part.`,
+    detail: teams
+      ? `${String(group.players.length)} equipos · ${String(group.total)} enc.`
+      : `${String(group.players.length)} jug. · ${String(group.total)} part.`,
   }));
-  const kinds = [
-    { value: 'group', label: 'Planilla del grupo', detail: 'La tabla y todos sus partidos' },
-    {
-      value: 'ids',
-      label: 'Planillas por Match ID',
-      detail: 'Una por partido, 2 por hoja',
-    },
-  ] as const;
+  const kinds: { value: Kind; label: string; detail: string }[] = teams
+    ? [
+        { value: 'group', label: 'Planilla del grupo', detail: 'La tabla y todos sus encuentros' },
+        {
+          value: 'lineups',
+          label: 'Inscripción por Match ID',
+          detail: 'Las alineaciones de cada equipo, 1 encuentro por hoja',
+        },
+        {
+          value: 'ids',
+          label: 'Encuentro por Match ID',
+          detail: 'Los 5 partidos de cada encuentro, 1 por hoja',
+        },
+      ]
+    : [
+        { value: 'group', label: 'Planilla del grupo', detail: 'La tabla y todos sus partidos' },
+        {
+          value: 'ids',
+          label: 'Planillas por Match ID',
+          detail: 'Una por partido, 2 por hoja',
+        },
+      ];
+  const unit = teams ? 'encuentros' : 'partidos';
   const first = numbered.at(0)?.id ?? 0;
   const last = numbered.at(-1)?.id ?? 0;
 
@@ -101,7 +129,7 @@ export function PrintGroupsModal({
             <legend className="mb-2 font-display text-sm font-medium text-neutral-300">
               Qué imprimir
             </legend>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className={`grid gap-2 ${teams ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
               {kinds.map((option) => {
                 const checked = kind === option.value;
                 return (
@@ -135,7 +163,7 @@ export function PrintGroupsModal({
           </fieldset>
         )}
 
-        {kind === 'ids' && (
+        {byId && (
           <label className="flex w-fit cursor-pointer items-center gap-2.5 text-sm text-neutral-200">
             <input
               type="checkbox"
@@ -145,21 +173,20 @@ export function PrintGroupsModal({
               }}
               className="size-4 accent-primary-500"
             />
-            Todos los partidos ({numbered.length})
+            Todos los {unit} ({numbered.length})
           </label>
         )}
 
-        {kind === 'ids' && allMatches ? (
+        {byId && allMatches ? (
           <p className="rounded-xl border border-neutral-700 px-4 py-3 text-sm text-neutral-300">
-            Se imprimen las {numbered.length} planillas de los partidos de grupo, del #{first} al #
-            {last}, en {Math.ceil(numbered.length / 2)}{' '}
-            {Math.ceil(numbered.length / 2) === 1 ? 'hoja' : 'hojas'} (2 por hoja).
+            Se imprimen las {numbered.length} planillas de los {unit} de grupo, del #{first} al #
+            {last}, en {pageCount} {pageCount === 1 ? 'hoja' : 'hojas'} ({perPage} por hoja).
           </p>
-        ) : kind === 'ids' ? (
+        ) : byId ? (
           <>
             <Field
               id="print-group-match-id"
-              label="Match ID de los partidos"
+              label={`Match ID de los ${unit}`}
               required
               hint={`Del ${String(first)} al ${String(last)}. Varios: 5, 6 · una ronda o un bloque: ${String(first)}-${String(Math.min(first + groups.length - 1, last))}.`}
             >
@@ -270,7 +297,7 @@ export function PrintGroupsModal({
           <Button type="submit" disabled={!ready}>
             <Printer className="size-4" aria-hidden="true" />
             Imprimir
-            {kind === 'ids' && found.length > 1 ? ` ${String(found.length)} planillas` : ''}
+            {byId && found.length > 1 ? ` ${String(found.length)} planillas` : ''}
           </Button>
         </div>
       </form>

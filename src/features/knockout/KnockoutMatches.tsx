@@ -7,7 +7,7 @@ import { EncounterCard, type EncounterActions } from '../matches/EncounterCard.t
 import { MatchScheduleControl } from '../matches/MatchScheduleControl.tsx';
 import { ScoreCard } from '../matches/ScoreCard.tsx';
 import { STATE_FILTERS, stateOf, type StateFilter } from '../matches/matchState.ts';
-import { PrintLink } from '../print/PrintLink.tsx';
+import { EncounterPrintLinks, PrintLink } from '../print/PrintLink.tsx';
 import { matchNumber } from '../print/printing.ts';
 import { knockoutWalkoverText, teamWalkoverText } from '../tournament/settingsText.ts';
 import type { Tournament } from '../tournament/useTournament.ts';
@@ -78,6 +78,8 @@ export function KnockoutMatches({
 }) {
   const toast = useToast();
   const { thirdPlace } = knockout;
+  // Equipos: every match is an encounter.
+  const teams = knockout.rounds.some((round) => round.some((match) => match.encounter !== null));
   const { searching, matchId, searchedId, searchedBib, found } = knockoutSearch(knockout, query);
   const filtering = searching || state !== 'todos';
   // The match for 3rd place goes right before the final (it is usually played first).
@@ -139,8 +141,10 @@ export function KnockoutMatches({
               </h4>
               {round.waiting > 0 && (
                 <span className="text-xs text-neutral-500">
-                  {round.waiting} {round.waiting === 1 ? 'partido espera' : 'partidos esperan'} a
-                  sus jugadores
+                  {round.waiting}{' '}
+                  {teams
+                    ? `${round.waiting === 1 ? 'encuentro espera' : 'encuentros esperan'} a sus equipos`
+                    : `${round.waiting === 1 ? 'partido espera' : 'partidos esperan'} a sus jugadores`}
                 </span>
               )}
               {round.playable.length > 0 && (
@@ -206,12 +210,20 @@ export function KnockoutMatches({
                           )
                         }
                       />
-                      <PrintLink
-                        compact
-                        competition={competition}
-                        path={`partido/${String(match.round)}/${String(match.index)}`}
-                        label={`Imprimir planilla del partido #${String(id)}`}
-                      />
+                      {match.encounter && isTeam(a.player) && isTeam(b.player) ? (
+                        <EncounterPrintLinks
+                          competition={competition}
+                          path={`partido/${String(match.round)}/${String(match.index)}`}
+                          name={`#${String(id)}`}
+                        />
+                      ) : (
+                        <PrintLink
+                          compact
+                          competition={competition}
+                          path={`partido/${String(match.round)}/${String(match.index)}`}
+                          label={`Imprimir planilla del partido #${String(id)}`}
+                        />
+                      )}
                     </>
                   );
                   const caption =

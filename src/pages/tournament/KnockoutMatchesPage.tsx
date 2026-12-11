@@ -1,7 +1,7 @@
 import { Network, Printer, Trophy } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { isDirectKnockout, participantName } from '../../api/types.ts';
+import { isDirectKnockout, isTeamCompetition, participantName } from '../../api/types.ts';
 import { iconButtonClass } from '../../components/ui/buttonStyles.ts';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
@@ -143,6 +143,7 @@ export function KnockoutMatchesPage({ tournament }: { tournament: Tournament }) 
         <PrintMatchModal
           competition={view.category}
           knockout={knockout}
+          teams={isTeamCompetition(view.competition)}
           onClose={() => {
             setPrinting(false);
           }}

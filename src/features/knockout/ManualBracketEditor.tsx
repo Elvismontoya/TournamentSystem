@@ -23,6 +23,8 @@ interface ManualBracketEditorProps {
    */
   direct?: boolean;
   seeded?: boolean;
+  /** Equipos: any player's Nr. finds their team. */
+  teams?: boolean;
 }
 
 type ByPosition = Partial<Record<number, string>>;
@@ -47,6 +49,7 @@ export function ManualBracketEditor({
   onDone,
   direct = false,
   seeded = true,
+  teams = false,
 }: ManualBracketEditorProps) {
   const idPrefix = useId();
   const { size, slots, warnings } = draw;
@@ -190,6 +193,13 @@ export function ManualBracketEditor({
           esa pareja ya estaba en otra posición, se intercambian (también con un bye); una pareja
           que no está en la llave solo puede ocupar un bye.
           {fixedPositions && ' Las siembras 1 y 2 (arriba y abajo del todo) son fijas.'}
+        </p>
+      ) : teams ? (
+        <p className="text-sm text-neutral-400">
+          Escribe el <strong className="text-neutral-200">Nr.</strong> de cualquier jugador del
+          equipo en la posición donde va (se aplica al pulsar Enter o salir de la casilla); su
+          puesto (1.º G1, 2.º G3…) se define solo. Si ese equipo ya estaba en otra posición, se
+          intercambian (también con un bye). Las siembras 1 y 2 (arriba y abajo del todo) son fijas.
         </p>
       ) : (
         <p className="text-sm text-neutral-400">

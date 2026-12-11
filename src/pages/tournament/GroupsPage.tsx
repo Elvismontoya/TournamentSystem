@@ -739,6 +739,7 @@ export function GroupsPage() {
           competition={view.category}
           groups={groups}
           wholeGroupsOnly
+          teams={isTeamCompetition(view.competition)}
           onClose={() => {
             setPrinting(false);
           }}

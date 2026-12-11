@@ -225,7 +225,11 @@ export function numberedMatches(knockout: KnockoutView): NumberedMatch[] {
  */
 export function entrantText(entrant: Entrant, from: string): string {
   if (entrant.kind === 'player') {
-    return `${participantBib(entrant.player)} · ${participantName(entrant.player)}`;
+    // A team has no Nr. (only its code, if any).
+    const bib = participantBib(entrant.player);
+    return bib === ''
+      ? participantName(entrant.player)
+      : `${bib} · ${participantName(entrant.player)}`;
   }
   if (entrant.kind === 'bye') return 'Bye';
   return from;
