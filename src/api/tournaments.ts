@@ -291,6 +291,16 @@ export const tournamentsApi = {
     }),
 
   /**
+   * The toss of an encounter: which side of the match is the ABC team (0 or 1); null takes it
+   * out (only with nothing entered).
+   */
+  setToss: (id: string, category: string, target: ScheduleTarget, abc: 0 | 1 | null) =>
+    request<TournamentData>('PUT', `${stage(id, category)}/encuentros/sorteo`, {
+      ...target,
+      abc,
+    }),
+
+  /**
    * The lineup a team handed in for an encounter: player ids at A, B, C (X, Y, Z), in that
    * order; null takes it out.
    */
@@ -322,8 +332,8 @@ export const tournamentsApi = {
     }),
 
   /**
-   * Copa olímpica: who plays «A o B» (side 0, match 4) or «X o Y» (side 1, match 5) of an
-   * encounter (A or B, X or Y of the lineup); null takes it out.
+   * Copa olímpica: who plays «A o B» (the ABC team, match 4) or «X o Y» (the XYZ team, match
+   * 5) for one side of an encounter (A or B, X or Y of its lineup); null takes it out.
    */
   setChosen: (
     id: string,

@@ -154,6 +154,8 @@ export interface Tournament {
     cards: GivenCard[],
     game?: number,
   ) => Promise<void>;
+  /** Equipos: the toss of an encounter (the side that is ABC; null removes it). Throws ApiError. */
+  setToss: (target: ScheduleTarget, abc: 0 | 1 | null) => Promise<void>;
   /** Equipos: a team's lineup for an encounter (ids at A, B, C; null removes it). Throws ApiError. */
   setLineup: (target: ScheduleTarget, side: 0 | 1, players: string[] | null) => Promise<void>;
   /** Equipos: who plays the doubles of an encounter for a team (null removes them). Throws ApiError. */
@@ -163,8 +165,8 @@ export interface Tournament {
     players: [string, string] | null,
   ) => Promise<void>;
   /**
-   * Equipos (copa olímpica): who plays «A o B» (side 0) or «X o Y» (side 1) of an encounter
-   * (null removes it). Throws ApiError.
+   * Equipos (copa olímpica): who plays «A o B» (the ABC team) or «X o Y» (the XYZ team) for one
+   * side of an encounter (null removes it). Throws ApiError.
    */
   setChosen: (target: ScheduleTarget, side: 0 | 1, player: string | null) => Promise<void>;
   /** Equipos: points of one side in a set of one match (`game`) of an encounter. */
@@ -697,6 +699,7 @@ export function useTournament(
         mutate(() => tournamentsApi.setSchedule(id, category, target, schedule)),
       setCards: (target, side, cards, game) =>
         mutate(() => tournamentsApi.setCards(id, category, target, side, cards, game)),
+      setToss: (target, abc) => mutate(() => tournamentsApi.setToss(id, category, target, abc)),
       setLineup: (target, side, players) =>
         mutate(() => tournamentsApi.setLineup(id, category, target, side, players)),
       setDoubles: (target, side, players) =>

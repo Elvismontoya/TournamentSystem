@@ -1,5 +1,5 @@
 import { ChevronDown, LoaderCircle, Lock } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { ApiError } from '../../api/client.ts';
 import {
   teamSize,
@@ -30,6 +30,7 @@ import { ScoreCard } from './ScoreCard.tsx';
 /** What an encounter card does with the tournament. */
 export type EncounterActions = Pick<
   Tournament,
+  | 'setToss'
   | 'setLineup'
   | 'setDoubles'
   | 'setChosen'
@@ -46,9 +47,6 @@ const LETTERS: [readonly string[], readonly string[]] = [
 
 const messageOf = (error: unknown) =>
   error instanceof ApiError ? error.message : 'Ocurrió un error inesperado.';
-
-const selectClass =
-  'h-9 min-w-0 flex-1 rounded-lg border border-white/10 bg-neutral-900 px-2 text-sm text-neutral-100 focus:border-primary-500 focus:outline-none disabled:opacity-50';
 
 /** A small action button of the lineup forms. */
 function SmallButton({
@@ -79,6 +77,69 @@ function SmallButton({
 }
 
 /**
+ * A player entered by their Nr.: the box, a list with just the Nrs. that fit (the team's, or
+ * only A's and B's), and the player's name beside it to check (or why that Nr. doesn't fit).
+ */
+function BibField({
+  value,
+  onChange,
+  team,
+  candidates,
+  outside,
+  ariaLabel,
+  disabled,
+}: {
+  /** The Nr. typed. */
+  value: string;
+  onChange: (value: string) => void;
+  team: Team;
+  /** The players that may go here (the list shows their Nrs.). */
+  candidates: Player[];
+  /** Said when the Nr. is the team's but can't go here ("No es A ni B"). */
+  outside: string;
+  ariaLabel: string;
+  disabled: boolean;
+}) {
+  const listId = useId();
+  const typed = value.trim();
+  const member = team.members.find((candidate) => String(candidate.bib) === typed);
+  const fits = member !== undefined && candidates.some((candidate) => candidate.id === member.id);
+  return (
+    <>
+      <input
+        type="text"
+        inputMode="numeric"
+        value={value}
+        disabled={disabled}
+        placeholder="Nr."
+        list={listId}
+        aria-label={ariaLabel}
+        onChange={(event) => {
+          onChange(event.target.value.replace(/\D/g, ''));
+        }}
+        className="h-9 w-20 shrink-0 rounded-lg border border-white/10 bg-neutral-900 px-2 text-center text-sm font-semibold text-neutral-100 tabular-nums focus:border-primary-500 focus:outline-none disabled:opacity-50"
+      />
+      <datalist id={listId}>
+        {candidates.map((candidate) => (
+          <option key={candidate.id} value={String(candidate.bib)} />
+        ))}
+      </datalist>
+      <span
+        className={`min-w-0 flex-1 truncate text-sm ${fits ? 'text-neutral-200' : 'text-red-300'}`}
+      >
+        {typed === '' ? '' : fits ? member.name : member ? outside : 'No es de este equipo'}
+      </span>
+    </>
+  );
+}
+
+/** The player of `team` with that Nr. among `candidates`, or undefined. */
+function playerByBib(bib: string, candidates: Player[]): Player | undefined {
+  const typed = bib.trim();
+  return typed === '' ? undefined : candidates.find((candidate) => String(candidate.bib) === typed);
+}
+
+/**
  * One team's lineup for the encounter (who plays at A, B, C) and its doubles. In the Olímpico
  * systems the doubles are C with A or with B; in Corbillon, any two of the team. In the Copa
  * olímpica, also who plays «A o B» (match 4) or «X o Y» (match 5): A or B (X or Y), as the
@@ -86,7 +147,7 @@ function SmallButton({
  */
 function LineupEditor({
   team,
-  side,
+  letterSide,
   system,
   lineup,
   doubles,
@@ -98,7 +159,8 @@ function LineupEditor({
   onChosen,
 }: {
   team: Team;
-  side: 0 | 1;
+  /** The team's letters, by the toss: 0 = A B C, 1 = X Y Z. */
+  letterSide: 0 | 1;
   system: TeamSystem;
   /** The lineup handed in (ids in position order), or null. */
   lineup: string[] | null;
@@ -112,24 +174,37 @@ function LineupEditor({
   onChosen: (player: string | null) => Promise<void>;
 }) {
   const { positions } = teamSize(system);
-  const letters = LETTERS[side].slice(0, positions);
+  const letters = LETTERS[letterSide].slice(0, positions);
   const nameOf = (id: string) => team.members.find((member) => member.id === id)?.name ?? '—';
+  // Each position is entered by the player's Nr. (as written on the lineup sheet).
+  const bibOf = (id: string | undefined) => {
+    const member = team.members.find((candidate) => candidate.id === id);
+    return member ? String(member.bib) : '';
+  };
   const [draft, setDraft] = useState<string[]>(() =>
-    letters.map((_, index) => lineup?.at(index) ?? ''),
+    letters.map((_, index) => bibOf(lineup?.at(index))),
   );
   const olympic = system !== 'corbillon';
-  // Olímpico: whom C plays the doubles with (A's or B's id); Corbillon: the two players.
+  // Olímpico: the Nr. of whom C plays the doubles with (A or B); Corbillon: the two Nrs.
   const [partner, setPartner] = useState(() => {
     const third = lineup?.at(2);
-    return doubles?.find((id) => id !== third) ?? '';
+    return bibOf(doubles?.find((id) => id !== third));
   });
-  const [pair, setPair] = useState<[string, string]>(() => doubles ?? ['', '']);
+  const [pair, setPair] = useState<[string, string]>(() => [
+    bibOf(doubles?.[0]),
+    bibOf(doubles?.[1]),
+  ]);
   // Copa olímpica: match 4 is «A o B» – Z, match 5 is C – «X o Y».
   const choosing = system === 'olimpico';
-  const [first, second] = LETTERS[side];
+  const [first, second] = LETTERS[letterSide];
   const chosenLabel = `${first} o ${second}`;
-  const chosenGame = side === 0 ? 4 : 5;
-  const [choice, setChoice] = useState(() => chosen ?? '');
+  const chosenGame = letterSide === 0 ? 4 : 5;
+  const [choice, setChoice] = useState(() => bibOf(chosen ?? undefined));
+  // A and B (X and Y) of the lineup: the doubles partner of C and «A o B» are one of them.
+  const firstTwo = (lineup ?? [])
+    .slice(0, 2)
+    .flatMap((id) => team.members.filter((member) => member.id === id));
+  const notFirstTwo = `No es ${first} ni ${second}`;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -177,20 +252,27 @@ function LineupEditor({
     );
   }
 
-  const filled = draft.every((id) => id !== '');
-  const distinct = new Set(draft).size === draft.length;
-  const lineupChanged = draft.join('|') !== (lineup ?? []).join('|');
-  const lineupProblem = filled && !distinct ? 'Un jugador está en dos posiciones.' : null;
+  // The Nrs. typed, as the team's players (undefined: empty, or not of this team).
+  const drafted = draft.map((bib) => playerByBib(bib, team.members));
+  const ids = drafted.flatMap((member) => (member ? [member.id] : []));
+  const filled = ids.length === letters.length;
+  const distinct = new Set(ids).size === ids.length;
+  const lineupChanged = ids.join('|') !== (lineup ?? []).join('|');
+  const lineupProblem = !distinct ? 'Un jugador está en dos posiciones.' : null;
 
   const third = lineup?.at(2);
+  const partnerId = playerByBib(partner, firstTwo)?.id;
+  const pairIds = pair.map((bib) => playerByBib(bib, team.members)?.id);
+  const [pairFirst, pairSecond] = pairIds;
   const newDoubles: [string, string] | null = olympic
-    ? third !== undefined && partner !== ''
-      ? [third, partner]
+    ? third !== undefined && partnerId !== undefined
+      ? [third, partnerId]
       : null
-    : pair[0] !== '' && pair[1] !== '' && pair[0] !== pair[1]
-      ? pair
+    : pairFirst !== undefined && pairSecond !== undefined && pairFirst !== pairSecond
+      ? [pairFirst, pairSecond]
       : null;
   const doublesChanged = (newDoubles ?? []).join('|') !== (doubles ?? []).join('|');
+  const choiceId = playerByBib(choice, firstTwo)?.id;
 
   return (
     <div className="flex flex-col gap-3">
@@ -204,23 +286,17 @@ function LineupEditor({
         {letters.map((letter, index) => (
           <label key={letter} className="flex items-center gap-2">
             <span className="w-5 font-display font-bold text-primary-300">{letter}</span>
-            <select
+            <BibField
               value={draft[index] ?? ''}
-              disabled={saving}
-              aria-label={`${team.name}: jugador en ${letter}`}
-              onChange={(event) => {
-                const value = event.target.value;
-                setDraft((current) => current.map((id, slot) => (slot === index ? value : id)));
+              onChange={(value) => {
+                setDraft((current) => current.map((bib, slot) => (slot === index ? value : bib)));
               }}
-              className={selectClass}
-            >
-              <option value="">Elegir…</option>
-              {team.members.map((member) => (
-                <option key={member.id} value={member.id}>
-                  {member.bib} · {member.name}
-                </option>
-              ))}
-            </select>
+              team={team}
+              candidates={team.members}
+              outside=""
+              ariaLabel={`${team.name}: Nr. del jugador en ${letter}`}
+              disabled={saving}
+            />
           </label>
         ))}
       </div>
@@ -228,7 +304,7 @@ function LineupEditor({
         <SmallButton
           disabled={saving || !filled || !distinct || !lineupChanged}
           onClick={() => {
-            run(onLineup(draft));
+            run(onLineup(ids));
           }}
         >
           {saving && <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />}
@@ -252,7 +328,7 @@ function LineupEditor({
         <p className="text-xs text-neutral-400">
           Dobles
           {olympic
-            ? ` (${LETTERS[side][2] ?? ''} con ${LETTERS[side][0] ?? ''} o con ${LETTERS[side][1] ?? ''})`
+            ? ` (${LETTERS[letterSide][2] ?? ''} con ${LETTERS[letterSide][0] ?? ''} o con ${LETTERS[letterSide][1] ?? ''})`
             : ''}
           {doubles ? `: ${doubles.map(nameOf).join(' / ')}` : ': sin entregar'}
         </p>
@@ -261,46 +337,34 @@ function LineupEditor({
         ) : olympic ? (
           <label className="flex items-center gap-2 text-sm text-neutral-300">
             <span className="shrink-0">
-              {nameOf(third ?? '')} ({LETTERS[side][2]}) con
+              {nameOf(third ?? '')} ({LETTERS[letterSide][2]}) con
             </span>
-            <select
+            <BibField
               value={partner}
+              onChange={setPartner}
+              team={team}
+              candidates={firstTwo}
+              outside={notFirstTwo}
+              ariaLabel={`${team.name}: Nr. del compañero de dobles de ${LETTERS[letterSide][2] ?? ''}`}
               disabled={saving}
-              aria-label={`${team.name}: compañero de dobles de ${LETTERS[side][2] ?? ''}`}
-              onChange={(event) => {
-                setPartner(event.target.value);
-              }}
-              className={selectClass}
-            >
-              <option value="">Elegir…</option>
-              {lineup.slice(0, 2).map((id, index) => (
-                <option key={id} value={id}>
-                  {LETTERS[side][index]} · {nameOf(id)}
-                </option>
-              ))}
-            </select>
+            />
           </label>
         ) : (
-          <div className="flex gap-2">
+          <div className="flex flex-col gap-2">
             {([0, 1] as const).map((index) => (
-              <select
-                key={index}
-                value={pair[index]}
-                disabled={saving}
-                aria-label={`${team.name}: jugador ${String(index + 1)} de dobles`}
-                onChange={(event) => {
-                  const value = event.target.value;
-                  setPair((current) => (index === 0 ? [value, current[1]] : [current[0], value]));
-                }}
-                className={selectClass}
-              >
-                <option value="">Elegir…</option>
-                {team.members.map((member) => (
-                  <option key={member.id} value={member.id}>
-                    {member.bib} · {member.name}
-                  </option>
-                ))}
-              </select>
+              <div key={index} className="flex items-center gap-2">
+                <BibField
+                  value={pair[index]}
+                  onChange={(value) => {
+                    setPair((current) => (index === 0 ? [value, current[1]] : [current[0], value]));
+                  }}
+                  team={team}
+                  candidates={team.members}
+                  outside=""
+                  ariaLabel={`${team.name}: Nr. del jugador ${String(index + 1)} de dobles`}
+                  disabled={saving}
+                />
+              </div>
             ))}
           </div>
         )}
@@ -338,27 +402,22 @@ function LineupEditor({
             <p className="text-xs text-neutral-500 italic">Primero guarda la alineación.</p>
           ) : (
             <>
-              <select
-                value={choice}
-                disabled={saving}
-                aria-label={`${team.name}: quién juega ${chosenLabel} en el partido ${String(chosenGame)}`}
-                onChange={(event) => {
-                  setChoice(event.target.value);
-                }}
-                className={selectClass}
-              >
-                <option value="">Elegir…</option>
-                {lineup.slice(0, 2).map((id, index) => (
-                  <option key={id} value={id}>
-                    {LETTERS[side][index]} · {nameOf(id)}
-                  </option>
-                ))}
-              </select>
+              <div className="flex items-center gap-2">
+                <BibField
+                  value={choice}
+                  onChange={setChoice}
+                  team={team}
+                  candidates={firstTwo}
+                  outside={notFirstTwo}
+                  ariaLabel={`${team.name}: Nr. de quien juega ${chosenLabel} en el partido ${String(chosenGame)}`}
+                  disabled={saving}
+                />
+              </div>
               <div className="flex flex-wrap items-center gap-2">
                 <SmallButton
-                  disabled={saving || choice === '' || choice === (chosen ?? '')}
+                  disabled={saving || choiceId === undefined || choiceId === chosen}
                   onClick={() => {
-                    run(onChosen(choice));
+                    if (choiceId) run(onChosen(choiceId));
                   }}
                 >
                   {chosen ? 'Cambiar' : 'Guardar'}
@@ -393,6 +452,92 @@ function waitingText(game: EncounterGameView): string {
   if (game.doubles) return 'alineación y dobles';
   const chosen = game.labels.find((label) => label.includes(' o '));
   return chosen ? `alineación y quién juega ${chosen}` : 'alineación';
+}
+
+/**
+ * The toss on the lineup sheet: which team is ABC (the other, XYZ). Before it, no lineup can
+ * be entered nor the encounter sheet printed; it can be corrected until a match has results.
+ */
+function TossPicker({
+  teams,
+  abc,
+  editable,
+  onToss,
+}: {
+  teams: readonly [Team, Team];
+  abc: 0 | 1 | null;
+  editable: boolean;
+  onToss: (abc: 0 | 1) => Promise<void>;
+}) {
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!editable) {
+    return (
+      <p className="text-sm text-neutral-300">
+        Sorteo:{' '}
+        {abc === null ? (
+          <span className="text-neutral-500 italic">sin indicar</span>
+        ) : (
+          <>
+            <span className="font-semibold text-white">{teams[abc].name}</span> es ABC ·{' '}
+            <span className="font-semibold text-white">{teams[abc === 0 ? 1 : 0].name}</span> es XYZ
+          </>
+        )}
+      </p>
+    );
+  }
+  return (
+    <section
+      aria-label="Sorteo del encuentro"
+      className="rounded-2xl border border-white/10 bg-neutral-950/30 p-3"
+    >
+      <p className="text-sm font-medium text-white">Sorteo: ¿qué equipo es ABC?</p>
+      <p className="mt-0.5 text-xs text-neutral-400">
+        Lo que salió en el sorteo de la planilla de inscripción. El otro equipo es XYZ. Hace falta
+        para cargar las alineaciones e imprimir la planilla del encuentro.
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {teams.map((team, index) => {
+          const side = index === 0 ? 0 : 1;
+          const chosen = abc === side;
+          return (
+            <button
+              key={team.id}
+              type="button"
+              disabled={saving || chosen}
+              aria-pressed={chosen}
+              onClick={() => {
+                setSaving(true);
+                setError(null);
+                onToss(side).then(
+                  () => {
+                    setSaving(false);
+                  },
+                  (failure: unknown) => {
+                    setSaving(false);
+                    setError(messageOf(failure));
+                  },
+                );
+              }}
+              className={`rounded-lg border px-3 py-1.5 text-sm transition-colors disabled:cursor-default ${
+                chosen
+                  ? 'border-primary-500/60 bg-primary-500/15 font-semibold text-white'
+                  : 'border-neutral-700 text-neutral-200 hover:border-primary-500/60 hover:bg-primary-500/10'
+              }`}
+            >
+              {team.name}
+              {chosen && ' · ABC'}
+            </button>
+          );
+        })}
+      </div>
+      {error && (
+        <p role="alert" className="mt-2 text-xs font-medium text-red-300">
+          {error}
+        </p>
+      )}
+    </section>
+  );
 }
 
 /** "Ana Pérez" or "Ana Pérez / Eva Gil", or null while not known. */
@@ -532,6 +677,9 @@ export function EncounterCard({
   else if (summary.started) status = <Badge tone="tertiary">En juego</Badge>;
 
   const missingLineup = teams.filter((_, side) => !encounter.lineup.players[side]);
+  // The toss on the lineup sheet: which team plays with A, B, C (the other, X, Y, Z).
+  const { abc } = encounter.lineup;
+  const lettersOf = (side: 0 | 1) => (side === abc ? 'ABC' : 'XYZ');
 
   return (
     <li
@@ -626,6 +774,11 @@ export function EncounterCard({
                         className={`truncate ${winner ? 'font-semibold text-white' : 'text-neutral-200'}`}
                       >
                         {team.name}
+                        {abc !== null && (
+                          <span className="ml-2 font-display text-xs font-bold text-primary-300">
+                            {lettersOf(side === 0 ? 0 : 1)}
+                          </span>
+                        )}
                       </span>
                       <span className="truncate text-xs text-neutral-500">
                         {delegationCodeOf(team)}
@@ -663,9 +816,13 @@ export function EncounterCard({
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-neutral-500">
           {TEAM_SYSTEM_NAME[encounter.system]}
-          {missingLineup.length > 0 && !summary.walkover
-            ? ` · falta la alineación de ${missingLineup.map((team) => team.name).join(' y ')}`
-            : ''}
+          {summary.walkover
+            ? ''
+            : abc === null
+              ? ' · falta el sorteo (qué equipo es ABC)'
+              : missingLineup.length > 0
+                ? ` · falta la alineación de ${missingLineup.map((team) => team.name).join(' y ')}`
+                : ''}
         </p>
         {!summary.walkover && (
           <button
@@ -687,34 +844,42 @@ export function EncounterCard({
 
       {open && !summary.walkover && (
         <div className="mt-3 flex animate-unfold flex-col gap-4 border-t border-white/10 pt-4">
-          <section aria-label="Alineaciones" className="grid gap-4 md:grid-cols-2">
-            {teams.map((team, index) => {
-              const side = index === 0 ? 0 : 1;
-              const lineup = encounter.lineup.players[side];
-              const doubles = encounter.lineup.doubles[side];
-              const chosen = encounter.lineup.chosen[side];
-              return (
-                <div
-                  key={`${team.id}-${lineup?.join('|') ?? ''}-${doubles?.join('|') ?? ''}-${chosen ?? ''}`}
-                  className="rounded-2xl border border-white/10 bg-neutral-950/30 p-3"
-                >
-                  <LineupEditor
-                    team={team}
-                    side={side}
-                    system={encounter.system}
-                    lineup={lineup}
-                    doubles={doubles}
-                    chosen={chosen}
-                    readOnly={readOnly}
-                    locked={locked}
-                    onLineup={(players) => actions.setLineup(target, side, players)}
-                    onDoubles={(players) => actions.setDoubles(target, side, players)}
-                    onChosen={(player) => actions.setChosen(target, side, player)}
-                  />
-                </div>
-              );
-            })}
-          </section>
+          <TossPicker
+            teams={teams}
+            abc={abc}
+            editable={!readOnly && !locked && !summary.started}
+            onToss={(side) => actions.setToss(target, side)}
+          />
+          {abc !== null && (
+            <section aria-label="Alineaciones" className="grid gap-4 md:grid-cols-2">
+              {teams.map((team, index) => {
+                const side = index === 0 ? 0 : 1;
+                const lineup = encounter.lineup.players[side];
+                const doubles = encounter.lineup.doubles[side];
+                const chosen = encounter.lineup.chosen[side];
+                return (
+                  <div
+                    key={`${team.id}-${String(abc)}-${lineup?.join('|') ?? ''}-${doubles?.join('|') ?? ''}-${chosen ?? ''}`}
+                    className="rounded-2xl border border-white/10 bg-neutral-950/30 p-3"
+                  >
+                    <LineupEditor
+                      team={team}
+                      letterSide={side === abc ? 0 : 1}
+                      system={encounter.system}
+                      lineup={lineup}
+                      doubles={doubles}
+                      chosen={chosen}
+                      readOnly={readOnly}
+                      locked={locked}
+                      onLineup={(players) => actions.setLineup(target, side, players)}
+                      onDoubles={(players) => actions.setDoubles(target, side, players)}
+                      onChosen={(player) => actions.setChosen(target, side, player)}
+                    />
+                  </div>
+                );
+              })}
+            </section>
+          )}
 
           <ol className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             {encounter.games.map((game) => {

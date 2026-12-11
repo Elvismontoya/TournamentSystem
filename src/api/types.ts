@@ -208,11 +208,16 @@ export interface GameResult {
  * (side 0) and X, Y, Z (side 1), in that order (A, B / X, Y in Corbillon); null = not yet.
  */
 export interface TeamLineup {
+  /**
+   * The toss on the lineup sheet: which side of the match is the ABC team (the other is XYZ);
+   * null = not told yet (the lineups and the encounter sheet wait for it).
+   */
+  abc: 0 | 1 | null;
   players: [string[] | null, string[] | null];
   doubles: [[string, string] | null, [string, string] | null];
   /**
-   * Copa olímpica: who plays «A o B» (side 0, match 4) and «X o Y» (side 1, match 5), as the
-   * referee enters it; null = not told yet.
+   * Copa olímpica, by side of the match: who plays the ABC team's «A o B» (match 4) and the
+   * XYZ team's «X o Y» (match 5), as the referee enters it; null = not told yet.
    */
   chosen: [string | null, string | null];
 }
