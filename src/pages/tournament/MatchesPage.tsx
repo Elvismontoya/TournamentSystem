@@ -10,7 +10,14 @@ import { ApiError } from '../../api/client.ts';
 import { useToast } from '../../components/toast/toastContext.ts';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
-import type { GroupView, MatchView, Settings } from '../../api/types.ts';
+import {
+  isTeam,
+  isTeamCompetition,
+  type GroupView,
+  type MatchView,
+  type Settings,
+} from '../../api/types.ts';
+import { EncounterCard, type EncounterActions } from '../../features/matches/EncounterCard.tsx';
 import { SectionHeader } from '../../components/ui/SectionHeader.tsx';
 import {
   bareNumberFromQuery,
@@ -29,7 +36,12 @@ import {
   type StateFilter,
 } from '../../features/matches/matchState.ts';
 import { StateFilterBar } from '../../features/matches/StateFilterBar.tsx';
-import { bestOfLabel, setRuleText, walkoverText } from '../../features/tournament/settingsText.ts';
+import {
+  bestOfLabel,
+  setRuleText,
+  teamWalkoverText,
+  walkoverText,
+} from '../../features/tournament/settingsText.ts';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
 import { defaultMatchPhase, matchPhasesOf } from '../../features/matches/matchPhases.ts';
 import { KnockoutMatchesPage } from './KnockoutMatchesPage.tsx';
@@ -54,6 +66,8 @@ interface MatchCardProps {
   onWalkover: Tournament['setWalkover'];
   onSchedule: Tournament['setSchedule'];
   onCards: Tournament['setCards'];
+  /** Equipos: what an encounter's card does (lineups and its matches). */
+  actions: EncounterActions;
   /** The Match ID being searched (highlighted). */
   searched: number | null;
   /** The player's Nr. being searched (highlighted). */
@@ -77,45 +91,74 @@ function MatchCard({
   onWalkover,
   onSchedule,
   onCards,
+  actions,
   searched,
   searchedBib,
 }: MatchCardProps) {
   const toast = useToast();
   const { index: matchIndex } = match;
   const [first, second] = match.players;
+  const header = (
+    <>
+      <span
+        className={`rounded-md px-2 py-0.5 font-display text-sm font-bold tabular-nums ${
+          matchId === searched ? FOUND : 'bg-neutral-800 text-white'
+        }`}
+        title="Match ID"
+      >
+        #{matchId}
+      </span>
+      <span className="rounded-md bg-primary-500/15 px-2 py-0.5 font-display text-sm font-bold text-primary-300">
+        {first + 1}-{second + 1}
+      </span>
+      <MatchScheduleControl
+        schedule={match.schedule}
+        ownSchedule={match.ownSchedule}
+        label={`Partido #${String(matchId)} · ${String(first + 1)}-${String(second + 1)} del Grupo ${group.name}`}
+        defaultDate={settings.startDate}
+        tables={settings.tables}
+        readOnly={readOnly}
+        onSave={(schedule) => onSchedule({ phase: 'groups', groupIndex, matchIndex }, schedule)}
+      />
+      <PrintLink
+        compact
+        competition={competition}
+        path={`grupo/${String(groupIndex)}/partido/${String(matchIndex)}`}
+        label={`Imprimir planilla del partido #${String(matchId)} (${String(first + 1)}-${String(second + 1)} del grupo ${group.name})`}
+      />
+    </>
+  );
+  // Equipos: an encounter of five matches, with its lineups.
+  const home = group.players.at(first);
+  const away = group.players.at(second);
+  if (match.encounter && home && away && isTeam(home) && isTeam(away)) {
+    return (
+      <EncounterCard
+        header={header}
+        caption={`Encuentro ${String(first + 1)}-${String(second + 1)} del grupo ${group.name}`}
+        teams={[home, away]}
+        badges={[
+          <GroupPosition key="home" value={first + 1} />,
+          <GroupPosition key="away" value={second + 1} />,
+        ]}
+        match={{ result: match.result, summary: match.summary, encounter: match.encounter }}
+        target={{ phase: 'groups', groupIndex, matchIndex }}
+        scoring={settings.scoring}
+        walkoverText={teamWalkoverText(settings)}
+        lockedReason={locked ? KNOCKOUT_STARTED : undefined}
+        readOnly={readOnly}
+        highlightBib={searchedBib}
+        actions={actions}
+        onTeamWalkover={(absent) => {
+          onWalkover(groupIndex, matchIndex, absent);
+        }}
+      />
+    );
+  }
   return (
     <ScoreCard
       highlightBib={searchedBib}
-      header={
-        <>
-          <span
-            className={`rounded-md px-2 py-0.5 font-display text-sm font-bold tabular-nums ${
-              matchId === searched ? FOUND : 'bg-neutral-800 text-white'
-            }`}
-            title="Match ID"
-          >
-            #{matchId}
-          </span>
-          <span className="rounded-md bg-primary-500/15 px-2 py-0.5 font-display text-sm font-bold text-primary-300">
-            {first + 1}-{second + 1}
-          </span>
-          <MatchScheduleControl
-            schedule={match.schedule}
-            ownSchedule={match.ownSchedule}
-            label={`Partido #${String(matchId)} · ${String(first + 1)}-${String(second + 1)} del Grupo ${group.name}`}
-            defaultDate={settings.startDate}
-            tables={settings.tables}
-            readOnly={readOnly}
-            onSave={(schedule) => onSchedule({ phase: 'groups', groupIndex, matchIndex }, schedule)}
-          />
-          <PrintLink
-            compact
-            competition={competition}
-            path={`grupo/${String(groupIndex)}/partido/${String(matchIndex)}`}
-            label={`Imprimir planilla del partido #${String(matchId)} (${String(first + 1)}-${String(second + 1)} del grupo ${group.name})`}
-          />
-        </>
-      }
+      header={header}
       caption={`Partido ${String(first + 1)}-${String(second + 1)} del grupo ${group.name}`}
       sides={[
         { player: group.players[first], badge: <GroupPosition value={first + 1} /> },
@@ -171,6 +214,9 @@ export function MatchesPage() {
 /** Partidos › Grupos: the matches of each group (Individual). */
 function GroupMatchesPage({ tournament }: { tournament: Tournament }) {
   const { view, canEdit, updateSet, updateScore, setWalkover, setSchedule, setCards } = tournament;
+  const actions: EncounterActions = tournament;
+  // Equipos: each group match is an encounter between two teams.
+  const teams = isTeamCompetition(view.competition);
   const [query, setQuery] = useState('');
   const [state, setState] = useState<StateFilter>('todos');
   const [printing, setPrinting] = useState(false);
@@ -247,9 +293,13 @@ function GroupMatchesPage({ tournament }: { tournament: Tournament }) {
       <SectionHeader
         title="Partidos"
         text={
-          canEdit
-            ? 'Fase de grupos · escribe los puntos de cada set; el ganador, la tabla y las posiciones se calculan solos.'
-            : 'Fase de grupos · resultados de cada partido, set por set.'
+          teams
+            ? canEdit
+              ? 'Fase de grupos · en cada encuentro carga la alineación de los dos equipos y luego cada partido; gana el encuentro el primero en llegar a 3.'
+              : 'Fase de grupos · cada encuentro con sus partidos, set por set.'
+            : canEdit
+              ? 'Fase de grupos · escribe los puntos de cada set; el ganador, la tabla y las posiciones se calculan solos.'
+              : 'Fase de grupos · resultados de cada partido, set por set.'
         }
       >
         <PlayedCounter played={view.groupStage?.played ?? 0} total={view.groupStage?.total ?? 0} />
@@ -350,7 +400,7 @@ function GroupMatchesPage({ tournament }: { tournament: Tournament }) {
                   )}
                 </h3>
                 <span className="ml-auto text-sm text-neutral-400 tabular-nums">
-                  {group.finished} de {group.total} partidos
+                  {group.finished} de {group.total} {teams ? 'encuentros' : 'partidos'}
                 </span>
                 <button
                   type="button"
@@ -366,7 +416,15 @@ function GroupMatchesPage({ tournament }: { tournament: Tournament }) {
                   />
                   {open
                     ? 'Ocultar'
-                    : `Ver ${String(matches.length)} ${matches.length === 1 ? 'partido' : 'partidos'}`}
+                    : `Ver ${String(matches.length)} ${
+                        teams
+                          ? matches.length === 1
+                            ? 'encuentro'
+                            : 'encuentros'
+                          : matches.length === 1
+                            ? 'partido'
+                            : 'partidos'
+                      }`}
                 </button>
               </div>
               {open && (
@@ -387,6 +445,7 @@ function GroupMatchesPage({ tournament }: { tournament: Tournament }) {
                       onWalkover={setWalkover}
                       onSchedule={setSchedule}
                       onCards={setCards}
+                      actions={actions}
                       searched={anyId}
                       searchedBib={searchedBib}
                     />

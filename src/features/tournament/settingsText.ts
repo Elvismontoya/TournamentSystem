@@ -36,6 +36,13 @@ export function walkoverText({ setsToWin, gamePoints, pointsWalkover, scoring }:
   return `El rival gana ${String(setsToWin)}-0${perSet}. El ausente suma ${points} en el grupo.`;
 }
 
+/** A whole team that didn't show up (Equipos): it loses the encounter 3-0. */
+export function teamWalkoverText({ pointsWalkover }: Settings, knockout = false): string {
+  if (knockout) return 'El rival gana el encuentro 3-0 y pasa a la ronda siguiente.';
+  const points = pointsWalkover === 1 ? '1 punto' : `${String(pointsWalkover)} puntos`;
+  return `El rival gana el encuentro 3-0. El ausente suma ${points} en el grupo.`;
+}
+
 /** Same for a knockout match: the rival advances. */
 export function knockoutWalkoverText({
   knockoutSetsPerMatch,

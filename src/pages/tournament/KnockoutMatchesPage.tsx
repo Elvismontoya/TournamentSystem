@@ -134,6 +134,7 @@ export function KnockoutMatchesPage({ tournament }: { tournament: Tournament }) 
         onWalkover={setKnockoutWalkover}
         onSchedule={setSchedule}
         onCards={setCards}
+        actions={tournament}
         readOnly={!canEdit}
         query={query}
         state={state}

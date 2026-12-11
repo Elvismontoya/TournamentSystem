@@ -1,14 +1,15 @@
 import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 import { ApiError } from '../../api/client.ts';
-import type { KnockoutView, Settings } from '../../api/types.ts';
+import { isTeam, type KnockoutView, type Settings } from '../../api/types.ts';
 import { useToast } from '../../components/toast/toastContext.ts';
+import { EncounterCard, type EncounterActions } from '../matches/EncounterCard.tsx';
 import { MatchScheduleControl } from '../matches/MatchScheduleControl.tsx';
 import { ScoreCard } from '../matches/ScoreCard.tsx';
 import { STATE_FILTERS, stateOf, type StateFilter } from '../matches/matchState.ts';
 import { PrintLink } from '../print/PrintLink.tsx';
 import { matchNumber } from '../print/printing.ts';
-import { knockoutWalkoverText } from '../tournament/settingsText.ts';
+import { knockoutWalkoverText, teamWalkoverText } from '../tournament/settingsText.ts';
 import type { Tournament } from '../tournament/useTournament.ts';
 import { knockoutSearch } from './knockoutMatchSearch.ts';
 
@@ -52,10 +53,13 @@ export function KnockoutMatches({
   onWalkover,
   onSchedule,
   onCards,
+  actions,
   readOnly,
   query,
   state,
 }: {
+  /** Equipos: what an encounter's card does (lineups and its matches). */
+  actions: EncounterActions;
   /** The search (in the bar above the bracket): a match number, a player's Nr. or name. */
   query: string;
   /** Only the matches in this state (the filter next to the search). */
@@ -168,47 +172,83 @@ export function KnockoutMatches({
                       ? match.roundName
                       : `${match.roundName} · ${String(match.index + 1)}`;
                   const id = matchNumber(knockout, match.round, match.index);
+                  const target = {
+                    phase: 'knockout' as const,
+                    round: match.round,
+                    matchIndex: match.index,
+                  };
+                  const header = (
+                    <>
+                      <span
+                        title={`ID del partido: ${String(id)}`}
+                        className={`rounded-md px-2 py-0.5 font-display text-sm font-bold tabular-nums ${
+                          id === searchedId
+                            ? 'bg-yellow-300 text-neutral-950 ring-2 ring-yellow-300/40'
+                            : 'bg-neutral-800 text-white'
+                        }`}
+                      >
+                        #{id}
+                      </span>
+                      <span className="rounded-md bg-primary-500/15 px-2 py-0.5 font-display text-sm font-bold text-primary-300">
+                        {label}
+                      </span>
+                      <MatchScheduleControl
+                        schedule={match.schedule}
+                        ownSchedule={match.ownSchedule}
+                        label={`Partido #${String(id)} · ${label}`}
+                        defaultDate={settings.startDate}
+                        tables={settings.tables}
+                        readOnly={readOnly}
+                        onSave={(schedule) =>
+                          onSchedule(
+                            { phase: 'knockout', round: match.round, matchIndex: match.index },
+                            schedule,
+                          )
+                        }
+                      />
+                      <PrintLink
+                        compact
+                        competition={competition}
+                        path={`partido/${String(match.round)}/${String(match.index)}`}
+                        label={`Imprimir planilla del partido #${String(id)}`}
+                      />
+                    </>
+                  );
+                  const caption =
+                    match === thirdPlace
+                      ? 'Partido por el 3.er puesto'
+                      : `${match.roundName}, partido ${String(match.index + 1)}`;
+                  // Equipos: an encounter of five matches, with its lineups.
+                  if (match.encounter && isTeam(a.player) && isTeam(b.player)) {
+                    return (
+                      <EncounterCard
+                        key={`${String(match.round)}-${String(match.index)}`}
+                        header={header}
+                        caption={caption}
+                        teams={[a.player, b.player]}
+                        match={{
+                          result: match.result,
+                          summary: match.summary,
+                          encounter: match.encounter,
+                        }}
+                        target={target}
+                        scoring={settings.scoring}
+                        walkoverText={teamWalkoverText(settings, true)}
+                        lockedReason={match.locked ? LOCKED_MATCH : undefined}
+                        readOnly={readOnly}
+                        highlightBib={searchedBib}
+                        actions={actions}
+                        onTeamWalkover={(absent) => {
+                          onWalkover(match.round, match.index, absent);
+                        }}
+                      />
+                    );
+                  }
                   return (
                     <ScoreCard
                       key={`${String(match.round)}-${String(match.index)}`}
                       highlightBib={searchedBib}
-                      header={
-                        <>
-                          <span
-                            title={`ID del partido: ${String(id)}`}
-                            className={`rounded-md px-2 py-0.5 font-display text-sm font-bold tabular-nums ${
-                              id === searchedId
-                                ? 'bg-yellow-300 text-neutral-950 ring-2 ring-yellow-300/40'
-                                : 'bg-neutral-800 text-white'
-                            }`}
-                          >
-                            #{id}
-                          </span>
-                          <span className="rounded-md bg-primary-500/15 px-2 py-0.5 font-display text-sm font-bold text-primary-300">
-                            {label}
-                          </span>
-                          <MatchScheduleControl
-                            schedule={match.schedule}
-                            ownSchedule={match.ownSchedule}
-                            label={`Partido #${String(id)} · ${label}`}
-                            defaultDate={settings.startDate}
-                            tables={settings.tables}
-                            readOnly={readOnly}
-                            onSave={(schedule) =>
-                              onSchedule(
-                                { phase: 'knockout', round: match.round, matchIndex: match.index },
-                                schedule,
-                              )
-                            }
-                          />
-                          <PrintLink
-                            compact
-                            competition={competition}
-                            path={`partido/${String(match.round)}/${String(match.index)}`}
-                            label={`Imprimir planilla del partido #${String(id)}`}
-                          />
-                        </>
-                      }
+                      header={header}
                       caption={
                         match === thirdPlace
                           ? 'Partido por el 3.er puesto'

@@ -19,8 +19,10 @@ import type {
   Division,
   DrawPreview,
   ImportPreview,
+  GameResult,
   KnockoutMatchView,
   MatchResult,
+  MatchView,
   GivenCard,
   MatchSchedule,
   ScheduleTarget,
@@ -142,8 +144,41 @@ export interface Tournament {
   setKnockoutWalkover: (round: number, matchIndex: number, absent: 0 | 1 | null) => void;
   /** Day, time and table of a match (all empty removes it). Throws ApiError for the form. */
   setSchedule: (target: ScheduleTarget, schedule: MatchSchedule) => Promise<void>;
-  /** Saves the cards and time-out of one side of a match. Throws ApiError. */
-  setCards: (target: ScheduleTarget, side: 0 | 1, cards: GivenCard[]) => Promise<void>;
+  /**
+   * Saves the cards and time-out of one side of a match (in a team encounter, of its match
+   * `game`). Throws ApiError.
+   */
+  setCards: (
+    target: ScheduleTarget,
+    side: 0 | 1,
+    cards: GivenCard[],
+    game?: number,
+  ) => Promise<void>;
+  /** Equipos: a team's lineup for an encounter (ids at A, B, C; null removes it). Throws ApiError. */
+  setLineup: (target: ScheduleTarget, side: 0 | 1, players: string[] | null) => Promise<void>;
+  /** Equipos: who plays the doubles of an encounter for a team (null removes them). Throws ApiError. */
+  setDoubles: (
+    target: ScheduleTarget,
+    side: 0 | 1,
+    players: [string, string] | null,
+  ) => Promise<void>;
+  /** Equipos: points of one side in a set of one match (`game`) of an encounter. */
+  updateGameSet: (
+    target: ScheduleTarget,
+    game: number,
+    setIndex: number,
+    side: 0 | 1,
+    value: number | null,
+  ) => void;
+  /** Equipos: sets won by one side in one match of an encounter (scored by sets only). */
+  updateGameScore: (
+    target: ScheduleTarget,
+    game: number,
+    side: 0 | 1,
+    value: number | null,
+  ) => void;
+  /** Equipos: W.O. in one match of an encounter. */
+  setGameWalkover: (target: ScheduleTarget, game: number, absent: 0 | 1 | null) => void;
   /** Saves the event's program and the chosen competition's code (null: default). Throws ApiError. */
   saveProgram: (program: Program, code: string | null) => Promise<void>;
 }
@@ -234,18 +269,18 @@ function onCategory(
 }
 
 /** One side of a final score changed (sets only), so typing feels instant. */
-function withScore(result: MatchResult, side: 0 | 1, value: number | null): MatchResult {
+function withScore<T extends GameResult>(result: T, side: 0 | 1, value: number | null): T {
   const score = result.score ?? [null, null];
   return { ...result, score: side === 0 ? [value, score[1]] : [score[0], value] };
 }
 
 /** One set's score changed, so typing feels instant while the request is on its way. */
-function withSetScore(
-  result: MatchResult,
+function withSetScore<T extends GameResult>(
+  result: T,
   setIndex: number,
   side: 0 | 1,
   value: number | null,
-): MatchResult {
+): T {
   return {
     ...result,
     sets: result.sets.map((set, index) => {
@@ -303,6 +338,67 @@ function withKnockoutMatch(
         ri !== round
           ? matches
           : matches.map((match, mi) => (mi !== matchIndex ? match : update(match))),
+      ),
+    },
+  };
+}
+
+/**
+ * Applies `change` to one match of a team encounter (group or knockout), so typing its sets
+ * feels instant.
+ */
+function withEncounterGame(
+  competition: CategoryView,
+  target: ScheduleTarget,
+  game: number,
+  change: (result: GameResult) => GameResult,
+): CategoryView {
+  const update = <T extends MatchView | KnockoutMatchView>(match: T): T =>
+    match.encounter
+      ? {
+          ...match,
+          encounter: {
+            ...match.encounter,
+            games: match.encounter.games.map((entry) =>
+              entry.index === game ? { ...entry, result: change(entry.result) } : entry,
+            ),
+          },
+        }
+      : match;
+  if (target.phase === 'groups') {
+    const { groupStage } = competition;
+    if (!groupStage) return competition;
+    return {
+      ...competition,
+      groupStage: {
+        ...groupStage,
+        groups: groupStage.groups.map((group, gi) =>
+          gi !== target.groupIndex
+            ? group
+            : {
+                ...group,
+                matches: group.matches.map((match, mi) =>
+                  mi === target.matchIndex ? update(match) : match,
+                ),
+              },
+        ),
+      },
+    };
+  }
+  const { knockout } = competition;
+  if (!knockout) return competition;
+  const { round, matchIndex } = target;
+  if (knockout.thirdPlace && round === knockout.rounds.length - 1 && matchIndex === 1) {
+    return { ...competition, knockout: { ...knockout, thirdPlace: update(knockout.thirdPlace) } };
+  }
+  return {
+    ...competition,
+    knockout: {
+      ...knockout,
+      rounds: knockout.rounds.map((matches, ri) =>
+        ri !== round
+          ? matches
+          : matches.map((match, mi) => (mi === matchIndex ? update(match) : match)),
       ),
     },
   };
@@ -592,8 +688,39 @@ export function useTournament(
       },
       setSchedule: (target, schedule) =>
         mutate(() => tournamentsApi.setSchedule(id, category, target, schedule)),
-      setCards: (target, side, cards) =>
-        mutate(() => tournamentsApi.setCards(id, category, target, side, cards)),
+      setCards: (target, side, cards, game) =>
+        mutate(() => tournamentsApi.setCards(id, category, target, side, cards, game)),
+      setLineup: (target, side, players) =>
+        mutate(() => tournamentsApi.setLineup(id, category, target, side, players)),
+      setDoubles: (target, side, players) =>
+        mutate(() => tournamentsApi.setDoubles(id, category, target, side, players)),
+      updateGameSet: (target, game, setIndex, side, value) => {
+        fire(
+          mutate(
+            () => tournamentsApi.updateGameSet(id, category, target, game, setIndex, side, value),
+            local((competition) =>
+              withEncounterGame(competition, target, game, (result) =>
+                withSetScore(result, setIndex, side, value),
+              ),
+            ),
+          ),
+        );
+      },
+      updateGameScore: (target, game, side, value) => {
+        fire(
+          mutate(
+            () => tournamentsApi.updateGameScore(id, category, target, game, side, value),
+            local((competition) =>
+              withEncounterGame(competition, target, game, (result) =>
+                withScore(result, side, value),
+              ),
+            ),
+          ),
+        );
+      },
+      setGameWalkover: (target, game, absent) => {
+        fire(mutate(() => tournamentsApi.setGameWalkover(id, category, target, game, absent)));
+      },
       saveProgram: (program, code) =>
         mutate(() => tournamentsApi.saveProgram(id, category, program, code)),
     },

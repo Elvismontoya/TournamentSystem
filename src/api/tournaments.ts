@@ -271,17 +271,98 @@ export const tournamentsApi = {
       ...schedule,
     }),
 
-  /** Cards and time-out of one side of a group or knockout match. */
+  /**
+   * Cards and time-out of one side of a group or knockout match; in a team encounter, of one
+   * of its matches (`game`, 0-4).
+   */
   setCards: (
     id: string,
     category: string,
     target: ScheduleTarget,
     side: 0 | 1,
     cards: GivenCard[],
+    game?: number,
   ) =>
     request<TournamentData>('PUT', `${stage(id, category)}/tarjetas`, {
       ...target,
       side,
       cards,
+      ...(game === undefined ? {} : { game }),
     }),
+
+  /**
+   * The lineup a team handed in for an encounter: player ids at A, B, C (X, Y, Z), in that
+   * order; null takes it out.
+   */
+  setLineup: (
+    id: string,
+    category: string,
+    target: ScheduleTarget,
+    side: 0 | 1,
+    players: string[] | null,
+  ) =>
+    request<TournamentData>('PUT', `${stage(id, category)}/encuentros/alineacion`, {
+      ...target,
+      side,
+      players,
+    }),
+
+  /** Who plays the doubles of an encounter for a team (two ids); null takes them out. */
+  setDoubles: (
+    id: string,
+    category: string,
+    target: ScheduleTarget,
+    side: 0 | 1,
+    players: [string, string] | null,
+  ) =>
+    request<TournamentData>('PUT', `${stage(id, category)}/encuentros/dobles`, {
+      ...target,
+      side,
+      players,
+    }),
+
+  /** Points of one side in a set of one match (`game`, 0-4) of an encounter. */
+  updateGameSet: (
+    id: string,
+    category: string,
+    target: ScheduleTarget,
+    game: number,
+    setIndex: number,
+    side: 0 | 1,
+    value: number | null,
+  ) =>
+    request<TournamentData>(
+      'PUT',
+      `${stage(id, category)}/encuentros/partidos/${String(game)}/sets/${String(setIndex)}`,
+      { ...target, side, value },
+    ),
+
+  /** Sets won by one side in one match of an encounter (tournaments scored by sets only). */
+  updateGameScore: (
+    id: string,
+    category: string,
+    target: ScheduleTarget,
+    game: number,
+    side: 0 | 1,
+    value: number | null,
+  ) =>
+    request<TournamentData>(
+      'PUT',
+      `${stage(id, category)}/encuentros/partidos/${String(game)}/marcador`,
+      { ...target, side, value },
+    ),
+
+  /** A player (or the doubles) of one match of an encounter didn't show up; null undoes it. */
+  setGameWalkover: (
+    id: string,
+    category: string,
+    target: ScheduleTarget,
+    game: number,
+    absent: 0 | 1 | null,
+  ) =>
+    request<TournamentData>(
+      'PUT',
+      `${stage(id, category)}/encuentros/partidos/${String(game)}/wo`,
+      { ...target, absent },
+    ),
 };
