@@ -25,7 +25,8 @@ function playsModality(player: Player, modality: PlayedModality): boolean {
 
 /**
  * Has the competition anyone: players, pairs or teams registered, or (doubles and teams) players
- * signed up for it whose pairs or teams aren't formed yet.
+ * signed up for it whose pairs or teams aren't formed yet. A player already in a pair (team) of
+ * the modality plays it there: their other categories (individual ones) don't count.
  */
 function hasPlayers(
   competition: {
@@ -35,6 +36,8 @@ function hasPlayers(
     registered: number;
   },
   players: Player[],
+  /** Ids of the players already in a pair or team of the competition's modality. */
+  grouped: Set<string>,
 ): boolean {
   if (competition.registered > 0) return true;
   const gender =
@@ -42,6 +45,7 @@ function hasPlayers(
   return players.some(
     (player) =>
       playsModality(player, competition.modality) &&
+      !grouped.has(player.id) &&
       categoriesOf(player).includes(competition.category) &&
       (gender === null || player.gender === gender),
   );
@@ -167,7 +171,15 @@ export function CompetitionPicker({ tournament }: { tournament: Tournament }) {
   // players (pairs, teams) — and the one shown, even empty. With nobody registered in the
   // modality yet, all of them (there is nothing else to choose from).
   const allOfModality = competitions.filter((competition) => competition.modality === modality);
-  const peopled = allOfModality.filter((competition) => hasPlayers(competition, data.players));
+  // Who already plays the modality in a pair or team (in its category, not in the others).
+  const grouped = new Set(
+    [...data.pairs, ...data.teams]
+      .filter((group) => group.modality === modality)
+      .flatMap((group) => group.members.map((member) => member.id)),
+  );
+  const peopled = allOfModality.filter((competition) =>
+    hasPlayers(competition, data.players, grouped),
+  );
   const ofModality =
     peopled.length > 0
       ? allOfModality.filter(
