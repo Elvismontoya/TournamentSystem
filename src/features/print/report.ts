@@ -122,14 +122,17 @@ export function positionLabels(
   const groupPlace = groupPlaces(groupStage);
   const qualifiers = qualifiersPerGroup(groupStage, knockout.slots);
   for (const { player, position } of ranking) {
-    if (position <= 4) {
-      labels.set(player.id, String(position));
-    } else if (position <= size) {
-      labels.set(player.id, `${String(position)} a ${String(position * 2 - 2)}`);
-    } else {
-      const place = groupPlace.get(player.id) ?? qualifiers + 1;
-      const from = size * 2 ** (place - qualifiers - 1);
+    // Whether the player reached the bracket, not their number: with byes (10 qualifiers in a
+    // bracket of 16) the players out in the groups get places 11, 12… that fit inside the size.
+    const place = groupPlace.get(player.id);
+    const outInGroups = groupStage !== null && (place === undefined || place > qualifiers);
+    if (outInGroups) {
+      const from = size * 2 ** ((place ?? qualifiers + 1) - qualifiers - 1);
       labels.set(player.id, `${String(from + 1)} a ${String(from * 2)}`);
+    } else if (position <= 4) {
+      labels.set(player.id, String(position));
+    } else {
+      labels.set(player.id, `${String(position)} a ${String(position * 2 - 2)}`);
     }
   }
   return labels;
