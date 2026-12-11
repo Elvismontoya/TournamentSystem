@@ -19,6 +19,8 @@ export interface SlotInfo {
 interface BracketViewProps {
   draw: KnockoutView;
   describe: (slot: BracketSlot) => SlotInfo;
+  /** Names the bracket for what was last seen of it: the new winners travel (BookBracket). */
+  seenKey?: string;
 }
 
 /** Match ID on a match's corner: the number used to print its scoresheet. */
@@ -117,7 +119,7 @@ export function CompactLayout({
  * and results up to the champion), whole or by halves: "parte alta" (top) and "parte baja"
  * (bottom), each up to its finalist.
  */
-export function BracketView({ draw, describe }: BracketViewProps) {
+export function BracketView({ draw, describe, seenKey }: BracketViewProps) {
   const [part, setPart] = useState<BookPart>('all');
   const half = draw.size / 2;
   const parts: { id: BookPart; label: string; range?: string }[] = [
@@ -169,6 +171,7 @@ export function BracketView({ draw, describe }: BracketViewProps) {
       <BookBracket
         draw={draw}
         part={part}
+        seenKey={seenKey}
         slotLabel={(position) => {
           const slot = draw.slots.at(position - 1);
           return slot ? describe(slot).label : '';

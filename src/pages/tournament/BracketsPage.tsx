@@ -694,7 +694,11 @@ export function BracketsPage() {
                 {!hidden.qualifiers && <div className="animate-unfold">{entrants}</div>}
               </div>
               <Card className="animate-unfold p-5">
-                <BracketView draw={knockout} describe={describe} />
+                <BracketView
+                  draw={knockout}
+                  describe={describe}
+                  seenKey={`${view.id}|${view.category}|llaves`}
+                />
               </Card>
             </>
           )}

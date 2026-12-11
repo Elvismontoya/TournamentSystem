@@ -464,7 +464,41 @@ dialog[open]::backdrop {
   }
 }
 
+/*
+ * Llaves (BookBracket): a winner who moved on since the bracket was last seen travels to their
+ * new line in a view transition (each one with its own view-transition-name), while their path
+ * is drawn in primary: the half of the bracket from their line down (or up) to the middle,
+ * then the stub across to the next column, 300 ms in all.
+ */
+.bracket-traveler {
+  view-transition-class: bracket-traveler;
+}
+::view-transition-group(*.bracket-traveler) {
+  animation-duration: 300ms;
+  animation-timing-function: var(--ease-out-soft);
+}
+.bracket-draw-down {
+  animation: bracket-draw-down 150ms var(--ease-out-soft) backwards;
+}
+.bracket-draw-across {
+  animation: bracket-draw-across 150ms var(--ease-out-soft) 150ms backwards;
+}
+@keyframes bracket-draw-down {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes bracket-draw-across {
+  from {
+    transform: scaleX(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .bracket-draw-down,
+  .bracket-draw-across {
+    animation: none;
+  }
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {
