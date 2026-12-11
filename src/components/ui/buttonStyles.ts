@@ -16,11 +16,11 @@ const VARIANTS: Record<ButtonVariant, string> = {
  * colour.
  */
 /**
- * Round icon-only button (or link) of the section headers: print, edit, redraw… Its label
- * goes in a title (tooltip) and an sr-only span.
+ * Button (or link) of the section toolbars, with its icon and label: print, edit, redraw…
+ * (a title adds the long text or why it's disabled).
  */
-export const iconButtonClass =
-  'grid size-10 shrink-0 place-items-center rounded-full border border-white/15 text-neutral-300 transition-colors hover:border-primary-400 hover:bg-primary-500/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-400 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-white/15 disabled:hover:bg-transparent';
+export const toolButtonClass =
+  'inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-white/15 bg-neutral-950/60 px-4 font-display text-xs font-semibold tracking-wider whitespace-nowrap text-neutral-200 uppercase transition-colors hover:border-primary-400 hover:bg-primary-500/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-400 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-white/15 disabled:hover:bg-transparent';
 
 export function buttonClass(variant: ButtonVariant, extra = ''): string {
   return `inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 font-display text-xs font-semibold tracking-wider uppercase transition-[background-color,border-color,color,transform,box-shadow] duration-150 ease-out hover:-translate-y-px active:translate-y-0 active:scale-[0.98] motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-400 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 ${VARIANTS[variant]} ${extra}`;

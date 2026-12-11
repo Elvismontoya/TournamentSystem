@@ -1,0 +1,122 @@
+import { ChevronDown, type LucideIcon } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+
+/** An option of the split button's menu. */
+export interface SplitOption {
+  label: string;
+  /** One line under the label: what it does. */
+  description?: string;
+  onSelect: () => void;
+}
+
+/** Each part: no border of its own (the pill around both has it), lit on hover. */
+const part =
+  'inline-flex h-full items-center font-display text-xs font-semibold tracking-wider whitespace-nowrap text-neutral-200 uppercase transition-colors hover:bg-primary-500/10 hover:text-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-400';
+
+/**
+ * A toolbar button (as the toolbar's other ones) in one pill: its main action, and at its end
+ * an arrow, past a thin line, that opens a menu with the other choices. The menu closes on
+ * Escape, on a click outside, or after choosing.
+ */
+export function SplitButton({
+  icon: Icon,
+  label,
+  title,
+  menuLabel,
+  onClick,
+  options,
+}: {
+  icon: LucideIcon;
+  label: string;
+  /** The main action's tooltip (its long text). */
+  title?: string;
+  /** What the arrow opens ("Más opciones de impresión"). */
+  menuLabel: string;
+  onClick: () => void;
+  options: SplitOption[];
+}) {
+  const [open, setOpen] = useState(false);
+  const container = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!container.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        trigger.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div ref={container} className="relative shrink-0">
+      <div
+        className={`flex h-10 items-stretch overflow-hidden rounded-full border bg-neutral-950/60 transition-colors hover:border-primary-400 ${
+          open ? 'border-primary-400' : 'border-white/15'
+        }`}
+      >
+        <button
+          type="button"
+          title={title ?? label}
+          onClick={onClick}
+          className={`${part} gap-2 pr-3 pl-4`}
+        >
+          <Icon className="size-4" aria-hidden="true" />
+          {label}
+        </button>
+        <span className="my-2.5 w-px bg-white/15" aria-hidden="true" />
+        <button
+          ref={trigger}
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded={open}
+          title={menuLabel}
+          onClick={() => {
+            setOpen((value) => !value);
+          }}
+          className={`${part} pr-3 pl-2 ${open ? 'bg-primary-500/10 text-white' : ''}`}
+        >
+          <ChevronDown
+            className={`size-4 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+            aria-hidden="true"
+          />
+          <span className="sr-only">{menuLabel}</span>
+        </button>
+      </div>
+
+      {open && (
+        <div
+          role="menu"
+          aria-label={menuLabel}
+          className="absolute top-full right-0 z-20 mt-2 w-72 animate-pop overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/95 py-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl"
+        >
+          {options.map(({ label: text, description, onSelect }) => (
+            <button
+              key={text}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                onSelect();
+              }}
+              className="flex w-full flex-col items-start gap-0.5 px-4 py-2.5 text-left transition-colors hover:bg-neutral-800"
+            >
+              <span className="text-sm text-neutral-100">{text}</span>
+              {description && <span className="text-xs text-neutral-500">{description}</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

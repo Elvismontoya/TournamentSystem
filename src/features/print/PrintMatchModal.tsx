@@ -16,6 +16,7 @@ import {
   printInPage,
   printUrl,
 } from './printing.ts';
+import type { KnockoutPrintStart } from './printOptions.ts';
 
 /**
  * Prints knockout scoresheets by their match ID (the number on the bracket): one or several
@@ -25,6 +26,7 @@ export function PrintMatchModal({
   competition,
   knockout,
   teams = false,
+  start = {},
   onClose,
 }: {
   /** Competition key ("Sub 19 · Femenino"). */
@@ -32,15 +34,17 @@ export function PrintMatchModal({
   knockout: KnockoutView;
   /** Equipos: one sheet per encounter (and per page), of the encounter or of the lineups. */
   teams?: boolean;
+  /** What comes chosen (from the print button's menu). */
+  start?: KnockoutPrintStart;
   onClose: () => void;
 }) {
   const { slug = '' } = useParams();
   const matches = numberedMatches(knockout);
   // Equipos: the lineup sheet («inscripción») or the encounter's.
-  const [lineups, setLineups] = useState(false);
+  const [lineups, setLineups] = useState(start.lineups ?? false);
   const perPage = teams ? 1 : 2;
   // Some matches by their ID, or every match of one round (byes aren't played).
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useState(start.all ?? false);
   // Starts on the next match still to play (with both players known), and on its round.
   const [value, setValue] = useState(() => nextPendingId(matches));
   const first = matches.at(0)?.id ?? 0;

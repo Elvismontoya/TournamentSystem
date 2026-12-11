@@ -14,11 +14,9 @@ import {
   printInPage,
   printUrl,
 } from './printing.ts';
+import type { GroupPrintKind as Kind, GroupPrintStart } from './printOptions.ts';
 
 const ALL = 'todos';
-
-/** The group's sheet, scoresheets by Match ID, or (Equipos) the lineup sheets by Match ID. */
-type Kind = 'group' | 'ids' | 'lineups';
 
 /** Key of a group match's scoresheet on the print page. */
 const sheetKey = (groupIndex: number, matchIndex: number) =>
@@ -34,6 +32,7 @@ export function PrintGroupsModal({
   groups,
   wholeGroupsOnly = false,
   teams = false,
+  start = {},
   onClose,
 }: {
   /** Competition key ("Sub 19 · Femenino"). */
@@ -46,20 +45,22 @@ export function PrintGroupsModal({
   wholeGroupsOnly?: boolean;
   /** Equipos: one sheet per encounter (and per page), of the encounter or of the lineups. */
   teams?: boolean;
+  /** What comes chosen (from the print button's menu). */
+  start?: GroupPrintStart;
   onClose: () => void;
 }) {
   const { slug = '' } = useParams();
   const [chosen, setChosen] = useState('0');
   // The group's sheet (table and every match), or individual scoresheets by match ID.
-  const [kind, setKind] = useState<Kind>(teams ? 'lineups' : 'group');
+  const [kind, setKind] = useState<Kind>(start.kind ?? (teams ? 'lineups' : 'group'));
   const groupOnly = wholeGroupsOnly && !teams;
   const numbered = numberedGroupMatches(groups);
   // Starts on the next match still to play.
   const [value, setValue] = useState(() => nextPendingId(numbered));
   // Some scoresheets by their Match ID, or every group match's.
-  const [allMatches, setAllMatches] = useState(false);
+  const [allMatches, setAllMatches] = useState(start.all === true && start.kind !== 'group');
   // One group's sheet, or every group's (one per page).
-  const [allGroups, setAllGroups] = useState(false);
+  const [allGroups, setAllGroups] = useState(start.all === true && start.kind === 'group');
 
   const ids = allMatches ? [] : parseMatchIds(value);
   const found = allMatches

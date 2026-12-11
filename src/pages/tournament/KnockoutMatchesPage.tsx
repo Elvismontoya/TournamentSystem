@@ -2,7 +2,7 @@ import { Network, Printer, Trophy } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { isTeamCompetition, participantName } from '../../api/types.ts';
-import { iconButtonClass } from '../../components/ui/buttonStyles.ts';
+import { toolButtonClass } from '../../components/ui/buttonStyles.ts';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { PageToolbar, PlayedCounter } from '../../components/ui/PageToolbar.tsx';
@@ -13,6 +13,11 @@ import { knockoutSearch, playableMatches } from '../../features/knockout/knockou
 import { countStates, type StateFilter } from '../../features/matches/matchState.ts';
 import { StateFilterBar } from '../../features/matches/StateFilterBar.tsx';
 import { PrintMatchModal } from '../../features/print/PrintMatchModal.tsx';
+import {
+  knockoutPrintOptions,
+  type KnockoutPrintStart,
+} from '../../features/print/printOptions.ts';
+import { SplitButton } from '../../components/ui/SplitButton.tsx';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
 
 /**
@@ -36,7 +41,8 @@ export function KnockoutMatchesPage({ tournament }: { tournament: Tournament }) 
   const [params] = useSearchParams();
   const [query, setQuery] = useState(() => params.get('buscar') ?? '');
   const [state, setState] = useState<StateFilter>('todos');
-  const [printing, setPrinting] = useState(false);
+  // The print window, and what comes chosen in it (null: closed).
+  const [printing, setPrinting] = useState<KnockoutPrintStart | null>(null);
 
   const header = (
     <SectionHeader
@@ -121,20 +127,21 @@ export function KnockoutMatchesPage({ tournament }: { tournament: Tournament }) 
         }
         actions={
           <>
-            <button
-              type="button"
-              title="Imprimir planillas"
+            <SplitButton
+              icon={Printer}
+              label="Imprimir planillas"
+              menuLabel="Más opciones de impresión"
               onClick={() => {
-                setPrinting(true);
+                setPrinting({});
               }}
-              className={iconButtonClass}
-            >
-              <Printer className="size-4" aria-hidden="true" />
-              <span className="sr-only">Imprimir planillas</span>
-            </button>
-            <Link to="../llaves" title="Ver sorteos de llaves" className={iconButtonClass}>
+              options={knockoutPrintOptions({
+                teams: isTeamCompetition(view.competition),
+                open: setPrinting,
+              })}
+            />
+            <Link to="../llaves" title="Ver sorteos de llaves" className={toolButtonClass}>
               <Network className="size-4" aria-hidden="true" />
-              <span className="sr-only">Ver sorteos de llaves</span>
+              Ver llaves
             </Link>
           </>
         }
@@ -156,11 +163,12 @@ export function KnockoutMatchesPage({ tournament }: { tournament: Tournament }) 
       />
       {printing && (
         <PrintMatchModal
+          start={printing}
           competition={view.category}
           knockout={knockout}
           teams={isTeamCompetition(view.competition)}
           onClose={() => {
-            setPrinting(false);
+            setPrinting(null);
           }}
         />
       )}

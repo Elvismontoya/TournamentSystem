@@ -7,6 +7,7 @@ import {
   Minimize2,
   Network,
   Pencil,
+  Printer,
   Shuffle,
   Trash2,
   TriangleAlert,
@@ -26,7 +27,7 @@ import {
 } from '../../api/types.ts';
 import { Modal } from '../../components/Modal.tsx';
 import { Button } from '../../components/ui/Button.tsx';
-import { iconButtonClass } from '../../components/ui/buttonStyles.ts';
+import { toolButtonClass } from '../../components/ui/buttonStyles.ts';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
 import { Card } from '../../components/ui/Card.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
@@ -46,7 +47,11 @@ import {
   type BibResolution,
 } from '../../features/knockout/ManualBracketEditor.tsx';
 import { PrintMatchModal } from '../../features/print/PrintMatchModal.tsx';
-import { PrintMenu } from '../../features/print/PrintMenu.tsx';
+import {
+  knockoutPrintOptions,
+  type KnockoutPrintStart,
+} from '../../features/print/printOptions.ts';
+import { SplitButton } from '../../components/ui/SplitButton.tsx';
 import { printInPage, printUrl } from '../../features/print/printing.ts';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
 
@@ -271,7 +276,8 @@ export function BracketsPage() {
     ? { one: 'equipo', many: 'equipos', title: 'Equipos', section: '../equipos' }
     : { one: 'pareja', many: 'parejas', title: 'Parejas', section: '../grupos' };
   const [editing, setEditing] = useState(false);
-  const [printingMatch, setPrintingMatch] = useState(false);
+  // The scoresheets' print window, and what comes chosen in it (null: closed).
+  const [printingMatch, setPrintingMatch] = useState<KnockoutPrintStart | null>(null);
   const [confirmingRedraw, setConfirmingRedraw] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const { slug = '' } = useParams();
@@ -519,8 +525,8 @@ export function BracketsPage() {
         )}
       </SectionHeader>
 
-      {/* As in Grupos and Partidos: a note on the left; the actions on the right (icon only:
-          the label goes to the tooltip and screen readers). The matches are in Partidos › Llaves. */}
+      {/* As in Grupos and Partidos: a note on the left; the actions on the right (icon and
+          label). The matches are in Partidos › Llaves. */}
       {knockout && (
         <PageToolbar
           start={
@@ -538,29 +544,20 @@ export function BracketsPage() {
                 to="../partidos/llaves"
                 relative="path"
                 title="Cargar resultados en Partidos › Llaves"
-                className={iconButtonClass}
+                className={toolButtonClass}
               >
                 <CalendarDays className="size-4" aria-hidden="true" />
-                <span className="sr-only">Cargar resultados en Partidos › Llaves</span>
+                Cargar resultados
               </Link>
-              {/* One print button: the whole bracket or match scoresheets. */}
-              <PrintMenu
-                options={[
-                  {
-                    label: 'Llaves',
-                    description: 'El cuadro completo',
-                    onSelect: () => {
-                      printInPage(printUrl(slug, view.category, 'llaves/completa'));
-                    },
-                  },
-                  {
-                    label: 'Partidos',
-                    description: 'Planillas de una ronda o de partidos sueltos',
-                    onSelect: () => {
-                      setPrintingMatch(true);
-                    },
-                  },
-                ]}
+              {/* One print button: the whole bracket; its menu, the scoresheets. */}
+              <SplitButton
+                icon={Printer}
+                label="Imprimir llaves"
+                menuLabel="Más opciones de impresión"
+                onClick={() => {
+                  printInPage(printUrl(slug, view.category, 'llaves/completa'));
+                }}
+                options={knockoutPrintOptions({ teams, open: setPrintingMatch })}
               />
               {/* Editing and redrawing the bracket: only its organizer, before any result. */}
               {canEdit && !knockout.hasResults && !editing && (
@@ -569,10 +566,10 @@ export function BracketsPage() {
                     type="button"
                     onClick={buildManually}
                     title="Editar manualmente"
-                    className={iconButtonClass}
+                    className={toolButtonClass}
                   >
                     <Pencil className="size-4" aria-hidden="true" />
-                    <span className="sr-only">Editar manualmente</span>
+                    Editar manualmente
                   </button>
                   <button
                     type="button"
@@ -581,10 +578,10 @@ export function BracketsPage() {
                     }}
                     disabled={notReady !== null}
                     title={notReady ?? 'Volver a sortear llaves'}
-                    className={iconButtonClass}
+                    className={toolButtonClass}
                   >
                     <Shuffle className="size-4" aria-hidden="true" />
-                    <span className="sr-only">Volver a sortear llaves</span>
+                    Volver a sortear llaves
                   </button>
                   <button
                     type="button"
@@ -592,10 +589,10 @@ export function BracketsPage() {
                       setConfirmingDelete(true);
                     }}
                     title="Borrar sorteo de llaves"
-                    className={iconButtonClass}
+                    className={toolButtonClass}
                   >
                     <Trash2 className="size-4" aria-hidden="true" />
-                    <span className="sr-only">Borrar sorteo de llaves</span>
+                    Borrar sorteo de llaves
                   </button>
                 </>
               )}
@@ -759,11 +756,12 @@ export function BracketsPage() {
           </p>
           {printingMatch && (
             <PrintMatchModal
+              start={printingMatch}
               competition={view.category}
               knockout={knockout}
               teams={teams}
               onClose={() => {
-                setPrintingMatch(false);
+                setPrintingMatch(null);
               }}
             />
           )}

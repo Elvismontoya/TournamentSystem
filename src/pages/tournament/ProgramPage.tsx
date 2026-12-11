@@ -9,7 +9,7 @@ import {
   type ProgramRow,
 } from '../../api/types.ts';
 import { Button } from '../../components/ui/Button.tsx';
-import { iconButtonClass } from '../../components/ui/buttonStyles.ts';
+import { toolButtonClass } from '../../components/ui/buttonStyles.ts';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
 import { Card } from '../../components/ui/Card.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
@@ -426,8 +426,7 @@ export function ProgramPage() {
       {/* Stays under the top bar while the grid scrolls (as in Configuración): print and add a
           day are always at hand. */}
       <div className="sticky top-[65px] z-10 -mx-3 -my-3 rounded-2xl bg-canvas/60 px-3 py-3 backdrop-blur-xl">
-        {/* Icon only, as in Grupos, Partidos and Llaves: the label goes to the tooltip and
-            screen readers. */}
+        {/* As in Grupos, Partidos and Llaves: icon and label. */}
         <SectionHeader title="Programación" text="">
           <div className="flex items-center gap-2">
             {program.days.length > 0 && (
@@ -437,10 +436,10 @@ export function ProgramPage() {
                 onClick={() => {
                   printInPage(printUrl(slug, competition, 'programacion'));
                 }}
-                className={iconButtonClass}
+                className={toolButtonClass}
               >
                 <Printer className="size-4" aria-hidden="true" />
-                <span className="sr-only">Imprimir programación</span>
+                Imprimir programación
               </button>
             )}
             {canEdit && (
@@ -455,11 +454,11 @@ export function ProgramPage() {
                     ],
                   });
                 }}
-                // Round and icon only, but blue: it is the page's main action.
-                className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-600 text-white shadow-md shadow-primary-600/25 transition-colors hover:bg-primary-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-400"
+                // Blue: it is the page's main action.
+                className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-primary-600 px-4 font-display text-xs font-semibold tracking-wider whitespace-nowrap text-white uppercase shadow-md shadow-primary-600/25 transition-colors hover:bg-primary-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-400"
               >
                 <CalendarPlus className="size-4" aria-hidden="true" />
-                <span className="sr-only">Agregar día</span>
+                Agregar día
               </button>
             )}
           </div>

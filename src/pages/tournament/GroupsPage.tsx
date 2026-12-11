@@ -9,7 +9,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link, useOutletContext } from 'react-router-dom';
+import { Link, useOutletContext, useParams } from 'react-router-dom';
 import { ApiError } from '../../api/client.ts';
 import {
   isDirectKnockout,
@@ -30,7 +30,7 @@ import { Badge } from '../../components/ui/Badge.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
 import { PairsPage } from './PairsPage.tsx';
-import { iconButtonClass } from '../../components/ui/buttonStyles.ts';
+import { toolButtonClass } from '../../components/ui/buttonStyles.ts';
 import { PageToolbar, PlayedCounter } from '../../components/ui/PageToolbar.tsx';
 import { Card } from '../../components/ui/Card.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
@@ -42,6 +42,9 @@ import {
 } from '../../features/groupStage/display.ts';
 import { GroupEditor } from '../../features/groupStage/GroupEditor.tsx';
 import { PrintGroupsModal } from '../../features/print/PrintGroupsModal.tsx';
+import { groupPrintOptions, type GroupPrintStart } from '../../features/print/printOptions.ts';
+import { printInPage, printUrl } from '../../features/print/printing.ts';
+import { SplitButton } from '../../components/ui/SplitButton.tsx';
 import { GroupFilterBar } from '../../features/groupStage/GroupFilterBar.tsx';
 import { GroupPosition, PlayerBib } from '../../features/groupStage/PlayerBadges.tsx';
 import { TieBreakPanel } from '../../features/groupStage/TieBreakPanel.tsx';
@@ -617,6 +620,7 @@ function GroupMatrix({
 export function GroupsPage() {
   const tournament = useOutletContext<Tournament>();
   const { view, canEdit, setGroupPlayers, setTieOrder } = tournament;
+  const { slug = '' } = useParams();
   const { seedIds, settings, groupStage } = view;
   const teams = isTeamCompetition(view.competition);
   // Who plays the groups: the players (Individual) or the teams (Equipos).
@@ -627,7 +631,8 @@ export function GroupsPage() {
   const [redrawing, setRedrawing] = useState(false);
   // Asked first: a redraw replaces every group.
   const [confirmingRedraw, setConfirmingRedraw] = useState(false);
-  const [printing, setPrinting] = useState(false);
+  // The print window, and what comes chosen in it (null: closed).
+  const [printing, setPrinting] = useState<GroupPrintStart | null>(null);
 
   // Doubles and mixed doubles have no groups (the pairs go straight into the bracket): this
   // section is where their pairs are formed.
@@ -715,8 +720,8 @@ export function GroupsPage() {
         <PlayedCounter played={played} total={totalMatches} />
       </SectionHeader>
 
-      {/* As in Partidos and Llaves: the actions (icon only: the label goes to the tooltip and
-          screen readers) and the search on the right. */}
+      {/* As in Partidos and Llaves: the actions (icon and label) and the
+          search on the right. */}
       <PageToolbar
         actions={
           <>
@@ -728,31 +733,36 @@ export function GroupsPage() {
                 }}
                 disabled={hasResults}
                 title={hasResults ? 'Ya hay resultados cargados' : 'Volver a sortear'}
-                className={iconButtonClass}
+                className={toolButtonClass}
               >
                 <Shuffle className="size-4" aria-hidden="true" />
-                <span className="sr-only">Volver a sortear</span>
+                Volver a sortear
               </button>
             )}
-            <button
-              type="button"
-              title="Imprimir planilla"
+            <SplitButton
+              icon={Printer}
+              label="Imprimir planilla"
+              menuLabel="Más opciones de impresión"
               onClick={() => {
-                setPrinting(true);
+                setPrinting({});
               }}
-              className={iconButtonClass}
-            >
-              <Printer className="size-4" aria-hidden="true" />
-              <span className="sr-only">Imprimir planilla</span>
-            </button>
+              options={groupPrintOptions({
+                teams: isTeamCompetition(view.competition),
+                matches: false,
+                open: setPrinting,
+                printAllGroups: () => {
+                  printInPage(printUrl(slug, view.category, 'grupo/todos'));
+                },
+              })}
+            />
             <Link
               to="../partidos"
               relative="path"
               title="Partidos del grupo"
-              className={iconButtonClass}
+              className={toolButtonClass}
             >
               <CalendarDays className="size-4" aria-hidden="true" />
-              <span className="sr-only">Partidos del grupo</span>
+              Ir a partidos
             </Link>
           </>
         }
@@ -761,12 +771,13 @@ export function GroupsPage() {
 
       {printing && (
         <PrintGroupsModal
+          start={printing}
           competition={view.category}
           groups={groups}
           wholeGroupsOnly
           teams={isTeamCompetition(view.competition)}
           onClose={() => {
-            setPrinting(false);
+            setPrinting(null);
           }}
         />
       )}

@@ -1,7 +1,10 @@
 import { ChevronDown, Info, Network, Printer, Shuffle, Table2 } from 'lucide-react';
-import { iconButtonClass } from '../../components/ui/buttonStyles.ts';
+import { toolButtonClass } from '../../components/ui/buttonStyles.ts';
 import { PageToolbar, PlayedCounter } from '../../components/ui/PageToolbar.tsx';
 import { PrintGroupsModal } from '../../features/print/PrintGroupsModal.tsx';
+import { groupPrintOptions, type GroupPrintStart } from '../../features/print/printOptions.ts';
+import { printInPage, printUrl } from '../../features/print/printing.ts';
+import { SplitButton } from '../../components/ui/SplitButton.tsx';
 import { EncounterPrintLinks, PrintLink } from '../../features/print/PrintLink.tsx';
 import { groupMatchNumber, numberedMatches } from '../../features/print/printing.ts';
 import { useState } from 'react';
@@ -229,11 +232,13 @@ export function MatchesPage() {
 function GroupMatchesPage({ tournament }: { tournament: Tournament }) {
   const { view, canEdit, updateSet, updateScore, setWalkover, setSchedule, setCards } = tournament;
   const actions: EncounterActions = tournament;
+  const { slug = '' } = useParams();
   // Equipos: each group match is an encounter between two teams.
   const teams = isTeamCompetition(view.competition);
   const [query, setQuery] = useState('');
   const [state, setState] = useState<StateFilter>('todos');
-  const [printing, setPrinting] = useState(false);
+  // The print window, and what comes chosen in it (null: closed).
+  const [printing, setPrinting] = useState<GroupPrintStart | null>(null);
   // Groups opened or closed by hand; the others follow whether all their matches are played.
   const [opened, setOpened] = useState<Partial<Record<string, boolean>>>({});
   const groups = view.groupStage?.groups;
@@ -319,31 +324,36 @@ function GroupMatchesPage({ tournament }: { tournament: Tournament }) {
         <PlayedCounter played={view.groupStage?.played ?? 0} total={view.groupStage?.total ?? 0} />
       </SectionHeader>
 
-      {/* As in Grupos and Llaves: the state filter on the left; the actions (icon only: the
-          label goes to the tooltip and screen readers) and the search on the right. */}
+      {/* As in Grupos and Llaves: the state filter on the left; the actions (icon and
+          label) and the search on the right. */}
       <PageToolbar
         start={<StateFilterBar state={state} counts={counts} onChange={setState} />}
         actions={
           <>
-            <Link to="../grupos" title="Ver tablas de grupos" className={iconButtonClass}>
+            <Link to="../grupos" title="Ver tablas de grupos" className={toolButtonClass}>
               <Table2 className="size-4" aria-hidden="true" />
-              <span className="sr-only">Ver tablas de grupos</span>
+              Tablas de grupos
             </Link>
-            <button
-              type="button"
-              title="Imprimir planilla"
+            <SplitButton
+              icon={Printer}
+              label="Imprimir planilla"
+              menuLabel="Más opciones de impresión"
               onClick={() => {
-                setPrinting(true);
+                setPrinting({});
               }}
-              className={iconButtonClass}
-            >
-              <Printer className="size-4" aria-hidden="true" />
-              <span className="sr-only">Imprimir planilla</span>
-            </button>
+              options={groupPrintOptions({
+                teams,
+                matches: true,
+                open: setPrinting,
+                printAllGroups: () => {
+                  printInPage(printUrl(slug, view.category, 'grupo/todos'));
+                },
+              })}
+            />
             {!view.singleGroup && (
-              <Link to="../partidos/llaves" title="Partidos de llaves" className={iconButtonClass}>
+              <Link to="../partidos/llaves" title="Partidos de llaves" className={toolButtonClass}>
                 <Network className="size-4" aria-hidden="true" />
-                <span className="sr-only">Partidos de llaves</span>
+                Partidos de llaves
               </Link>
             )}
           </>
@@ -479,11 +489,12 @@ function GroupMatchesPage({ tournament }: { tournament: Tournament }) {
       </p>
       {printing && (
         <PrintGroupsModal
+          start={printing}
           competition={view.category}
           groups={groups}
           teams={teams}
           onClose={() => {
-            setPrinting(false);
+            setPrinting(null);
           }}
         />
       )}
