@@ -4,6 +4,8 @@ import type { Settings, TournamentData } from '../../api/types.ts';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
 import { Card } from '../../components/ui/Card.tsx';
 import { PrintLink } from '../../features/print/PrintLink.tsx';
+import { GeneralPodium } from '../../features/tournament/GeneralPodium.tsx';
+import { medalTable } from '../../features/tournament/medalTable.ts';
 import { PendingCompetitions } from '../../features/tournament/PendingCompetitions.tsx';
 import {
   playedCompetitions,
@@ -128,6 +130,9 @@ export function OverviewPage() {
   const completed = steps.filter((step) => step.state === 'done').length;
   const progress = Math.round((completed / steps.length) * 100);
   const finished = completed === steps.length;
+  // The general podium (medals by league), once a category is over: next to the details.
+  const medals = medalTable(data.categories);
+  const played = playedCompetitions(data);
 
   return (
     <div className="flex flex-col gap-6">
@@ -217,29 +222,36 @@ export function OverviewPage() {
       {/* Each category: what it still lacks, and the finished ones with their champion. */}
       <PendingCompetitions competitions={data.categories} onSelect={selectCategory} />
 
-      <section aria-labelledby="details-heading" className="flex flex-col gap-3">
-        <div className="flex items-center justify-between">
-          <h2 id="details-heading" className="text-lg font-semibold">
-            Detalles del torneo
-          </h2>
-          {canEdit && (
-            <ButtonLink to="configuracion" variant="ghost" className="h-8 px-3 text-xs">
-              <Pencil className="size-3.5" aria-hidden="true" />
-              Editar
-            </ButtonLink>
-          )}
-        </div>
-        <Card className="p-0">
-          <dl className="divide-y divide-white/10 text-sm">
-            {details.map(([term, description]) => (
-              <div key={term} className="grid grid-cols-[7.5rem_1fr] gap-3 px-5 py-3">
-                <dt className="text-neutral-500">{term}</dt>
-                <dd className="text-neutral-100">{description}</dd>
-              </div>
-            ))}
-          </dl>
-        </Card>
-      </section>
+      <div
+        className={`grid items-start gap-6 ${medals.length > 0 ? 'lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : ''}`}
+      >
+        {/* Medals by league of every finished category (once one is over): first, the wider. */}
+        {medals.length > 0 && <GeneralPodium competitions={played} />}
+
+        <section aria-labelledby="details-heading" className="flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <h2 id="details-heading" className="text-lg font-semibold">
+              Detalles del torneo
+            </h2>
+            {canEdit && (
+              <ButtonLink to="configuracion" variant="ghost" className="h-8 px-3 text-xs">
+                <Pencil className="size-3.5" aria-hidden="true" />
+                Editar
+              </ButtonLink>
+            )}
+          </div>
+          <Card className="p-0">
+            <dl className="divide-y divide-white/10 text-sm">
+              {details.map(([term, description]) => (
+                <div key={term} className="grid grid-cols-[7.5rem_1fr] gap-3 px-5 py-3">
+                  <dt className="text-neutral-500">{term}</dt>
+                  <dd className="text-neutral-100">{description}</dd>
+                </div>
+              ))}
+            </dl>
+          </Card>
+        </section>
+      </div>
     </div>
   );
 }
