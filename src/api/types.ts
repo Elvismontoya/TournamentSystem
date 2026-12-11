@@ -318,8 +318,12 @@ export interface ProgramDay {
 
 export interface Program {
   days: ProgramDay[];
-  /** Row lengths in minutes: with a whole group `group`, otherwise (single matches) `match`. */
-  minutes: { match: number; group: number };
+  /**
+   * Row lengths in minutes: with a whole group `group`; with an encounter of Equipos (a
+   * group's or a round's) `encounter` (the longer of the two with both); otherwise (single
+   * matches) `match`.
+   */
+  minutes: { match: number; group: number; encounter: number };
 }
 
 /** When and where a match is played (each part may be empty). */

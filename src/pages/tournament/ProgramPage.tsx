@@ -1,7 +1,13 @@
 import { CalendarPlus, Clock, Coffee, Printer, Trash2, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { useOutletContext, useParams } from 'react-router-dom';
-import type { Program, ProgramDay, ProgramItem, ProgramRow } from '../../api/types.ts';
+import {
+  TEAM_MODALITY,
+  type Program,
+  type ProgramDay,
+  type ProgramItem,
+  type ProgramRow,
+} from '../../api/types.ts';
 import { Button } from '../../components/ui/Button.tsx';
 import { iconButtonClass } from '../../components/ui/buttonStyles.ts';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
@@ -70,12 +76,18 @@ function nextRow(day: ProgramDay, pause: string | null): ProgramRow {
   };
 }
 
-/** Lengths of a match and of a whole group: saved when leaving each box. */
+/**
+ * Lengths of a match, of a whole group and (with Equipos) of an encounter: saved when leaving
+ * each box.
+ */
 function Durations({
   minutes,
+  teams,
   onChange,
 }: {
   minutes: Program['minutes'];
+  /** The tournament plays Equipos: the encounter's length too. */
+  teams: boolean;
   onChange: (minutes: Program['minutes']) => void;
 }) {
   const box = (key: keyof Program['minutes'], label: string, hint: string) => (
@@ -114,6 +126,12 @@ function Durations({
       <div className="flex flex-wrap gap-8">
         {box('match', 'Partidos', 'Ronda con partidos sueltos de grupo o de llaves.')}
         {box('group', 'Grupo completo', 'Ronda en la que alguna mesa juega un grupo entero.')}
+        {teams &&
+          box(
+            'encounter',
+            'Encuentros de equipos',
+            'Ronda con un encuentro de equipos (de grupo o de llaves).',
+          )}
       </div>
     </Card>
   );
@@ -235,6 +253,10 @@ export function ProgramPage() {
   const competition = view.category;
   const { program } = data;
   const allEvents = programEvents(data);
+  // Equipos: their rows last an encounter's length.
+  const teamCompetitions = new Set(
+    allEvents.filter((entry) => entry.modality === TEAM_MODALITY).map((entry) => entry.key),
+  );
   // Players in two tables of the same row (a warning: nothing is blocked).
   const clashes = programClashes(data);
   const event = allEvents.find((entry) => entry.key === competition);
@@ -275,7 +297,7 @@ export function ProgramPage() {
   const save = (next: Partial<Program>, code = data.eventCodes[competition] ?? null) => {
     const minutes = next.minutes ?? program.minutes;
     const days = (next.days ?? program.days).map((day) =>
-      retimeDay(withoutMissing(day, allEvents), minutes),
+      retimeDay(withoutMissing(day, allEvents), minutes, teamCompetitions),
     );
     saveProgram({ days, minutes }, code).catch((error: unknown) => {
       toast.error(
@@ -458,6 +480,7 @@ export function ProgramPage() {
       {canEdit && (
         <Durations
           minutes={program.minutes}
+          teams={teamCompetitions.size > 0}
           onChange={(minutes) => {
             save({ minutes });
           }}

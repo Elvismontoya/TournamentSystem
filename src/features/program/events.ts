@@ -43,12 +43,35 @@ export const timeOf = (minutes: number) => {
 export const PAUSE_MINUTES = 60;
 
 /**
- * The day's rows with their times worked out: the first row starts at the day's start and
- * each one where the previous one ends. A row lasts `minutes.group` when it has a whole group,
- * `minutes.match` otherwise (single matches, knockout rounds, empty); a pause keeps its own
- * length.
+ * How long a playing row lasts: `minutes.group` with a whole group; `minutes.encounter` with
+ * an encounter of Equipos (a single one of a group, or a knockout round's), the longer of the
+ * two when it has both; `minutes.match` otherwise (single matches, knockout rounds, empty).
  */
-export function retimeDay(day: ProgramDay, minutes: Program['minutes']): ProgramDay {
+function playingMinutes(
+  row: ProgramRow,
+  minutes: Program['minutes'],
+  teamCompetitions: ReadonlySet<string>,
+): number {
+  const cells = Object.values(row.cells).filter((item) => item !== undefined);
+  const group = cells.some((item) => item.kind === 'group');
+  const encounter = cells.some(
+    (item) => item.kind !== 'group' && teamCompetitions.has(item.competition),
+  );
+  if (group && encounter) return Math.max(minutes.group, minutes.encounter);
+  if (group) return minutes.group;
+  return encounter ? minutes.encounter : minutes.match;
+}
+
+/**
+ * The day's rows with their times worked out: the first row starts at the day's start and
+ * each one where the previous one ends. A playing row lasts as `playingMinutes` says
+ * (`teamCompetitions`: the keys of the Equipos competitions); a pause keeps its own length.
+ */
+export function retimeDay(
+  day: ProgramDay,
+  minutes: Program['minutes'],
+  teamCompetitions: ReadonlySet<string> = new Set(),
+): ProgramDay {
   let clock = minutesOf(day.rows.at(0)?.start ?? '08:00');
   const rows = day.rows.map((row) => {
     const length =
@@ -56,9 +79,7 @@ export function retimeDay(day: ProgramDay, minutes: Program['minutes']): Program
         ? row.end
           ? Math.max(5, minutesOf(row.end) - minutesOf(row.start))
           : PAUSE_MINUTES
-        : Object.values(row.cells).some((item) => item?.kind === 'group')
-          ? minutes.group
-          : minutes.match;
+        : playingMinutes(row, minutes, teamCompetitions);
     const start = clock;
     clock += length;
     return { ...row, start: timeOf(start), end: timeOf(clock) };
