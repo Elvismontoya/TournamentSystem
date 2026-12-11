@@ -56,10 +56,29 @@ const SPORTS: Sport[] = [
     name: 'Tenis de campo',
     detail: 'Sets con tie-break, al mejor de 3 o 5',
     photo: 'tenis-de-campo-arcilla.jpg',
+    whole: true,
   },
-  { name: 'Fútbol', detail: 'Empates y tabla 3 / 1 / 0', photo: 'futbol-balon.jpg' },
-  { name: 'Baloncesto', detail: 'Puntos por cuarto y prórroga', photo: 'baloncesto-aro.jpg' },
-  { name: 'Voleibol', detail: 'Sets con puntuación 3/0 y 2/1', photo: 'voleibol-saque.jpg' },
+  // Where to anchor each crop on a phone: the boot on the ball, and the ball and rim.
+  {
+    name: 'Fútbol',
+    detail: 'Empates y tabla 3 / 1 / 0',
+    photo: 'futbol-balon.jpg',
+    position: '50% 30%',
+    whole: true,
+  },
+  {
+    name: 'Baloncesto',
+    detail: 'Puntos por cuarto y prórroga',
+    photo: 'baloncesto-aro.jpg',
+    position: '28% 50%',
+    whole: true,
+  },
+  {
+    name: 'Voleibol',
+    detail: 'Sets con puntuación 3/0 y 2/1',
+    photo: 'voleibol-saque.jpg',
+    whole: true,
+  },
 ];
 
 const FEATURES: { title: string; text: string; icon: LucideIcon }[] = [
@@ -599,9 +618,9 @@ export function HomePage() {
             <div className="grain relative aspect-[4/3] overflow-hidden rounded-3xl border border-white/10 sm:aspect-square">
               <img
                 src={`${PHOTOS}/saque-tenis-de-mesa.jpg`}
-                alt="Un jugador a punto de sacar en una mesa de tenis de mesa, en blanco y negro."
+                alt="Un jugador de tenis de mesa, concentrado, con la pelota en la mano a punto de sacar."
                 loading="lazy"
-                className="size-full object-cover"
+                className="size-full object-cover object-top sm:object-[50%_60%]"
               />
               <div
                 aria-hidden="true"
@@ -609,7 +628,7 @@ export function HomePage() {
               />
             </div>
             {/* On a phone the preview sits under the photo, overlapping its bottom a little. */}
-            <div className="relative mx-3 -mt-20 sm:absolute sm:right-6 sm:bottom-6 sm:mx-0 sm:mt-0 sm:w-[24rem] lg:right-auto lg:-left-10">
+            <div className="relative mx-3 -mt-20 sm:absolute sm:right-6 sm:bottom-6 sm:mx-0 sm:mt-0 sm:w-[24rem] lg:right-auto lg:-left-20 xl:-left-36 min-[87.5rem]:-left-48 2xl:-left-56">
               <LivePreview />
             </div>
           </Reveal>

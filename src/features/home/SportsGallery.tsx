@@ -14,6 +14,10 @@ export interface Sport {
   name: string;
   detail: string;
   photo: string;
+  /** Where the photo is anchored when the frame crops it (CSS object-position); centre if not set. */
+  position?: string;
+  /** On a wide screen, show the whole photo (centred, over a blurred copy) instead of a crop. */
+  whole?: boolean;
   available?: boolean;
 }
 
@@ -200,17 +204,32 @@ export function SportsGallery({ sports, photos }: { sports: Sport[]; photos: str
 
 /** One sport: its photo (grey while it is coming soon), its badge, name and detail. */
 function SportSlide({ sport, photos, big }: { sport: Sport; photos: string; big: boolean }) {
-  const { name, detail, photo, available } = sport;
+  const { name, detail, photo, position, whole, available } = sport;
+  const showWhole = big && whole;
   return (
     <>
       <img
         src={`${photos}/${photo}`}
         alt=""
         loading="lazy"
+        style={{ objectPosition: position }}
         className={`sport-photo absolute inset-0 -z-20 size-full object-cover ${
           available ? '' : 'grayscale'
-        }`}
+        } ${showWhole ? 'sm:scale-110 sm:blur-2xl sm:brightness-[.4]' : ''}`}
       />
+      {/* The whole photo, its sides fading into the blurred copy behind it. */}
+      {showWhole && (
+        <div className="absolute inset-0 -z-20 hidden justify-center sm:flex">
+          <img
+            src={`${photos}/${photo}`}
+            alt=""
+            loading="lazy"
+            className={`sport-photo h-full w-auto max-w-none [mask-image:linear-gradient(90deg,transparent,black_15%,black_85%,transparent)] ${
+              available ? '' : 'grayscale'
+            }`}
+          />
+        </div>
+      )}
       <div
         aria-hidden="true"
         className="absolute inset-0 -z-10 bg-linear-to-t from-neutral-950 via-neutral-950/30 to-neutral-950/40"
