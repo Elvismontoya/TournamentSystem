@@ -28,6 +28,7 @@ import { EditParticipantModal } from './EditParticipantModal.tsx';
 import { ImportParticipantsModal } from './ImportParticipantsModal.tsx';
 import { RemoveAllParticipantsModal } from './RemoveAllParticipantsModal.tsx';
 import { RemoveParticipantModal } from './RemoveParticipantModal.tsx';
+import { SegmentedIndicator } from '../../components/ui/SegmentedIndicator.tsx';
 
 // Registered players of the individual event (the only one for now), from the API. Two lists:
 // the competition shown (ordered by ranking, with each player's seed in it) and every player
@@ -510,8 +511,9 @@ export function ParticipantsPage() {
         <div
           role="group"
           aria-label="Qué jugadores ver"
-          className="flex rounded-full border border-white/10 bg-neutral-900/80 p-1"
+          className="relative flex rounded-full border border-white/10 bg-neutral-900/80 p-1"
         >
+          <SegmentedIndicator active={showAll} />
           {(
             [
               ['all', 'Todos los inscritos'],
@@ -523,15 +525,16 @@ export function ParticipantsPage() {
               key={value}
               type="button"
               aria-pressed={(showAll ? 'all' : 'competition') === value}
+              data-segment-active={(showAll ? 'all' : 'competition') === value}
               onClick={() => {
                 setScope(value);
                 setPage(1);
                 // Each list starts in its own order (the seed column only exists in one).
                 setSort(null);
               }}
-              className={`rounded-full px-4 py-1.5 font-display text-xs font-semibold tracking-wider uppercase transition-colors ${
+              className={`relative rounded-full px-4 py-1.5 font-display text-xs font-semibold tracking-wider uppercase transition-colors ${
                 (showAll ? 'all' : 'competition') === value
-                  ? 'bg-primary-600 text-white'
+                  ? 'text-white'
                   : 'text-neutral-400 hover:text-white'
               }`}
             >

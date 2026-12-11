@@ -32,6 +32,7 @@ import {
   useParams,
 } from 'react-router-dom';
 import { Badge } from '../components/ui/Badge.tsx';
+import { SegmentedIndicator } from '../components/ui/SegmentedIndicator.tsx';
 import { ButtonLink } from '../components/ui/ButtonLink.tsx';
 import { useAuth } from '../features/auth/authContext.ts';
 import type { AppLayoutContext } from './AppLayout.tsx';
@@ -229,8 +230,14 @@ function TournamentPages() {
         <nav
           aria-label="Secciones del torneo"
           ref={sectionsRef}
-          className="-mx-4 flex shrink-0 gap-1.5 overflow-x-auto border-b border-white/10 px-4 pb-3 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:sticky lg:top-24 lg:mx-0 lg:w-48 lg:flex-col lg:self-start lg:overflow-visible lg:border-0 lg:p-0 [&::-webkit-scrollbar]:hidden"
+          className="relative -mx-4 flex shrink-0 gap-1.5 overflow-x-auto border-b border-white/10 px-4 pb-3 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:sticky lg:top-24 lg:mx-0 lg:w-48 lg:flex-col lg:self-start lg:overflow-visible lg:border-0 lg:p-0 [&::-webkit-scrollbar]:hidden"
         >
+          {/* The section shown: the blue pill slides to it (not to Partidos › Grupos/Llaves). */}
+          <SegmentedIndicator
+            active={pathname}
+            selector=':scope > [aria-current="page"]'
+            className="bg-primary-600 shadow-lg shadow-primary-600/30"
+          />
           {/* Configuración is only for the organizer. */}
           {sectionsFor(tournament.view.competition.modality, onSummary)
             .filter(({ to }) => tournament.canEdit || to !== 'configuracion')
@@ -240,9 +247,9 @@ function TournamentPages() {
                   to={to}
                   end={to === '.'}
                   className={({ isActive }) =>
-                    `flex shrink-0 items-center gap-3 rounded-full px-4 py-2.5 font-display text-xs font-semibold tracking-wider uppercase transition-colors ${
+                    `relative flex shrink-0 items-center gap-3 rounded-full px-4 py-2.5 font-display text-xs font-semibold tracking-wider uppercase transition-colors ${
                       isActive
-                        ? 'bg-primary-600 text-white shadow-lg shadow-primary-600/30'
+                        ? 'text-white'
                         : 'text-neutral-400 hover:bg-white/10 hover:text-white'
                     }`
                   }
@@ -250,27 +257,31 @@ function TournamentPages() {
                   <Icon className="size-4.5 shrink-0" aria-hidden="true" />
                   {label}
                 </NavLink>
-                {/* Partidos › Grupos and Partidos › Llaves (doubles: only Llaves). On a phone,
-                    only while in Partidos. */}
+                {/* Partidos › Grupos and Partidos › Llaves (doubles: only Llaves). On a
+                    computer, a tree hanging from Partidos: a guide line under its icon, the
+                    phase shown marked on it. On a phone, small pills, only while in Partidos. */}
                 {to === 'partidos' && !onSummary && (
                   <div
                     role="group"
                     aria-label="Fases de partidos"
-                    className={`${onMatches ? 'flex' : 'hidden lg:flex'} shrink-0 gap-1 lg:flex-col lg:pl-7`}
+                    className={`${onMatches ? 'flex' : 'hidden lg:flex'} shrink-0 gap-1 lg:-mt-0.5 lg:mb-1 lg:ml-[25px] lg:flex-col lg:gap-0.5 lg:border-l lg:border-white/10 lg:pl-3`}
                   >
                     {matchPhasesOf(tournament.view).map((phase) => (
                       <NavLink
                         key={phase}
                         to={`partidos/${phase}`}
                         className={({ isActive }) =>
-                          `flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 font-display text-[11px] font-semibold tracking-wider uppercase transition-colors ${
+                          `relative flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 font-display text-[11px] font-semibold tracking-wider uppercase transition-colors lg:rounded-lg lg:before:absolute lg:before:top-1/2 lg:before:-left-[13.5px] lg:before:h-4 lg:before:w-0.5 lg:before:-translate-y-1/2 lg:before:rounded-full lg:before:transition-colors ${
                             isActive
-                              ? 'bg-primary-500/20 text-primary-200'
-                              : 'text-neutral-500 hover:bg-white/10 hover:text-white'
+                              ? 'bg-primary-500/20 text-primary-200 lg:bg-white/5 lg:text-white lg:before:bg-primary-400'
+                              : 'text-neutral-500 hover:bg-white/10 hover:text-white lg:before:bg-transparent'
                           }`
                         }
                       >
-                        <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+                        <span
+                          className="size-1.5 rounded-full bg-current lg:hidden"
+                          aria-hidden="true"
+                        />
                         {MATCH_PHASE_LABEL[phase]}
                       </NavLink>
                     ))}

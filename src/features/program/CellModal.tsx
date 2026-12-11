@@ -15,6 +15,7 @@ import {
   type Placement,
   type ProgramEvent,
 } from './events.ts';
+import { SegmentedIndicator } from '../../components/ui/SegmentedIndicator.tsx';
 
 const selectClass =
   'mt-1 block w-full rounded-xl border border-white/10 bg-neutral-950/60 px-3.5 py-2.5 text-sm text-neutral-100 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/30 focus:outline-none';
@@ -309,19 +310,21 @@ export function CellModal({
           role="radiogroup"
           aria-label="Qué se juega"
           hidden={nothingLeft}
-          className="flex flex-wrap rounded-full border border-white/10 bg-neutral-900/80 p-1"
+          className="relative flex flex-wrap rounded-full border border-white/10 bg-neutral-900/80 p-1"
         >
+          <SegmentedIndicator active={kind} />
           {kinds.map(([value, label]) => (
             <button
               key={value}
               type="button"
               role="radio"
               aria-checked={kind === value}
+              data-segment-active={kind === value}
               onClick={() => {
                 setKind(value);
               }}
-              className={`flex-1 rounded-full px-3 py-1.5 font-display text-xs font-semibold tracking-wider whitespace-nowrap uppercase transition-colors ${
-                kind === value ? 'bg-primary-600 text-white' : 'text-neutral-400 hover:text-white'
+              className={`relative flex-1 rounded-full px-3 py-1.5 font-display text-xs font-semibold tracking-wider whitespace-nowrap uppercase transition-colors ${
+                kind === value ? 'text-white' : 'text-neutral-400 hover:text-white'
               }`}
             >
               {label}
@@ -363,8 +366,9 @@ export function CellModal({
           <div
             role="radiogroup"
             aria-label="Orden de los grupos"
-            className="flex rounded-full border border-white/10 bg-neutral-900/80 p-1"
+            className="relative flex rounded-full border border-white/10 bg-neutral-900/80 p-1"
           >
+            <SegmentedIndicator active={descending} />
             {(
               [
                 [
@@ -389,13 +393,12 @@ export function CellModal({
                 type="button"
                 role="radio"
                 aria-checked={descending === value}
+                data-segment-active={descending === value}
                 onClick={() => {
                   setDescending(value);
                 }}
-                className={`flex-1 rounded-full px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
-                  descending === value
-                    ? 'bg-primary-600 text-white'
-                    : 'text-neutral-400 hover:text-white'
+                className={`relative flex-1 rounded-full px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                  descending === value ? 'text-white' : 'text-neutral-400 hover:text-white'
                 }`}
               >
                 {label}
