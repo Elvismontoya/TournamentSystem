@@ -2,7 +2,6 @@ import {
   CalendarClock,
   CalendarDays,
   ChevronRight,
-  LoaderCircle,
   Lock,
   LogIn,
   RotateCw,
@@ -40,6 +39,7 @@ import { PhotoBanner } from '../components/ui/PhotoBanner.tsx';
 import { sportPhoto } from '../components/ui/photos.ts';
 import { Button } from '../components/ui/Button.tsx';
 import { EmptyState } from '../components/ui/EmptyState.tsx';
+import { Skeleton } from '../components/ui/Skeleton.tsx';
 import { MATCH_PHASE_LABEL, matchPhasesOf } from '../features/matches/matchPhases.ts';
 import { CompetitionPicker } from '../features/tournament/CompetitionPicker.tsx';
 import { STATUS_LABEL, tournamentStatus } from '../features/tournament/progress.ts';
@@ -87,6 +87,48 @@ const STATUS_TONE = {
   finished: 'tertiary',
 } as const;
 
+/**
+ * Tab changes crossfade the section's content with a view transition (see index.css). Where the
+ * browser has none, the content enters with animate-enter instead, as before.
+ */
+const VIEW_TRANSITIONS = 'startViewTransition' in document;
+
+/**
+ * The tournament's page while it loads (the session check, then the tournament): its shape in
+ * grey blocks (the banner, the competition's menus, the sections and some content), so the page
+ * doesn't jump when it arrives.
+ */
+function TournamentSkeleton() {
+  return (
+    <div role="status" className="page-container py-6 sm:py-8">
+      <span className="sr-only">Cargando torneo…</span>
+      <div aria-hidden="true">
+        <Skeleton rounded="rounded-3xl" className="h-32 sm:h-36" />
+        <div className="mt-6 flex gap-2">
+          <Skeleton rounded="rounded-full" className="h-10 w-44" />
+          <Skeleton rounded="rounded-full" className="h-10 w-36" />
+        </div>
+        <div className="mt-6 flex flex-col gap-6 lg:flex-row lg:gap-8 2xl:gap-12">
+          <div className="flex gap-1.5 overflow-hidden border-b border-white/10 pb-3 lg:w-48 lg:shrink-0 lg:flex-col lg:border-0 lg:p-0">
+            {SECTIONS.map(({ to }) => (
+              <Skeleton key={to} rounded="rounded-full" className="h-10 w-28 shrink-0 lg:w-full" />
+            ))}
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col gap-4">
+            <Skeleton className="h-7 w-56" />
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Skeleton rounded="rounded-2xl" className="h-24" />
+              <Skeleton rounded="rounded-2xl" className="h-24" />
+              <Skeleton rounded="rounded-2xl" className="h-24" />
+            </div>
+            <Skeleton rounded="rounded-2xl" className="h-64" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Meta({ icon: Icon, children }: { icon: LucideIcon; children: string }) {
   return (
     <span className="flex items-center gap-1.5 rounded-full border border-white/10 bg-neutral-950/50 px-2.5 py-1 backdrop-blur-md">
@@ -104,14 +146,8 @@ export function TournamentLayout() {
   const { user, checking } = useAuth();
   const { openLogin } = useOutletContext<AppLayoutContext>();
 
-  if (checking) {
-    return (
-      <div className="page-container flex items-center justify-center gap-3 py-24 text-neutral-400">
-        <LoaderCircle className="size-5 animate-spin" aria-hidden="true" />
-        Comprobando la sesión…
-      </div>
-    );
-  }
+  // While the session is checked the page already takes the tournament's shape.
+  if (checking) return <TournamentSkeleton />;
   if (!user) {
     return (
       <div className="page-container py-16">
@@ -152,14 +188,7 @@ function TournamentPages() {
     });
   }, [pathname, state.status]);
 
-  if (state.status === 'loading') {
-    return (
-      <div className="page-container flex items-center justify-center gap-3 py-24 text-neutral-400">
-        <LoaderCircle className="size-5 animate-spin" aria-hidden="true" />
-        Cargando torneo…
-      </div>
-    );
-  }
+  if (state.status === 'loading') return <TournamentSkeleton />;
 
   if (state.status === 'error') {
     return (
@@ -246,6 +275,7 @@ function TournamentPages() {
                 <NavLink
                   to={to}
                   end={to === '.'}
+                  viewTransition
                   className={({ isActive }) =>
                     `relative flex shrink-0 items-center gap-3 rounded-full px-4 py-2.5 font-display text-xs font-semibold tracking-wider uppercase transition-colors ${
                       isActive
@@ -270,6 +300,7 @@ function TournamentPages() {
                       <NavLink
                         key={phase}
                         to={`partidos/${phase}`}
+                        viewTransition
                         className={({ isActive }) =>
                           `relative flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 font-display text-[11px] font-semibold tracking-wider uppercase transition-colors lg:rounded-lg lg:before:absolute lg:before:top-1/2 lg:before:-left-[13.5px] lg:before:h-4 lg:before:w-0.5 lg:before:-translate-y-1/2 lg:before:rounded-full lg:before:transition-colors ${
                             isActive
@@ -309,8 +340,17 @@ function TournamentPages() {
               </button>
             </p>
           )}
-          {/* Each section (and each competition) enters once when it changes. */}
-          <div key={`${pathname}|${tournament.view.category}`} className="animate-enter">
+          {/* The content enters once when the competition changes. A tab change crossfades it
+              with a view transition (its own name, so only it fades); without view
+              transitions it enters again instead. */}
+          <div
+            key={
+              VIEW_TRANSITIONS
+                ? tournament.view.category
+                : `${pathname}|${tournament.view.category}`
+            }
+            className="animate-enter [view-transition-name:tournament-content]"
+          >
             <Outlet context={tournament} />
           </div>
         </div>

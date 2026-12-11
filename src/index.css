@@ -344,6 +344,75 @@ dialog[open]::backdrop {
   }
 }
 
+/*
+ * A tournament's sections (TournamentLayout): their tabs are links with a view transition, and
+ * only the section's content (view-transition-name: tournament-content) crossfades. The rest of
+ * the page (the root) changes at once, so the banner and the tabs don't move; the tab's pill
+ * slides by itself (SegmentedIndicator). The content's box doesn't morph between two sections'
+ * heights: it takes the new one. Browsers without view transitions get the content's
+ * animate-enter instead; under reduced motion the section just appears.
+ */
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-group(tournament-content) {
+  animation: none;
+}
+::view-transition-old(tournament-content) {
+  animation: fade-out 200ms var(--ease-out-soft) both;
+}
+::view-transition-new(tournament-content) {
+  animation: fade-in 200ms var(--ease-out-soft) both;
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/*
+ * Loading placeholders (Skeleton): neutral-800 blocks with a soft shine sweeping them, left to
+ * right. The shine is fixed to the screen (background-attachment), so it crosses every block
+ * on screen as one sweep instead of one per block.
+ */
+.skeleton {
+  background-color: var(--color-neutral-800);
+  background-image: linear-gradient(
+    100deg,
+    transparent 40%,
+    rgb(255 255 255 / 0.06) 50%,
+    transparent 60%
+  );
+  background-size: 200vw 100%;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  animation: skeleton-shine 1.8s ease-in-out infinite;
+}
+@keyframes skeleton-shine {
+  from {
+    background-position: -110vw 0;
+  }
+  to {
+    background-position: 10vw 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  .skeleton {
+    background-image: none;
+    animation: none;
+  }
+}
+
 /* A linked card lifts 2px on hover (the tasteskill hover layer); rests under reduced motion. */
 @utility lift {
   transition:

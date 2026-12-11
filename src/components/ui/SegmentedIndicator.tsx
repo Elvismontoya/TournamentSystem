@@ -54,7 +54,7 @@ export function SegmentedIndicator({
       ref={ref}
       aria-hidden="true"
       style={{ opacity: 0 }}
-      className={`pointer-events-none absolute top-0 left-0 rounded-full transition-[transform,width,height] duration-300 ease-out motion-reduce:transition-none ${className}`}
+      className={`pointer-events-none absolute top-0 left-0 rounded-full transition-[transform,width,height] duration-300 ease-(--ease-out-soft) motion-reduce:transition-none ${className}`}
     />
   );
 }
