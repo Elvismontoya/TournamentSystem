@@ -54,6 +54,24 @@ function hasPlayers(
   );
 }
 
+/** The competitions of a modality that have anyone (see hasPlayers). */
+function peopledOf(
+  competitions: Tournament['competitions'],
+  modality: string,
+  data: Tournament['data'],
+): Tournament['competitions'] {
+  // Who already plays the modality in a pair or team (in its category, not in the others).
+  const grouped = new Set(
+    [...data.pairs, ...data.teams]
+      .filter((group) => group.modality === modality)
+      .flatMap((group) => group.members.map((member) => member.id)),
+  );
+  return competitions.filter(
+    (competition) =>
+      competition.modality === modality && hasPlayers(competition, data.players, grouped),
+  );
+}
+
 /** A button that opens a small menu below it; closes on Escape, a click outside or a choice. */
 function Menu({
   label,
@@ -174,15 +192,7 @@ export function CompetitionPicker({ tournament }: { tournament: Tournament }) {
   // players (pairs, teams) — and the one shown, even empty. With nobody registered in the
   // modality yet, all of them (there is nothing else to choose from).
   const allOfModality = competitions.filter((competition) => competition.modality === modality);
-  // Who already plays the modality in a pair or team (in its category, not in the others).
-  const grouped = new Set(
-    [...data.pairs, ...data.teams]
-      .filter((group) => group.modality === modality)
-      .flatMap((group) => group.members.map((member) => member.id)),
-  );
-  const peopled = allOfModality.filter((competition) =>
-    hasPlayers(competition, data.players, grouped),
-  );
+  const peopled = peopledOf(competitions, modality, data);
   const ofModality =
     peopled.length > 0
       ? allOfModality.filter(
@@ -226,10 +236,18 @@ export function CompetitionPicker({ tournament }: { tournament: Tournament }) {
                       : 'No se juega'
                 }
                 onSelect={() => {
-                  // The same category if that modality plays it, otherwise its first one.
+                  // Among its categories with anyone (all of them if none has): the same
+                  // category and division, else the same category, else the first one.
+                  const peopledThere = peopledOf(competitions, item.name, data);
+                  const pool = peopledThere.length > 0 ? peopledThere : offered;
                   const next =
-                    offered.find((competition) => competition.category === shown?.category) ??
-                    offered.at(0);
+                    pool.find(
+                      (competition) =>
+                        competition.category === shown?.category &&
+                        competition.division === shown.division,
+                    ) ??
+                    pool.find((competition) => competition.category === shown?.category) ??
+                    pool.at(0);
                   if (next) selectCategory(next.name);
                   close();
                 }}
