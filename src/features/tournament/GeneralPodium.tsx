@@ -4,9 +4,11 @@ import type { CategoryView, Division } from '../../api/types.ts';
 import { Card } from '../../components/ui/Card.tsx';
 import { medalTable, type LeagueMedals } from './medalTable.ts';
 import { SegmentedIndicator } from '../../components/ui/SegmentedIndicator.tsx';
+import { PodiumGlow, PodiumStep } from '../knockout/Podium.tsx';
 
 // The event's general podium (Resumen, next to the details): the three leagues with most
-// medals on small steps, and the whole medal table under them.
+// medals on steps like the final ranking's (Clasificación), and the whole medal table under
+// them.
 
 /** Each medal's colour: gold, silver, bronze. */
 const MEDALS = [
@@ -14,13 +16,6 @@ const MEDALS = [
   { key: 'silver', label: 'Plata', dot: 'bg-neutral-300' },
   { key: 'bronze', label: 'Bronce', dot: 'bg-orange-600' },
 ] as const;
-
-/** The step of each place: height and colours (1st the tallest, in the middle). */
-const STEPS: Partial<Record<number, { height: string; tone: string }>> = {
-  1: { height: 'h-20', tone: 'border-amber-400/50 bg-amber-400/10 text-amber-300' },
-  2: { height: 'h-14', tone: 'border-neutral-300/40 bg-neutral-300/10 text-neutral-200' },
-  3: { height: 'h-10', tone: 'border-orange-600/50 bg-orange-600/10 text-orange-300' },
-};
 
 const total = (league: LeagueMedals) => league.gold + league.silver + league.bronze;
 
@@ -35,21 +30,18 @@ function sameText(a: string | null, b: string): boolean {
   return a !== null && plain(a) === plain(b);
 }
 
-/** One step of the podium: the league's code over its block with its place. */
-function Step({ league }: { league: LeagueMedals }) {
-  const step = STEPS[league.position] ?? STEPS[3];
+/** A league's medals under its name on the podium: a dot of each colour and how many. */
+function MedalCounts({ league }: { league: LeagueMedals }) {
   return (
-    <li className="flex w-24 flex-col items-center gap-1.5 sm:w-32" title={league.name}>
-      {/* leading-tight, not none: `truncate` clips, and the accent of «AMAGÁ» would be cut. */}
-      <span className="max-w-full truncate font-poster text-xl leading-tight tracking-tight text-white uppercase">
-        {league.code ?? league.name}
-      </span>
-      <div
-        className={`flex w-full items-start justify-center rounded-t-xl border pt-1 font-display text-lg font-bold ${step?.height ?? ''} ${step?.tone ?? ''}`}
-      >
-        {league.position}.º
-      </div>
-    </li>
+    <span className="flex items-center gap-2 tabular-nums">
+      {MEDALS.map(({ key, label, dot }) => (
+        <span key={key} className="inline-flex items-center gap-1" title={label}>
+          <span className={`size-1.5 rounded-full ${dot}`} aria-hidden="true" />
+          <span className="sr-only">{label}:</span>
+          {league[key]}
+        </span>
+      ))}
+    </span>
   );
 }
 
@@ -151,11 +143,22 @@ export function GeneralPodium({ competitions }: { competitions: CategoryView[] }
           </p>
         ) : (
           <>
-            <ol className="flex items-end justify-center gap-3 border-b border-white/10">
-              {steps.map((league) => (
-                <Step key={league.name} league={league} />
-              ))}
-            </ol>
+            <div className="relative isolate overflow-hidden border-b border-white/10">
+              <PodiumGlow />
+              <ol className="flex items-end justify-center gap-2 sm:gap-3">
+                {steps.map((league) => (
+                  <PodiumStep
+                    key={league.name}
+                    position={league.position}
+                    name={league.code ?? league.name}
+                    title={league.name}
+                    // The trophy over the leader only (in the middle), even on a shared 1st.
+                    champion={league === table[0]}
+                    meta={<MedalCounts league={league} />}
+                  />
+                ))}
+              </ol>
+            </div>
 
             <table className="w-full text-sm">
               <thead>
