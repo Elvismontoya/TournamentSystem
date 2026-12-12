@@ -1,4 +1,4 @@
-import { KeyRound, LoaderCircle, MailCheck, TriangleAlert } from 'lucide-react';
+import { KeyRound, MailCheck, TriangleAlert } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import { accountApi } from '../../api/auth.ts';
@@ -8,6 +8,7 @@ import { Button } from '../../components/ui/Button.tsx';
 import { buttonClass } from '../../components/ui/buttonStyles.ts';
 import { Card } from '../../components/ui/Card.tsx';
 import { Field, Input } from '../../components/ui/form.tsx';
+import { Loader } from '../../components/ui/Loader.tsx';
 import { useAuth } from '../../features/auth/authContext.ts';
 import type { AppLayoutContext } from '../../layouts/AppLayout.tsx';
 
@@ -93,10 +94,7 @@ export function VerifyEmailPage() {
           </Link>
         </>
       ) : (
-        <p className="flex items-center gap-2 text-neutral-300">
-          <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-          Confirmando tu correo…
-        </p>
+        <Loader label="Confirmando tu correo…" className="py-6" />
       )}
     </Frame>
   );

@@ -1,6 +1,7 @@
-import { LoaderCircle, Printer } from 'lucide-react';
+import { Printer } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { Outlet, useParams, useSearchParams } from 'react-router-dom';
+import { Loader } from '../../components/ui/Loader.tsx';
 import { useTournament } from '../../features/tournament/useTournament.ts';
 
 // Print pages (opened in a new tab): a white sheet with only what goes on paper. The bar
@@ -25,12 +26,7 @@ export function PrintLayout() {
   }, [state.status]);
 
   if (state.status === 'loading') {
-    return (
-      <p className="flex items-center justify-center gap-2 py-24 text-neutral-500">
-        <LoaderCircle className="size-5 animate-spin" aria-hidden="true" />
-        Preparando la planilla…
-      </p>
-    );
+    return <Loader label="Preparando la planilla…" className="py-24" />;
   }
   if (state.status === 'error') {
     return <p className="py-24 text-center text-red-600">{state.message}</p>;

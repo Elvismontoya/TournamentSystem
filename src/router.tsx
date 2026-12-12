@@ -1,6 +1,6 @@
-import { LoaderCircle } from 'lucide-react';
 import type { ComponentType } from 'react';
 import { createBrowserRouter } from 'react-router-dom';
+import { Loader } from './components/ui/Loader.tsx';
 import { AppLayout } from './layouts/AppLayout.tsx';
 import { HomePage } from './pages/HomePage.tsx';
 import { NotFoundPage } from './pages/NotFoundPage.tsx';
@@ -20,8 +20,8 @@ export const router = createBrowserRouter([
     element: <AppLayout />,
     // Opening the app straight on a page other than the home page, while its file comes.
     hydrateFallbackElement: (
-      <div className="grid min-h-svh place-items-center text-neutral-500">
-        <LoaderCircle className="size-6 animate-spin" aria-label="Cargando" />
+      <div className="grid min-h-svh place-items-center">
+        <Loader size="lg" label="Cargando…" />
       </div>
     ),
     children: [

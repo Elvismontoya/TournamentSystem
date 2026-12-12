@@ -1,7 +1,6 @@
 import {
   CheckCircle2,
   KeyRound,
-  LoaderCircle,
   LogIn,
   LogOut,
   MonitorSmartphone,
@@ -17,6 +16,7 @@ import { Button } from '../../components/ui/Button.tsx';
 import { Card } from '../../components/ui/Card.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Field, Input } from '../../components/ui/form.tsx';
+import { Loader } from '../../components/ui/Loader.tsx';
 import { PhotoBanner } from '../../components/ui/PhotoBanner.tsx';
 import { photo } from '../../components/ui/photos.ts';
 import { useAuth } from '../../features/auth/authContext.ts';
@@ -363,12 +363,7 @@ function ProfileContent() {
         </div>
       </PhotoBanner>
 
-      {state.status === 'loading' && (
-        <p className="flex items-center gap-2 text-sm text-neutral-400">
-          <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-          Cargando tu perfil…
-        </p>
-      )}
+      {state.status === 'loading' && <Loader label="Cargando tu perfil…" className="py-10" />}
       {state.status === 'error' && <Problem>{state.message}</Problem>}
       {state.status === 'ready' && (
         <>
@@ -398,12 +393,7 @@ export function ProfilePage() {
   const { user, checking } = useAuth();
 
   if (checking) {
-    return (
-      <p className="page-container flex items-center gap-2 py-10 text-sm text-neutral-400">
-        <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-        Revisando tu sesión…
-      </p>
-    );
+    return <Loader label="Revisando tu sesión…" className="page-container py-20" />;
   }
   if (!user) {
     return (

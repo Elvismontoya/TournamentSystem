@@ -1,13 +1,4 @@
-import {
-  CalendarDays,
-  ChevronRight,
-  LoaderCircle,
-  LogIn,
-  Plus,
-  Table2,
-  Trash2,
-  Users,
-} from 'lucide-react';
+import { CalendarDays, ChevronRight, LogIn, Plus, Table2, Trash2, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { ApiError } from '../../api/client.ts';
@@ -15,6 +6,7 @@ import { tournamentsApi } from '../../api/tournaments.ts';
 import type { TournamentSummary } from '../../api/types.ts';
 import { Button } from '../../components/ui/Button.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
+import { Loader } from '../../components/ui/Loader.tsx';
 import { useAuth } from '../../features/auth/authContext.ts';
 import { PhotoBanner } from '../../components/ui/PhotoBanner.tsx';
 import { photo, sportPhoto } from '../../components/ui/photos.ts';
@@ -112,12 +104,7 @@ export function TournamentsPage() {
   const { user, checking } = useAuth();
 
   if (checking) {
-    return (
-      <p className="page-container flex items-center gap-2 py-10 text-sm text-neutral-400">
-        <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-        Comprobando la sesión…
-      </p>
-    );
+    return <Loader label="Comprobando la sesión…" className="page-container py-20" />;
   }
   if (!user) {
     return (
@@ -184,12 +171,7 @@ function TournamentList() {
         </Button>
       </PhotoBanner>
 
-      {state.status === 'loading' && (
-        <p className="flex items-center gap-2 text-sm text-neutral-400">
-          <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-          Cargando torneos…
-        </p>
-      )}
+      {state.status === 'loading' && <Loader label="Cargando torneos…" className="py-10" />}
       {state.status === 'error' && (
         <p role="alert" className="text-sm text-red-300">
           {state.message}
