@@ -1,58 +1,133 @@
+import { LoaderCircle } from 'lucide-react';
+import type { ComponentType } from 'react';
 import { createBrowserRouter } from 'react-router-dom';
 import { AppLayout } from './layouts/AppLayout.tsx';
-import { TournamentLayout } from './layouts/TournamentLayout.tsx';
-import { ProfilePage } from './pages/account/ProfilePage.tsx';
-import { TournamentsPage } from './pages/admin/TournamentsPage.tsx';
-import { ResetPasswordPage, VerifyEmailPage } from './pages/auth/AccountLinkPages.tsx';
 import { HomePage } from './pages/HomePage.tsx';
 import { NotFoundPage } from './pages/NotFoundPage.tsx';
-import { BracketHalfPage } from './pages/print/BracketHalfPage.tsx';
-import { GroupSheetPage } from './pages/print/GroupSheetPage.tsx';
-import {
-  GroupMatchSheetPage,
-  MatchSheetPage,
-  MatchSheetsPage,
-} from './pages/print/MatchSheetPage.tsx';
-import { PrintLayout } from './pages/print/PrintLayout.tsx';
-import { ProgramSheetPage } from './pages/print/ProgramSheetPage.tsx';
-import { ReportPage } from './pages/print/ReportPage.tsx';
-import { BracketsPage } from './pages/tournament/BracketsPage.tsx';
-import { GroupsPage } from './pages/tournament/GroupsPage.tsx';
-import { MatchesPage } from './pages/tournament/MatchesPage.tsx';
-import { OverviewPage } from './pages/tournament/OverviewPage.tsx';
-import { ParticipantsPage } from './pages/tournament/ParticipantsPage.tsx';
-import { ProgramPage } from './pages/tournament/ProgramPage.tsx';
-import { RankingPage } from './pages/tournament/RankingPage.tsx';
-import { SettingsPage } from './pages/tournament/SettingsPage.tsx';
-import { TeamsPage } from './pages/tournament/TeamsPage.tsx';
+
+// The home page comes with the app; every other page is its own file, downloaded the first
+// time it is visited. The router waits for it before showing it: while it comes, the page
+// that was open stays (on a first visit, the loader below).
+
+/** A route's page, loaded when first needed. */
+function page<Module>(load: () => Promise<Module>, pick: (module: Module) => ComponentType) {
+  return async () => ({ Component: pick(await load()) });
+}
 
 export const router = createBrowserRouter([
   {
     path: '/',
     element: <AppLayout />,
+    // Opening the app straight on a page other than the home page, while its file comes.
+    hydrateFallbackElement: (
+      <div className="grid min-h-svh place-items-center text-neutral-500">
+        <LoaderCircle className="size-6 animate-spin" aria-label="Cargando" />
+      </div>
+    ),
     children: [
       { index: true, element: <HomePage /> },
-      { path: 'mis-torneos', element: <TournamentsPage /> },
-      { path: 'perfil', element: <ProfilePage /> },
+      {
+        path: 'mis-torneos',
+        lazy: page(
+          () => import('./pages/admin/TournamentsPage.tsx'),
+          (module) => module.TournamentsPage,
+        ),
+      },
+      {
+        path: 'perfil',
+        lazy: page(
+          () => import('./pages/account/ProfilePage.tsx'),
+          (module) => module.ProfilePage,
+        ),
+      },
       // The links of the account emails.
-      { path: 'verificar', element: <VerifyEmailPage /> },
-      { path: 'restablecer', element: <ResetPasswordPage /> },
+      {
+        path: 'verificar',
+        lazy: page(
+          () => import('./pages/auth/AccountLinkPages.tsx'),
+          (module) => module.VerifyEmailPage,
+        ),
+      },
+      {
+        path: 'restablecer',
+        lazy: page(
+          () => import('./pages/auth/AccountLinkPages.tsx'),
+          (module) => module.ResetPasswordPage,
+        ),
+      },
       {
         // Tournament dashboard: where everything about one tournament is managed
         path: 'torneos/:slug',
-        element: <TournamentLayout />,
+        lazy: page(
+          () => import('./layouts/TournamentLayout.tsx'),
+          (module) => module.TournamentLayout,
+        ),
         children: [
-          { index: true, element: <OverviewPage /> },
-          { path: 'participantes', element: <ParticipantsPage /> },
+          {
+            index: true,
+            lazy: page(
+              () => import('./pages/tournament/OverviewPage.tsx'),
+              (module) => module.OverviewPage,
+            ),
+          },
+          {
+            path: 'participantes',
+            lazy: page(
+              () => import('./pages/tournament/ParticipantsPage.tsx'),
+              (module) => module.ParticipantsPage,
+            ),
+          },
           // Partidos › Grupos (partidos/grupos) and Partidos › Llaves (partidos/llaves).
-          { path: 'partidos/:fase?', element: <MatchesPage /> },
+          {
+            path: 'partidos/:fase?',
+            lazy: page(
+              () => import('./pages/tournament/MatchesPage.tsx'),
+              (module) => module.MatchesPage,
+            ),
+          },
           // Equipos only: where its teams are formed (before Grupos).
-          { path: 'equipos', element: <TeamsPage /> },
-          { path: 'grupos', element: <GroupsPage /> },
-          { path: 'llaves', element: <BracketsPage /> },
-          { path: 'programacion', element: <ProgramPage /> },
-          { path: 'clasificacion', element: <RankingPage /> },
-          { path: 'configuracion', element: <SettingsPage /> },
+          {
+            path: 'equipos',
+            lazy: page(
+              () => import('./pages/tournament/TeamsPage.tsx'),
+              (module) => module.TeamsPage,
+            ),
+          },
+          {
+            path: 'grupos',
+            lazy: page(
+              () => import('./pages/tournament/GroupsPage.tsx'),
+              (module) => module.GroupsPage,
+            ),
+          },
+          {
+            path: 'llaves',
+            lazy: page(
+              () => import('./pages/tournament/BracketsPage.tsx'),
+              (module) => module.BracketsPage,
+            ),
+          },
+          {
+            path: 'programacion',
+            lazy: page(
+              () => import('./pages/tournament/ProgramPage.tsx'),
+              (module) => module.ProgramPage,
+            ),
+          },
+          {
+            path: 'clasificacion',
+            lazy: page(
+              () => import('./pages/tournament/RankingPage.tsx'),
+              (module) => module.RankingPage,
+            ),
+          },
+          {
+            path: 'configuracion',
+            lazy: page(
+              () => import('./pages/tournament/SettingsPage.tsx'),
+              (module) => module.SettingsPage,
+            ),
+          },
         ],
       },
       { path: '*', element: <NotFoundPage /> },
@@ -60,16 +135,64 @@ export const router = createBrowserRouter([
   },
   {
     // Print pages (planillas and bracket), opened in a new tab: no app layout around them.
+    // The sheet's file is in before the layout shows, so the print dialog (opened by the
+    // layout once the data is in) never finds it empty.
     path: '/torneos/:slug/imprimir',
-    element: <PrintLayout />,
+    lazy: page(
+      () => import('./pages/print/PrintLayout.tsx'),
+      (module) => module.PrintLayout,
+    ),
+    hydrateFallbackElement: <div className="min-h-svh bg-neutral-200" />,
     children: [
-      { path: 'grupo/:groupIndex', element: <GroupSheetPage /> },
-      { path: 'grupo/:groupIndex/partido/:matchIndex', element: <GroupMatchSheetPage /> },
-      { path: 'partidos', element: <MatchSheetsPage /> },
-      { path: 'partido/:round/:matchIndex', element: <MatchSheetPage /> },
-      { path: 'llaves/:half', element: <BracketHalfPage /> },
-      { path: 'informe', element: <ReportPage /> },
-      { path: 'programacion', element: <ProgramSheetPage /> },
+      {
+        path: 'grupo/:groupIndex',
+        lazy: page(
+          () => import('./pages/print/GroupSheetPage.tsx'),
+          (module) => module.GroupSheetPage,
+        ),
+      },
+      {
+        path: 'grupo/:groupIndex/partido/:matchIndex',
+        lazy: page(
+          () => import('./pages/print/MatchSheetPage.tsx'),
+          (module) => module.GroupMatchSheetPage,
+        ),
+      },
+      {
+        path: 'partidos',
+        lazy: page(
+          () => import('./pages/print/MatchSheetPage.tsx'),
+          (module) => module.MatchSheetsPage,
+        ),
+      },
+      {
+        path: 'partido/:round/:matchIndex',
+        lazy: page(
+          () => import('./pages/print/MatchSheetPage.tsx'),
+          (module) => module.MatchSheetPage,
+        ),
+      },
+      {
+        path: 'llaves/:half',
+        lazy: page(
+          () => import('./pages/print/BracketHalfPage.tsx'),
+          (module) => module.BracketHalfPage,
+        ),
+      },
+      {
+        path: 'informe',
+        lazy: page(
+          () => import('./pages/print/ReportPage.tsx'),
+          (module) => module.ReportPage,
+        ),
+      },
+      {
+        path: 'programacion',
+        lazy: page(
+          () => import('./pages/print/ProgramSheetPage.tsx'),
+          (module) => module.ProgramSheetPage,
+        ),
+      },
     ],
   },
 ]);
