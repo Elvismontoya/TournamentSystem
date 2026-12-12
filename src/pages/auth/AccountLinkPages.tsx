@@ -40,10 +40,22 @@ function Problem({ children }: { children: ReactNode }) {
 const failureText = (failure: unknown, fallback: string) =>
   failure instanceof ApiError ? failure.message : fallback;
 
+/**
+ * The link's code, kept by the page, and taken out of the address at once: it doesn't stay in
+ * the history, in a shared screenshot or in the referrer of a link opened from here.
+ */
+function useLinkToken(): string {
+  const [search, setSearch] = useSearchParams();
+  const [token] = useState(() => search.get('token') ?? '');
+  useEffect(() => {
+    if (search.has('token')) setSearch({}, { replace: true });
+  }, [search, setSearch]);
+  return token;
+}
+
 /** /verificar?token=…: confirms the email, logs in and goes to «Mis torneos». */
 export function VerifyEmailPage() {
-  const [search] = useSearchParams();
-  const token = search.get('token') ?? '';
+  const token = useLinkToken();
   const { adopt } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
@@ -92,8 +104,7 @@ export function VerifyEmailPage() {
 
 /** /restablecer?token=…: the new password (twice), then to log in with it. */
 export function ResetPasswordPage() {
-  const [search] = useSearchParams();
-  const token = search.get('token') ?? '';
+  const token = useLinkToken();
   const { openLogin } = useOutletContext<AppLayoutContext>();
   const [password, setPassword] = useState('');
   const [repeated, setRepeated] = useState('');
