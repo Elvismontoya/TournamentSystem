@@ -467,9 +467,11 @@ function Groups({ competition, qualifiers }: { competition: CategoryView; qualif
     <Sheet>
       <h2 className="text-center text-base font-bold">{title}</h2>
       <p className="mb-3 text-center text-[10px] uppercase">
-        {competition.singleGroup
-          ? 'Grupo único: la tabla es el resultado final'
-          : `Clasifican ${qualifiers === 1 ? 'uno (1)' : 'dos (2)'} de cada grupo`}
+        {competition.groupRounds
+          ? 'Grupos sucesivos: clasifican dos (2) de cada grupo a la ronda siguiente, hasta el grupo final'
+          : competition.singleGroup
+            ? 'Grupo único: la tabla es el resultado final'
+            : `Clasifican ${qualifiers === 1 ? 'uno (1)' : 'dos (2)'} de cada grupo`}
       </p>
       <div className="flex flex-col gap-4">
         {groups.map((group) => (

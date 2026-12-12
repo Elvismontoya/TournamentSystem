@@ -2,7 +2,12 @@
 // extra requests): status, setup steps and the start countdown. Display only: the rules (who
 // won, who advances) are already decided by the server.
 
-import type { CategoryView, Settings, TournamentData } from '../../api/types.ts';
+import {
+  playsGroupRounds,
+  type CategoryView,
+  type Settings,
+  type TournamentData,
+} from '../../api/types.ts';
 import { dateRangeText } from './settingsText.ts';
 
 /**
@@ -70,12 +75,14 @@ export function setupSteps(data: TournamentData): SetupStep[] {
   // Doubles, mixed doubles and 1–2 teams have no groups: they only take the bracket steps.
   const grouped = played.filter((competition) => !competition.direct);
   const drawn = grouped.filter((competition) => competition.groupStage !== null);
-  // Categories that go on to a bracket: not a single group, nor a lone pair or team (it is
-  // the champion without playing).
+  // «Grupos sucesivos»: Individual plays rounds of groups up to the final group, no bracket.
+  const byRounds = (competition: CategoryView) => playsGroupRounds(settings.format, competition);
+  // Categories that go on to a bracket: not a single group nor successive rounds, nor a lone
+  // pair or team (it is the champion without playing).
   const withBracket = played.filter((competition) =>
     competition.direct
       ? !(competition.finished && competition.knockout === null)
-      : !competition.singleGroup,
+      : !competition.singleGroup && !byRounds(competition),
   );
   const bracketDrawn = withBracket.filter((competition) => competition.knockout !== null);
   const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
@@ -89,11 +96,15 @@ export function setupSteps(data: TournamentData): SetupStep[] {
     (competition) =>
       competition.groupStage === null && competition.registered < settings.minGroupSize,
   );
+  // Successive rounds: their group stage is over with the final group.
   const groupsDone =
     drawn.length === grouped.length &&
-    grouped.every(
-      ({ groupStage }) =>
-        groupStage !== null && groupStage.total > 0 && groupStage.played === groupStage.total,
+    grouped.every((competition) =>
+      byRounds(competition)
+        ? competition.finished
+        : competition.groupStage !== null &&
+          competition.groupStage.total > 0 &&
+          competition.groupStage.played === competition.groupStage.total,
     );
 
   let registration = `${String(players.length)} inscritos en ${categoriesText(played.length)}.`;

@@ -419,6 +419,8 @@ export interface TieDetail {
 
 export interface GroupView {
   name: string;
+  /** Its round (1 except in «Grupos sucesivos», where later rounds follow the 1st). */
+  round: number;
   /** Its players (Individual) or teams (Equipos). */
   players: Participant[];
   matches: MatchView[];
@@ -440,8 +442,51 @@ export interface GroupStageView {
   played: number;
   total: number;
   hasResults: boolean;
-  /** Size the main bracket will have (power of 2). */
+  /** Size the main bracket will have (power of 2; 0 in «Grupos sucesivos»: no bracket). */
   knockoutSize: number;
+}
+
+/** One round of groups of «Grupos sucesivos». */
+export interface GroupRoundView {
+  /** 1, 2… */
+  number: number;
+  /** "1.ª ronda". */
+  name: string;
+  /** Index of its first group in groupStage.groups (its groups go one after another). */
+  first: number;
+  /** How many groups it has. */
+  count: number;
+  /** A single group: the final group. */
+  final: boolean;
+}
+
+/**
+ * Successive group rounds (Individual in «Grupos sucesivos»): the 1st and 2nd of each group
+ * play the next round, until a single final group decides the podium.
+ */
+export interface GroupRoundsView {
+  rounds: GroupRoundView[];
+  /**
+   * The round that can be drawn now (every group of the last one has its 1st and 2nd decided).
+   * Null while it can't, and once the final group is drawn.
+   */
+  next: {
+    number: number;
+    name: string;
+    players: number;
+    groupCount: number;
+    final: boolean;
+  } | null;
+  /** The last round can be deleted: it isn't the 1st and has no results. */
+  canDeleteLast: boolean;
+}
+
+/** Name of the format where Individual plays successive group rounds. */
+export const GROUP_ROUNDS_FORMAT = 'Grupos sucesivos';
+
+/** The competition plays successive group rounds: Individual in «Grupos sucesivos». */
+export function playsGroupRounds(format: string, competition: { modality: string }): boolean {
+  return format === GROUP_ROUNDS_FORMAT && competition.modality === 'Individual';
 }
 
 /**
@@ -565,6 +610,8 @@ export interface Settings {
   teamSystem: TeamSystem;
   /** A team competition has its groups drawn: the system can't change. */
   teamSystemLocked: boolean;
+  /** An Individual competition has a draw: the format can't change. */
+  formatLocked: boolean;
 }
 
 /** Body of POST /torneos (creation wizard) and PUT /configuracion: name plus every setting. */
@@ -610,6 +657,8 @@ export interface TournamentSummary {
 export interface RankingEntry {
   /** Shared by players eliminated in the same round (e.g. every quarterfinal loser is 5th). */
   position: number;
+  /** Last place of a shared span («5 a 10»: position 5, until 10); absent for a single place. */
+  until?: number;
   /** A player, or a pair in doubles. */
   player: Participant;
   /** Where they finished: "Campeón", "Subcampeón", "Cuartos de final"… */
@@ -645,6 +694,8 @@ export interface CategoryView {
    */
   seedIds: string[];
   groupStage: GroupStageView | null;
+  /** «Grupos sucesivos» (Individual): its rounds of groups; null in any other competition. */
+  groupRounds: GroupRoundsView | null;
   knockout: KnockoutView | null;
   /** Final ranking (every player who played), once the knockout is over; null before. */
   ranking: RankingEntry[] | null;
@@ -654,6 +705,17 @@ export interface CategoryView {
   champion: Participant | null;
   /** Over: knockout decided (with 3rd place if played), or single group fully played. */
   finished: boolean;
+}
+
+/**
+ * The groups decide the competition, without a bracket: a single group (its table), or
+ * «Grupos sucesivos» (its final group).
+ */
+export function groupsOnly(competition: {
+  singleGroup: boolean;
+  groupRounds: GroupRoundsView | null;
+}): boolean {
+  return competition.singleGroup || competition.groupRounds !== null;
 }
 
 /** Doubles and mixed doubles have no groups: their pairs go straight into the bracket. */
@@ -732,6 +794,8 @@ export interface TournamentView {
   /** Seeds (players, or pairs in doubles), in seed order. */
   seedIds: string[];
   groupStage: GroupStageView | null;
+  /** «Grupos sucesivos» (Individual): its rounds of groups; null in any other competition. */
+  groupRounds: GroupRoundsView | null;
   knockout: KnockoutView | null;
   /** Final ranking (every player who played), once the knockout is over; null before. */
   ranking: RankingEntry[] | null;

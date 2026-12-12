@@ -7,6 +7,7 @@ import {
   Printer,
   Shuffle,
   SkipForward,
+  Trash2,
   Trophy,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -21,14 +22,17 @@ import {
   participantDelegation,
   participantName,
   participantRanking,
+  playsGroupRounds,
   teamSize,
   type DrawPreview,
+  type GroupRoundsView,
   type GroupView,
   type Participant,
   type Scoring,
 } from '../../api/types.ts';
 import { Modal } from '../../components/Modal.tsx';
 import { Badge } from '../../components/ui/Badge.tsx';
+import { SegmentedIndicator } from '../../components/ui/SegmentedIndicator.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
 import { PairsPage } from './PairsPage.tsx';
@@ -103,6 +107,8 @@ function DrawSetup({
   const teams = isTeamCompetition(view.competition);
   const playerCount = teams ? view.teams.length : view.players.length;
   const nouns = teams ? 'equipos' : 'jugadores';
+  // «Grupos sucesivos»: this is the 1st round; its 1st and 2nd go on to the next one.
+  const byRounds = playsGroupRounds(view.settings.format, view.competition);
 
   useEffect(() => {
     let active = true;
@@ -131,7 +137,9 @@ function DrawSetup({
         text={
           onCancel
             ? `Elige de nuevo los ${nouns} por grupo. Los grupos actuales se reemplazan solo al sortear.`
-            : 'Sortea los grupos para empezar la fase de grupos.'
+            : byRounds
+              ? 'Sortea la 1.ª ronda de grupos. El 1.º y el 2.º de cada grupo pasan a la siguiente ronda, hasta el grupo final.'
+              : 'Sortea los grupos para empezar la fase de grupos.'
         }
       />
 
@@ -171,7 +179,7 @@ function DrawSetup({
           {[
             [teams ? 'Equipos' : 'Jugadores', String(playerCount)],
             ['Grupos', current ? describeSizes(current.sizes) : '…'],
-            ['Clasifican', `${String(qualifiersPerGroup)} por grupo`],
+            ['Clasifican', `${String(byRounds ? 2 : qualifiersPerGroup)} por grupo`],
           ].map(([label, value]) => (
             <div key={label} className="rounded-2xl border border-white/5 bg-white/5 px-5 py-4">
               <p className="font-display text-xs font-semibold tracking-[0.18em] text-neutral-500 uppercase">
@@ -339,7 +347,13 @@ function GroupMatrix({
   onSetTieOrder,
   seenKey,
   revealDelays,
+  finalGroup = false,
+  nextLabel,
 }: {
+  /** «Grupos sucesivos»: the final group (it decides the podium; nobody goes on from it). */
+  finalGroup?: boolean;
+  /** «Grupos sucesivos»: where its 1st and 2nd go ("la 2.ª ronda", "el grupo final"). */
+  nextLabel?: string;
   /** The organizer: can edit the group's players. */
   canEdit: boolean;
   /** Names the table for what was last seen of it (see seenStandings). */
@@ -401,8 +415,9 @@ function GroupMatrix({
           id={`group-${group.name}`}
           className="font-poster text-2xl tracking-tight text-white uppercase"
         >
-          Grupo {group.name}
+          {finalGroup ? 'Grupo final' : `Grupo ${group.name}`}
         </h3>
+        {finalGroup && <span className="text-xs text-neutral-500">Grupo {group.name}</span>}
         <span className="ml-auto" />
         {canEdit && !editing && (
           <button
@@ -626,7 +641,30 @@ function GroupMatrix({
           )}
 
           <footer className="flex items-center gap-2 px-5 py-3 text-sm">
-            {qualificationPending ? (
+            {finalGroup ? (
+              qualificationPending ? (
+                <span className="font-medium text-tertiary-300">
+                  Podio pendiente: hay un empate sin resolver. Define el orden del sorteo arriba.
+                </span>
+              ) : complete ? (
+                <>
+                  <Trophy className="size-4 shrink-0 text-tertiary-300" aria-hidden="true" />
+                  <span className="text-neutral-300">
+                    Campeón:{' '}
+                    <span className="font-medium text-white">
+                      {participantName(
+                        standings.find((row) => row.position === 1)?.player ?? group.players[0],
+                      )}
+                    </span>
+                    . El 3.º y el 4.º comparten el bronce.
+                  </span>
+                </>
+              ) : (
+                <span className="text-neutral-500">
+                  Faltan {total - finished} partidos para definir el podio.
+                </span>
+              )
+            ) : qualificationPending ? (
               <span className="font-medium text-tertiary-300">
                 Clasificación pendiente: el empate decide quién pasa. Define el orden del sorteo
                 arriba para que clasifiquen.
@@ -635,7 +673,7 @@ function GroupMatrix({
               <>
                 <Trophy className="size-4 shrink-0 text-secondary-400" aria-hidden="true" />
                 <span className="text-neutral-300">
-                  Clasifican:{' '}
+                  {nextLabel ? `Pasan a ${nextLabel}:` : 'Clasifican:'}{' '}
                   <span className="font-medium text-white">
                     {qualified.map((player) => participantName(player)).join(' y ')}
                   </span>
@@ -654,9 +692,121 @@ function GroupMatrix({
   );
 }
 
+/**
+ * «Grupos sucesivos»: which round is shown, and the next one, drawn once every group of the
+ * last round has its 1st and 2nd decided.
+ */
+function RoundsBar({
+  rounds,
+  shown,
+  onShow,
+  canEdit,
+  groups,
+  error,
+  onDraw,
+}: {
+  rounds: GroupRoundsView;
+  /** Number of the round shown. */
+  shown: number | null;
+  onShow: (round: number) => void;
+  canEdit: boolean;
+  groups: GroupView[];
+  error: string | null;
+  onDraw: () => Promise<void>;
+}) {
+  const [drawing, setDrawing] = useState(false);
+  const last = rounds.rounds.at(-1);
+  const { next } = rounds;
+  const lastGroups = last ? groups.slice(last.first, last.first + last.count) : [];
+  const decided = lastGroups.filter(
+    (group) => group.qualifiers.length > 0 && group.qualifiers.every((player) => player !== null),
+  ).length;
+  const labelOf = (round: GroupRoundsView['rounds'][number]) =>
+    round.final ? 'Grupo final' : round.name;
+
+  return (
+    <div className="flex flex-col gap-3">
+      {rounds.rounds.length > 1 && (
+        <div
+          role="radiogroup"
+          aria-label="Ronda de grupos"
+          className="relative flex w-fit max-w-full flex-wrap gap-0.5 rounded-full border border-white/10 bg-neutral-900/60 p-0.5"
+        >
+          <SegmentedIndicator active={shown ?? 0} />
+          {rounds.rounds.map((round) => (
+            <button
+              key={round.number}
+              type="button"
+              role="radio"
+              aria-checked={shown === round.number}
+              data-segment-active={shown === round.number}
+              onClick={() => {
+                onShow(round.number);
+              }}
+              className={`relative rounded-full px-3 py-1 font-display text-[11px] font-semibold tracking-wide uppercase transition-colors ${
+                shown === round.number ? 'text-white' : 'text-neutral-400 hover:text-white'
+              }`}
+            >
+              {labelOf(round)}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {canEdit && last && !last.final && (
+        <Card className="flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h3 className="font-semibold">
+              {next ? (next.final ? 'Grupo final' : next.name) : 'Siguiente ronda'}
+            </h3>
+            <p className="mt-1 text-sm text-neutral-400">
+              {next
+                ? `Pasan ${String(next.players)} jugadores (el 1.º y el 2.º de cada grupo de la ${last.name}): ${
+                    next.final
+                      ? 'juegan el grupo final, que define el podio.'
+                      : `${String(next.groupCount)} grupos, en serpiente por puesto y ranking, sin repetir grupo.`
+                  }`
+                : `Se sortea cuando cada grupo de la ${last.name} tenga su 1.º y su 2.º definidos (${String(decided)} de ${String(last.count)} grupos).`}
+            </p>
+          </div>
+          <Button
+            disabled={!next || drawing}
+            onClick={() => {
+              setDrawing(true);
+              void onDraw().finally(() => {
+                setDrawing(false);
+              });
+            }}
+          >
+            {drawing ? (
+              <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Shuffle className="size-4" aria-hidden="true" />
+            )}
+            {next?.final ? 'Sortear grupo final' : `Sortear ${next?.name ?? 'siguiente ronda'}`}
+          </Button>
+          {error && (
+            <p role="alert" className="w-full text-sm text-red-300">
+              {error}
+            </p>
+          )}
+        </Card>
+      )}
+      {canEdit && last?.final && error && (
+        <p role="alert" className="text-sm text-red-300">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function GroupsPage() {
   const tournament = useOutletContext<Tournament>();
-  const { view, canEdit, setGroupPlayers, setTieOrder } = tournament;
+  const { view, canEdit, setGroupPlayers, setTieOrder, drawNextGroupRound, deleteLastGroupRound } =
+    tournament;
+  // «Grupos sucesivos»: the round shown (null: the last one drawn).
+  const [roundChoice, setRoundChoice] = useState<number | null>(null);
   const { slug = '' } = useParams();
   const { seedIds, settings, groupStage } = view;
   const teams = isTeamCompetition(view.competition);
@@ -669,6 +819,9 @@ export function GroupsPage() {
   const [redrawing, setRedrawing] = useState(false);
   // Asked first: a redraw replaces every group.
   const [confirmingRedraw, setConfirmingRedraw] = useState(false);
+  // «Grupos sucesivos»: deleting the last round is asked first; a failed draw or delete.
+  const [confirmingRoundDelete, setConfirmingRoundDelete] = useState(false);
+  const [roundError, setRoundError] = useState<string | null>(null);
   // The print window, and what comes chosen in it (null: closed).
   const [printing, setPrinting] = useState<GroupPrintStart | null>(null);
   // Right after a draw (not on opening the page), the groups fill up in the draw's order
@@ -771,10 +924,32 @@ export function GroupsPage() {
     );
   }
 
-  // Every group (the search narrows them down).
+  // «Grupos sucesivos»: its rounds, and the one shown (the last one unless another is chosen).
+  const rounds = view.groupRounds;
+  const lastRound = rounds?.rounds.at(-1) ?? null;
+  const shownRound =
+    rounds?.rounds.find((round) => round.number === roundChoice) ?? lastRound ?? null;
+  const roundOfGroup = (groupIndex: number) =>
+    rounds?.rounds.find(
+      (round) => groupIndex >= round.first && groupIndex < round.first + round.count,
+    ) ?? null;
+  // Where the 1st and 2nd of a round go: the final group with 4 or fewer of them.
+  const nextLabelOf = (round: GroupRoundsView['rounds'][number]) =>
+    round.count * 2 <= 4 ? 'el grupo final' : `la ${String(round.number + 1)}.ª ronda`;
+  // Every group (the search narrows them down): with rounds, those of the round shown, or of
+  // every round while searching.
   const visibleGroups = groups
     .map((group, groupIndex) => ({ group, groupIndex }))
+    .filter(
+      ({ groupIndex }) =>
+        !shownRound ||
+        query.trim() !== '' ||
+        (groupIndex >= shownRound.first && groupIndex < shownRound.first + shownRound.count),
+    )
     .filter(({ group }) => groupMatchesQuery(group, query));
+  const shownGroups = shownRound
+    ? groups.slice(shownRound.first, shownRound.first + shownRound.count)
+    : groups;
   // Only highlight names for a player search, not for a group number search.
   const playerQuery = groupNumberFromQuery(query) === null ? query : '';
 
@@ -783,9 +958,13 @@ export function GroupsPage() {
       <SectionHeader
         title="Grupos"
         text={
-          groups.length === 1
-            ? `Grupo único de ${String(groups[0]?.players.length ?? 0)} · no hay llaves: la tabla del grupo es el resultado final.`
-            : `${describeSizes(groups.map((group) => group.players.length))} · ${settings.qualifiersPerGroup === 1 ? 'clasifica el 1.º' : 'clasifican los 2 primeros'} de cada grupo a la fase eliminatoria.`
+          shownRound
+            ? shownRound.final
+              ? `Grupos sucesivos · Grupo final de ${String(shownGroups[0]?.players.length ?? 0)}: define el podio (el 3.º y el 4.º comparten el bronce).`
+              : `Grupos sucesivos · ${shownRound.name}: ${describeSizes(shownGroups.map((group) => group.players.length))} · el 1.º y el 2.º de cada grupo pasan a ${nextLabelOf(shownRound)}.`
+            : groups.length === 1
+              ? `Grupo único de ${String(groups[0]?.players.length ?? 0)} · no hay llaves: la tabla del grupo es el resultado final.`
+              : `${describeSizes(groups.map((group) => group.players.length))} · ${settings.qualifiersPerGroup === 1 ? 'clasifica el 1.º' : 'clasifican los 2 primeros'} de cada grupo a la fase eliminatoria.`
         }
       >
         <PlayedCounter played={played} total={totalMatches} />
@@ -807,6 +986,19 @@ export function GroupsPage() {
               >
                 <SkipForward className="size-4" aria-hidden="true" />
                 Saltar
+              </button>
+            )}
+            {canEdit && rounds?.canDeleteLast && lastRound && (
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmingRoundDelete(true);
+                }}
+                title={`Borrar ${lastRound.final ? 'el grupo final' : `la ${lastRound.name}`} (aún no tiene resultados)`}
+                className={toolButtonClass}
+              >
+                <Trash2 className="size-4" aria-hidden="true" />
+                {lastRound.final ? 'Borrar grupo final' : `Borrar ${lastRound.name}`}
               </button>
             )}
             {canEdit && (
@@ -896,6 +1088,64 @@ export function GroupsPage() {
         </div>
       </Modal>
 
+      {rounds && lastRound && (
+        <Modal
+          open={confirmingRoundDelete}
+          onClose={() => {
+            setConfirmingRoundDelete(false);
+          }}
+          title={lastRound.final ? '¿Borrar el grupo final?' : `¿Borrar la ${lastRound.name}?`}
+          description="Se quitan sus grupos (con sus horarios y tarjetas) y vuelve a quedar lista para sortear. La ronda anterior no cambia."
+        >
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button
+              variant="outlined"
+              onClick={() => {
+                setConfirmingRoundDelete(false);
+              }}
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={() => {
+                setConfirmingRoundDelete(false);
+                setRoundChoice(null);
+                deleteLastGroupRound().catch((failure: unknown) => {
+                  setRoundError(
+                    failure instanceof ApiError ? failure.message : 'Error inesperado.',
+                  );
+                });
+              }}
+            >
+              <Trash2 className="size-4" aria-hidden="true" />
+              Borrar
+            </Button>
+          </div>
+        </Modal>
+      )}
+
+      {rounds && (
+        <RoundsBar
+          rounds={rounds}
+          shown={shownRound?.number ?? null}
+          onShow={setRoundChoice}
+          canEdit={canEdit}
+          groups={groups}
+          error={roundError}
+          onDraw={() => {
+            setRoundError(null);
+            return drawNextGroupRound().then(
+              () => {
+                setRoundChoice(null);
+              },
+              (failure: unknown) => {
+                setRoundError(failure instanceof ApiError ? failure.message : 'Error inesperado.');
+              },
+            );
+          }}
+        />
+      )}
+
       {visibleGroups.length === 0 ? (
         <p className="rounded-3xl border border-dashed border-white/15 px-5 py-8 text-center text-sm text-neutral-400">
           Ningún {teams ? 'equipo' : 'jugador'} ni grupo coincide con «{query}».
@@ -911,33 +1161,47 @@ export function GroupsPage() {
                 : 'grid-cols-[repeat(auto-fill,minmax(min(100%,42rem),1fr))]'
             }`}
           >
-            {visibleGroups.map(({ group, groupIndex }) => (
-              <GroupMatrix
-                key={group.name}
-                group={group}
-                groupIndex={groupIndex}
-                groups={groups}
-                players={players}
-                teams={teams}
-                seedIds={seedIds}
-                qualifiersPerGroup={settings.qualifiersPerGroup}
-                scoring={settings.scoring}
-                minSize={settings.minGroupSize}
-                maxSize={settings.maxGroupSize}
-                query={playerQuery}
-                canEdit={canEdit}
-                seenKey={`${view.id}|${view.category}|grupo ${group.name}`}
-                revealDelays={revealDelays}
-                onSavePlayers={(playerIds) => setGroupPlayers(groupIndex, playerIds)}
-                onSetTieOrder={
-                  // Once the bracket has results, the group positions can't change (and only
-                  // the organizer defines them).
-                  knockoutStarted || !canEdit
-                    ? undefined
-                    : (playerIds) => setTieOrder(groupIndex, playerIds)
-                }
-              />
-            ))}
+            {visibleGroups.map(({ group, groupIndex }) => {
+              const round = roundOfGroup(groupIndex);
+              // With rounds, a group is edited within its round: after the 1st, only with the
+              // players who went on to it.
+              const roundGroups = round
+                ? groups.slice(round.first, round.first + round.count)
+                : groups;
+              const roundPlayers =
+                round && round.number > 1 ? roundGroups.flatMap((entry) => entry.players) : players;
+              // An earlier round is closed: it decided who plays the later ones.
+              const editable = canEdit && (!round || round.number === lastRound?.number);
+              return (
+                <GroupMatrix
+                  key={group.name}
+                  group={group}
+                  groupIndex={round ? groupIndex - round.first : groupIndex}
+                  groups={roundGroups}
+                  players={roundPlayers}
+                  teams={teams}
+                  seedIds={round && round.number > 1 ? [] : seedIds}
+                  finalGroup={round?.final ?? false}
+                  nextLabel={round && !round.final ? nextLabelOf(round) : undefined}
+                  qualifiersPerGroup={round ? (round.final ? 0 : 2) : settings.qualifiersPerGroup}
+                  scoring={settings.scoring}
+                  minSize={settings.minGroupSize}
+                  maxSize={settings.maxGroupSize}
+                  query={playerQuery}
+                  canEdit={editable}
+                  seenKey={`${view.id}|${view.category}|grupo ${group.name}`}
+                  revealDelays={revealDelays}
+                  onSavePlayers={(playerIds) => setGroupPlayers(groupIndex, playerIds)}
+                  onSetTieOrder={
+                    // Once the bracket has results, the group positions can't change (and only
+                    // the organizer defines them).
+                    knockoutStarted || !editable
+                      ? undefined
+                      : (playerIds) => setTieOrder(groupIndex, playerIds)
+                  }
+                />
+              );
+            })}
           </div>
         </div>
       )}
@@ -982,7 +1246,7 @@ export function GroupsPage() {
         </span>
         <span className="flex items-center gap-2">
           <span className="h-4 w-1 rounded-full bg-secondary-500" aria-hidden="true" />
-          Clasifica a la fase eliminatoria
+          {rounds ? 'Pasa a la siguiente ronda' : 'Clasifica a la fase eliminatoria'}
         </span>
         <span className="flex items-start gap-2">
           <Info className="mt-0.5 size-4 shrink-0 text-primary-300" aria-hidden="true" />

@@ -1,6 +1,7 @@
 import { Info, Lock } from 'lucide-react';
 import type { ReactNode } from 'react';
 import {
+  GROUP_ROUNDS_FORMAT,
   TEAM_MODALITY,
   TEAM_SYSTEM_NAME,
   type Division,
@@ -140,15 +141,24 @@ function CheckboxGroup({
 /**
  * Step 1 / Configuración "General": name, sport, format, modalities, categories, dates, place.
  * With `copiedFrom`, sport and format come from that tournament (read-only here).
+ * `formatLocked`: Individual already has a draw, so the format can't change.
  */
 export function GeneralFields({
   idPrefix,
   values,
   set,
   copiedFrom,
-}: Omit<SectionProps, 'limits'> & { copiedFrom?: string }) {
+  formatLocked = false,
+}: Omit<SectionProps, 'limits'> & { copiedFrom?: string; formatLocked?: boolean }) {
   const id = (name: string) => `${idPrefix}-${name}`;
   const copiedHint = copiedFrom ? `Copiado de «${copiedFrom}».` : undefined;
+  const formatHint =
+    copiedHint ??
+    (formatLocked
+      ? 'El individual ya tiene sorteo: el formato no se puede cambiar.'
+      : values.format === GROUP_ROUNDS_FORMAT
+        ? 'Individual: rondas de grupos (pasan el 1.º y el 2.º) hasta un grupo final. Dobles, mixtos y equipos se juegan como siempre.'
+        : undefined);
   return (
     <div className="flex flex-col gap-5">
       <Field id={id('name')} label="Nombre del torneo" required>
@@ -170,12 +180,12 @@ export function GeneralFields({
             {...textProps(values, set, 'sport')}
           />
         </Field>
-        <Field id={id('format')} label="Formato" required hint={copiedHint}>
+        <Field id={id('format')} label="Formato" required hint={formatHint}>
           <Select
             id={id('format')}
             options={FORMATS.map((item) => item.name)}
             disabledOptions={unavailableNames(FORMATS)}
-            disabled={copiedFrom !== undefined}
+            disabled={copiedFrom !== undefined || formatLocked}
             {...textProps(values, set, 'format')}
           />
         </Field>

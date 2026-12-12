@@ -115,7 +115,13 @@ export function positionLabels(
   const { ranking, knockout, groupStage } = competition;
   if (!ranking) return labels;
   if (!knockout) {
-    for (const entry of ranking) labels.set(entry.player.id, String(entry.position));
+    // A single group, or successive group rounds (whose knocked out share a span: «5 a 10»).
+    for (const { player, position, until } of ranking) {
+      labels.set(
+        player.id,
+        until === undefined ? String(position) : `${String(position)} a ${String(until)}`,
+      );
+    }
     return labels;
   }
   const size = knockout.size;

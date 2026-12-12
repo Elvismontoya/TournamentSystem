@@ -203,6 +203,14 @@ export const tournamentsApi = {
       { absent },
     ),
 
+  /** «Grupos sucesivos»: draws the next round of groups (or the final group). */
+  drawNextGroupRound: (id: string, category: string) =>
+    request<TournamentData>('POST', `${stage(id, category)}/grupos/siguiente-ronda`),
+
+  /** «Grupos sucesivos»: deletes the last round drawn (not the 1st; only without results). */
+  deleteLastGroupRound: (id: string, category: string) =>
+    request<TournamentData>('DELETE', `${stage(id, category)}/grupos/siguiente-ronda`),
+
   drawKnockout: (id: string, category: string) =>
     request<TournamentData>('POST', `${stage(id, category)}/llaves/sorteo`),
 

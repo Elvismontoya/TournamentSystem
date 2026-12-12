@@ -114,6 +114,10 @@ export interface Tournament {
   setGroupPlayers: (groupIndex: number, playerIds: string[]) => Promise<void>;
   /** Order drawn for a tie nothing breaks (empty: remove it). Throws ApiError. */
   setTieOrder: (groupIndex: number, playerIds: string[]) => Promise<void>;
+  /** «Grupos sucesivos»: draws the next round (or the final group). Throws ApiError. */
+  drawNextGroupRound: () => Promise<void>;
+  /** «Grupos sucesivos»: deletes the last round (only without results). Throws ApiError. */
+  deleteLastGroupRound: () => Promise<void>;
   updateSet: (
     groupIndex: number,
     matchIndex: number,
@@ -199,6 +203,7 @@ const EMPTY_CATEGORY: Omit<CategoryView, 'name' | 'category' | 'division'> = {
   withoutBracket: [],
   seedIds: [],
   groupStage: null,
+  groupRounds: null,
   knockout: null,
   ranking: null,
   singleGroup: false,
@@ -258,6 +263,7 @@ export function viewOf(data: TournamentData, key: string): TournamentView {
     nextBib: data.nextBib,
     seedIds: competition.seedIds,
     groupStage: competition.groupStage,
+    groupRounds: competition.groupRounds,
     knockout: competition.knockout,
     ranking: competition.ranking,
     singleGroup: competition.singleGroup,
@@ -618,6 +624,8 @@ export function useTournament(
         mutate(() => tournamentsApi.setGroupPlayers(id, category, groupIndex, playerIds)),
       setTieOrder: (groupIndex, playerIds) =>
         mutate(() => tournamentsApi.setTieOrder(id, category, groupIndex, playerIds)),
+      drawNextGroupRound: () => mutate(() => tournamentsApi.drawNextGroupRound(id, category)),
+      deleteLastGroupRound: () => mutate(() => tournamentsApi.deleteLastGroupRound(id, category)),
       updateSet: (groupIndex, matchIndex, setIndex, side, value) => {
         fire(
           mutate(

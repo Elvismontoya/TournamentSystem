@@ -35,6 +35,30 @@ function pendingOf(competition: CategoryView): Pending | null {
   if (!groupStage) {
     return { competition, text: 'Falta sortear los grupos', to: 'grupos', progress: 0 };
   }
+  const { groupRounds } = competition;
+  if (groupRounds) {
+    // Rounds of groups up to the final group: each round drawn is a step of the way (one more
+    // is still to come until the final group is drawn).
+    const last = groupRounds.rounds.at(-1);
+    const steps = groupRounds.rounds.length + (last?.final ? 0 : 1);
+    const done = groupStage.total === 0 ? 0 : groupStage.played / groupStage.total;
+    const progress = (groupRounds.rounds.length / steps) * done;
+    const { next } = groupRounds;
+    if (next) {
+      return {
+        competition,
+        text: next.final ? 'Falta sortear el grupo final' : `Falta sortear la ${next.name}`,
+        to: 'grupos',
+        progress,
+      };
+    }
+    return {
+      competition,
+      text: `${last?.final ? 'Grupo final' : (last?.name ?? 'Grupos')}: ${String(groupStage.played)} de ${String(groupStage.total)} ${matches}`,
+      to: 'partidos/grupos',
+      progress,
+    };
+  }
   if (groupStage.played < groupStage.total || competition.singleGroup) {
     // The groups are half the way; with a single group, the whole way (there's no bracket).
     const share = competition.singleGroup ? 1 : 0.5;

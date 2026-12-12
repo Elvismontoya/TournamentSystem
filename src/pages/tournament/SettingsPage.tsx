@@ -248,7 +248,12 @@ function SettingsForm() {
           title="General"
           text="Cómo se verá el torneo. Los campos con * son obligatorios."
         >
-          <GeneralFields idPrefix="settings" values={values} set={set} />
+          <GeneralFields
+            idPrefix="settings"
+            values={values}
+            set={set}
+            formatLocked={settings.formatLocked}
+          />
         </SettingsCard>
 
         <SettingsCard title="Formato" text="Grupos, clasificados y fases.">

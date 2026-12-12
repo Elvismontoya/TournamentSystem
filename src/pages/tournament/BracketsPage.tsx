@@ -22,6 +22,7 @@ import {
   participantDelegation,
   participantName,
   playersOf,
+  playsGroupRounds,
   type BracketSlot,
   type Participant,
 } from '../../api/types.ts';
@@ -338,6 +339,24 @@ export function BracketsPage() {
         >
           <ButtonLink to={noun.section} relative="path" variant="soft">
             Ir a {noun.many}
+          </ButtonLink>
+        </EmptyState>
+      </div>
+    );
+  }
+
+  // «Grupos sucesivos»: Individual has no bracket, rounds of groups lead to the final group.
+  if (!direct && playsGroupRounds(settings.format, view.competition)) {
+    return (
+      <div className="flex flex-col gap-6">
+        <SectionHeader title="Sortear llaves" text="Cuadro principal de eliminación directa." />
+        <EmptyState
+          icon={Network}
+          title="Grupos sucesivos: no hay llaves"
+          text="En este formato el individual juega rondas de grupos: el 1.º y el 2.º de cada grupo pasan a la siguiente, hasta el grupo final, que define el podio."
+        >
+          <ButtonLink to="../grupos" relative="path" variant="soft">
+            Ir a grupos
           </ButtonLink>
         </EmptyState>
       </div>
