@@ -44,13 +44,14 @@ const PHOTOS = '/images/home';
 // The hero's 3D balls: three.js is big, so it loads apart and the page doesn't wait for it.
 const BallsScene = lazy(() => import('../features/home/BallsScene.tsx'));
 
-// For now only table tennis (individual) is available; the other sports are shown dimmed.
+// For now only table tennis (individual) is available; the other sports say «Próximamente».
 const SPORTS: Sport[] = [
   {
     name: 'Tenis de mesa',
     detail: 'Individual · grupos y llaves, al mejor de 3, 5 o 7 sets',
     photo: 'tenis-de-mesa-raquetas.jpg',
     available: true,
+    whole: true,
   },
   {
     name: 'Tenis de campo',
@@ -58,7 +59,9 @@ const SPORTS: Sport[] = [
     photo: 'tenis-de-campo-arcilla.jpg',
     whole: true,
   },
-  // Where to anchor each crop on a phone: the boot on the ball, and the ball and rim.
+  // Where to anchor each crop on a phone: the boot on the ball, and the ball and rim. The
+  // basketball photo, dark and with its ball low on the left, goes against the right edge on
+  // a wide screen (clear of the name) and a little brighter.
   {
     name: 'Fútbol',
     detail: 'Empates y tabla 3 / 1 / 0',
@@ -72,6 +75,8 @@ const SPORTS: Sport[] = [
     photo: 'baloncesto-aro.jpg',
     position: '28% 50%',
     whole: true,
+    wholeRight: true,
+    brighten: true,
   },
   {
     name: 'Voleibol',
@@ -400,10 +405,10 @@ function CompareSports() {
     // right), so both show at the start, with the divider in the middle.
     <div className="grain relative isolate aspect-[4/5] overflow-hidden rounded-3xl border border-white/10 select-none sm:aspect-video lg:aspect-[2/1]">
       <img
-        src={`${PHOTOS}/tenis-de-mesa-raquetas.jpg`}
-        alt="Dos raquetas y una pelota de tenis de mesa sobre una mesa azul."
+        src={`${PHOTOS}/tenismesa-raquetas.jpg`}
+        alt="Dos raquetas de tenis de mesa sobre una mesa azul, junto a la red."
         loading="lazy"
-        className="absolute inset-0 size-full object-cover object-[70%_60%]"
+        className="absolute inset-0 size-full origin-[0%_58%] scale-[1.22] object-cover object-[30%_58%]"
       />
       <img
         src={`${PHOTOS}/baloncesto-clavada.jpg`}

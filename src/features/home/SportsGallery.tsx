@@ -18,6 +18,13 @@ export interface Sport {
   position?: string;
   /** On a wide screen, show the whole photo (centred, over a blurred copy) instead of a crop. */
   whole?: boolean;
+  /**
+   * The whole photo against the right edge instead of centred: its subject stays clear of the
+   * name, written on the left.
+   */
+  wholeRight?: boolean;
+  /** A dark photo, lit up a little so its subject stands out. */
+  brighten?: boolean;
   available?: boolean;
 }
 
@@ -202,10 +209,11 @@ export function SportsGallery({ sports, photos }: { sports: Sport[]; photos: str
   );
 }
 
-/** One sport: its photo (grey while it is coming soon), its badge, name and detail. */
+/** One sport: its photo, its badge («Disponible» or «Próximamente»), name and detail. */
 function SportSlide({ sport, photos, big }: { sport: Sport; photos: string; big: boolean }) {
-  const { name, detail, photo, position, whole, available } = sport;
+  const { name, detail, photo, position, whole, wholeRight, brighten, available } = sport;
   const showWhole = big && whole;
+  const lit = brighten ? 'brightness-[1.18]' : '';
   return (
     <>
       <img
@@ -213,19 +221,26 @@ function SportSlide({ sport, photos, big }: { sport: Sport; photos: string; big:
         alt=""
         loading="lazy"
         style={{ objectPosition: position }}
-        className={`sport-photo absolute inset-0 -z-20 size-full object-cover ${
-          available ? '' : 'grayscale'
-        } ${showWhole ? 'sm:scale-110 sm:blur-2xl sm:brightness-[.4]' : ''}`}
+        className={`sport-photo absolute inset-0 -z-20 size-full object-cover ${lit} ${
+          showWhole ? 'sm:scale-110 sm:blur-2xl sm:brightness-[.4]' : ''
+        }`}
       />
-      {/* The whole photo, its sides fading into the blurred copy behind it. */}
+      {/* The whole photo, its sides fading into the blurred copy behind it (only its left side
+          when it goes against the right edge). */}
       {showWhole && (
-        <div className="absolute inset-0 -z-20 hidden justify-center sm:flex">
+        <div
+          className={`absolute inset-0 -z-20 hidden sm:flex ${
+            wholeRight ? 'justify-end' : 'justify-center'
+          }`}
+        >
           <img
             src={`${photos}/${photo}`}
             alt=""
             loading="lazy"
-            className={`sport-photo h-full w-auto max-w-none [mask-image:linear-gradient(90deg,transparent,black_15%,black_85%,transparent)] ${
-              available ? '' : 'grayscale'
+            className={`sport-photo h-full w-auto max-w-none ${lit} ${
+              wholeRight
+                ? '[mask-image:linear-gradient(90deg,transparent,black_15%)]'
+                : '[mask-image:linear-gradient(90deg,transparent,black_15%,black_85%,transparent)]'
             }`}
           />
         </div>
