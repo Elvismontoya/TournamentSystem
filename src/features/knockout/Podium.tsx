@@ -17,7 +17,7 @@ const TrophyScene = lazy(() => import('./TrophyScene.tsx'));
 const STEPS: Partial<Record<number, { height: string; tone: string }>> = {
   1: {
     height: 'h-14',
-    tone: 'from-tertiary-400/45 to-tertiary-500/10 border-tertiary-400/50 text-tertiary-100',
+    tone: 'from-yellow-300/55 to-amber-500/10 border-yellow-300/60 text-yellow-50',
   },
   2: {
     height: 'h-10',
@@ -60,7 +60,7 @@ export function PodiumStep({
         </div>
       )}
       {champion && (
-        <p className="font-display text-[10px] font-semibold tracking-[0.25em] text-tertiary-300 uppercase">
+        <p className="font-display text-[10px] font-semibold tracking-[0.25em] text-yellow-300 uppercase">
           Campeón
         </p>
       )}
