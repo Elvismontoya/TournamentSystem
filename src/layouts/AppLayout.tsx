@@ -68,6 +68,7 @@ export function AppLayout() {
       </a>
       <TopBar
         onLogin={context.openLogin}
+        onCreate={context.openCreateTournament}
         onLogout={() => {
           // Out of whatever was open (a tournament, Mis torneos) first, straight to the home
           // page; then the session ends.
