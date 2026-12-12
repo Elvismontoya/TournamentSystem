@@ -27,7 +27,8 @@ import {
 import { Link, useOutletContext } from 'react-router-dom';
 import { LiveBadge } from '../components/LiveBadge.tsx';
 import { Card } from '../components/ui/Card.tsx';
-import { Eyebrow, LiveDot } from '../features/home/parts.tsx';
+import { Eyebrow, LiveDot, MaskLine } from '../features/home/parts.tsx';
+import { revealTiming, useSeen } from '../features/home/reveal.ts';
 import { SportsGallery, type Sport } from '../features/home/SportsGallery.tsx';
 import { useFitsScreen } from '../features/home/useFitsScreen.ts';
 import { useScrollProgress } from '../features/home/useScrollProgress.ts';
@@ -240,38 +241,21 @@ function useLiveGame(): { a: number; b: number; over: boolean } {
   return { a, b: scored.length - a, over: played >= POINTS.length };
 }
 
-/**
- * True once the element has come into view (it stays true). Returns a callback ref, so it fits
- * any element (a div, a list item…).
- */
-function useSeen(threshold = 0.15): [(element: Element | null) => void, boolean] {
-  const [element, setElement] = useState<Element | null>(null);
-  const [seen, setSeen] = useState(false);
-  useEffect(() => {
-    if (!element || seen) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) setSeen(true);
-      },
-      { threshold },
-    );
-    observer.observe(element);
-    return () => {
-      observer.disconnect();
-    };
-  }, [element, seen, threshold]);
-  return [setElement, seen];
-}
-
 /** Delay of an entrance animation (staggered, once). */
 const delay = (ms: number): CSSProperties => ({ animationDelay: `${String(ms)}ms` });
 
-/** A block that rises into place the first time it comes into view. */
+/**
+ * A block that comes into place the first time it comes into view (see features/home/reveal.ts):
+ * it rises (`rise`), comes from the left (`left`), straightens up from tilted back (`tilt`),
+ * opens from the middle (`open`) or stays still while its pieces move (`static`).
+ */
 function Reveal({
   children,
   className = '',
   after = 0,
   as: Tag = 'div',
+  variant = 'rise',
+  shown,
 }: {
   children: ReactNode;
   className?: string;
@@ -279,18 +263,29 @@ function Reveal({
   after?: number;
   /** "li" inside a list. */
   as?: 'div' | 'li';
+  variant?: 'rise' | 'left' | 'tilt' | 'open' | 'static';
+  /** When it comes in, if the section decides it (instead of the block's own view). */
+  shown?: boolean;
 }) {
   const [ref, seen] = useSeen();
   return (
     <Tag
-      ref={ref}
-      style={{ transitionDelay: `${String(after)}ms` }}
-      className={`reveal ${seen ? 'seen' : ''} ${className}`}
+      ref={shown === undefined ? ref : undefined}
+      style={revealTiming({ after })}
+      className={`reveal reveal-${variant} ${(shown ?? seen) ? 'seen' : ''} ${className}`}
     >
       {children}
     </Tag>
   );
 }
+
+/** Slow at both ends (0..1 → 0..1). */
+const smooth = (value: number) => value * value * (3 - 2 * value);
+
+/** The comparator's demo once in view: the divider goes left, right and back to the middle. */
+const DEMO_STOPS = [50, 30, 70, 50];
+const DEMO_WAIT_MS = 1000;
+const DEMO_LEG_MS = 850;
 
 // Pill buttons (as links), uppercase like the headlines.
 const pill =
@@ -400,10 +395,43 @@ function LivePreview() {
  */
 function CompareSports() {
   const [position, setPosition] = useState(50);
+  // Once in view (after the frame opens), the divider shows it can be dragged; touching it
+  // stops the demo.
+  const [frame, seen] = useSeen(0.4);
+  const touched = useRef(false);
+  useEffect(() => {
+    if (!seen || prefersReducedMotion()) return;
+    let request = 0;
+    const start = performance.now() + DEMO_WAIT_MS;
+    const step = (now: number) => {
+      if (touched.current) return;
+      const legs = (now - start) / DEMO_LEG_MS;
+      if (legs >= DEMO_STOPS.length - 1) {
+        setPosition(50);
+        return;
+      }
+      if (legs > 0) {
+        const leg = Math.floor(legs);
+        const from = DEMO_STOPS[leg];
+        setPosition(from + (DEMO_STOPS[leg + 1] - from) * smooth(legs - leg));
+      }
+      request = requestAnimationFrame(step);
+    };
+    request = requestAnimationFrame(step);
+    return () => {
+      cancelAnimationFrame(request);
+    };
+  }, [seen]);
+  const stopDemo = () => {
+    touched.current = true;
+  };
   return (
     // Each photo has its subject on its own side (the player on the left, the paddles on the
     // right), so both show at the start, with the divider in the middle.
-    <div className="grain relative isolate aspect-[4/5] overflow-hidden rounded-3xl border border-white/10 select-none sm:aspect-video lg:aspect-[2/1]">
+    <div
+      ref={frame}
+      className="grain relative isolate aspect-[4/5] overflow-hidden rounded-3xl border border-white/10 select-none sm:aspect-video lg:aspect-[2/1]"
+    >
       <img
         src={`${PHOTOS}/tenismesa-raquetas.jpg`}
         alt="Dos raquetas de tenis de mesa sobre una mesa azul, junto a la red."
@@ -442,7 +470,10 @@ function CompareSports() {
         max={100}
         value={position}
         aria-label="Comparar baloncesto y tenis de mesa"
+        onPointerDown={stopDemo}
+        onKeyDown={stopDemo}
         onChange={(event) => {
+          stopDemo();
           setPosition(Number(event.target.value));
         }}
         className="absolute inset-0 size-full cursor-ew-resize opacity-0"
@@ -454,6 +485,10 @@ function CompareSports() {
 export function HomePage() {
   const { openCreateTournament } = useOutletContext<AppLayoutContext>();
   const [stepsRef, stepsSeen] = useSeen(0.4);
+  // The stadium photo settles as its section comes in; the floodlights switch on when the
+  // closing section is well in view, and its words come in after them.
+  const [stadiumRef, stadiumSeen] = useSeen(0.2);
+  const [lightsRef, lightsOn] = useSeen(0.35);
   // The fixed frame only where the headline and the balls fit on the screen (not on short
   // phones): elsewhere the hero keeps its still layout and doesn't move.
   const heroContent = useRef<HTMLDivElement>(null);
@@ -569,7 +604,14 @@ export function HomePage() {
                 className="absolute inset-[12%] rounded-full bg-[radial-gradient(circle_at_40%_40%,rgb(31_45_230/0.45),rgb(34_197_94/0.18)_55%,transparent_72%)] blur-3xl"
               />
               <Suspense fallback={null}>
-                <BallsScene className="absolute inset-0" progress={heroProgress} />
+                <BallsScene
+                  className="absolute inset-0"
+                  progress={heroProgress}
+                  // The frame moves as the balls follow the scroll (.hero-balls reads --balls).
+                  onMotion={(motion) => {
+                    heroRef.current?.style.setProperty('--balls', motion.toFixed(4));
+                  }}
+                />
               </Suspense>
             </div>
           </div>
@@ -590,13 +632,16 @@ export function HomePage() {
       {/* The product next to a photo: text on the left, the live preview over the photo. */}
       <section id="producto" className="page-container scroll-mt-16 py-24 lg:py-32">
         <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
-          <Reveal>
-            <p className="max-w-md text-lg text-neutral-300">
+          <Reveal variant="static">
+            <p
+              className="reveal-child max-w-md text-lg text-neutral-300"
+              style={revealTiming({ i: 0 })}
+            >
               Para clubes, ligas, colegios y federaciones: del primer inscrito a la última
               medalla, sin hojas de cálculo.
             </p>
             <h2 className="mt-10 max-w-xl text-4xl leading-[1.05] font-medium sm:text-5xl 2xl:text-6xl">
-              Tu torneo, de la planilla al celular
+              <MaskLine step={1}>Tu torneo, de la planilla al celular</MaskLine>
             </h2>
             <ul className="mt-8 grid max-w-xl gap-3 text-neutral-300 sm:grid-cols-2">
               {[
@@ -604,14 +649,18 @@ export function HomePage() {
                 'Grupos con cabezas de serie',
                 'Desempates calculados solos',
                 'Planillas listas para imprimir',
-              ].map((item) => (
-                <li key={item} className="flex items-center gap-2 text-sm">
+              ].map((item, index) => (
+                <li
+                  key={item}
+                  className="reveal-child flex items-center gap-2 text-sm"
+                  style={revealTiming({ i: 3 + index })}
+                >
                   <span className="size-1.5 rounded-full bg-secondary-400" aria-hidden="true" />
                   {item}
                 </li>
               ))}
             </ul>
-            <div className="mt-10 flex flex-wrap gap-4">
+            <div className="reveal-child mt-10 flex flex-wrap gap-4" style={revealTiming({ i: 8 })}>
               <button type="button" onClick={openCreateTournament} className={pillPrimary}>
                 Crear mi torneo
                 <ArrowRight className="size-4" aria-hidden="true" />
@@ -619,13 +668,13 @@ export function HomePage() {
             </div>
           </Reveal>
 
-          <Reveal after={120} className="relative">
-            <div className="grain relative aspect-[4/3] overflow-hidden rounded-3xl border border-white/10 sm:aspect-square">
+          <Reveal variant="static" after={120} className="relative">
+            <div className="grain reveal-wipe relative aspect-[4/3] overflow-hidden rounded-3xl border border-white/10 sm:aspect-square">
               <img
                 src={`${PHOTOS}/saque-tenis-de-mesa.jpg`}
                 alt="Un jugador de tenis de mesa, concentrado, con la pelota en la mano a punto de sacar."
                 loading="lazy"
-                className="size-full object-cover object-top sm:object-[50%_60%]"
+                className="reveal-zoom size-full object-cover object-top sm:object-[50%_60%]"
               />
               <div
                 aria-hidden="true"
@@ -633,7 +682,10 @@ export function HomePage() {
               />
             </div>
             {/* On a phone the preview sits under the photo, overlapping its bottom a little. */}
-            <div className="relative mx-3 -mt-20 sm:absolute sm:right-6 sm:bottom-6 sm:mx-0 sm:mt-0 sm:w-[24rem] lg:right-auto lg:-left-20 xl:-left-36 min-[87.5rem]:-left-48 2xl:-left-56">
+            <div
+              style={revealTiming({ i: 8 })}
+              className="reveal-slide relative mx-3 -mt-20 sm:absolute sm:right-6 sm:bottom-6 sm:mx-0 sm:mt-0 sm:w-[24rem] lg:right-auto lg:-left-20 xl:-left-36 min-[87.5rem]:-left-48 2xl:-left-56"
+            >
               <LivePreview />
             </div>
           </Reveal>
@@ -642,17 +694,20 @@ export function HomePage() {
 
       {/* Drag to compare: one system, any sport. */}
       <section className="page-container pb-24 lg:pb-32">
-        <Reveal className="mx-auto max-w-2xl text-center">
-          <Eyebrow>Arrastra para comparar</Eyebrow>
+        <Reveal variant="static" className="mx-auto max-w-2xl text-center">
+          <div className="reveal-child" style={revealTiming({ i: 0 })}>
+            <Eyebrow>Arrastra para comparar</Eyebrow>
+          </div>
           <h2 className="mt-3 text-4xl leading-[1.05] font-medium sm:text-5xl">
-            Un sistema, cualquier deporte
+            <MaskLine step={1}>Un sistema, cualquier deporte</MaskLine>
           </h2>
-          <p className="mt-4 text-neutral-400">
+          <p className="reveal-child mt-4 text-neutral-400" style={revealTiming({ i: 3 })}>
             Cada deporte con su forma de puntuar: sets en el tenis de mesa, cuartos en el
             baloncesto. El sorteo, las tablas y las llaves funcionan igual.
           </p>
         </Reveal>
-        <Reveal className="mt-12">
+        {/* Wider than the page's column: it takes back most of the container's side padding. */}
+        <Reveal variant="open" after={150} className="-mx-2 mt-12 sm:-mx-3 lg:-mx-6 2xl:-mx-10">
           <CompareSports />
         </Reveal>
         <div className="mt-10 flex flex-wrap justify-center gap-4">
@@ -669,19 +724,21 @@ export function HomePage() {
       <SportsGallery sports={SPORTS} photos={PHOTOS} />
 
       {/* Full-bleed stadium: everything the tournament needs, live for everyone. */}
-      <section className="grain relative isolate overflow-hidden">
+      <section ref={stadiumRef} className="grain relative isolate overflow-hidden">
         <img
           src={`${PHOTOS}/estadio-noche.jpg`}
           alt=""
           loading="lazy"
-          className="absolute inset-0 -z-20 size-full object-cover"
+          className={`bg-settle absolute inset-0 -z-20 size-full object-cover ${
+            stadiumSeen ? 'settled' : ''
+          }`}
         />
         <div
           aria-hidden="true"
           className="absolute inset-0 -z-10 bg-linear-to-r from-canvas via-canvas/85 to-canvas/30"
         />
         <div className="page-container py-24 lg:py-36">
-          <Reveal className="max-w-2xl">
+          <Reveal variant="left" className="max-w-2xl">
             <Eyebrow>Funciones</Eyebrow>
             <h2 className="mt-3 text-4xl leading-[1.05] font-medium sm:text-5xl 2xl:text-6xl">
               Tu torneo, en vivo para todos
@@ -694,7 +751,7 @@ export function HomePage() {
           <ul className="mt-12 grid max-w-3xl gap-x-10 gap-y-8 sm:grid-cols-2">
             {FEATURES.map(({ title, text, icon: Icon }, index) => (
               <Reveal key={title} as="li" after={index * 90} className="flex gap-4">
-                <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary-500/20 text-primary-200 ring-1 ring-primary-400/40 backdrop-blur-md">
+                <span className="pulse-ring relative grid size-11 shrink-0 place-items-center rounded-full bg-primary-500/20 text-primary-200 ring-1 ring-primary-400/40 backdrop-blur-md">
                   <Icon className="size-5" aria-hidden="true" />
                 </span>
                 <div>
@@ -709,13 +766,21 @@ export function HomePage() {
 
       {/* How it works: the page's moment (a line runs through the steps once in view). */}
       <section id="como-funciona" className="page-container scroll-mt-16 py-24 lg:py-32">
-        <Reveal className="mx-auto max-w-2xl text-center">
-          <Eyebrow>Cómo funciona</Eyebrow>
+        <Reveal variant="static" className="mx-auto max-w-2xl text-center">
+          <div className="reveal-child" style={revealTiming({ i: 0 })}>
+            <Eyebrow>Cómo funciona</Eyebrow>
+          </div>
           <h2 className="mt-3 text-4xl leading-[1.05] font-medium sm:text-5xl">
-            Listo en tres pasos
+            <MaskLine step={1}>Listo en tres pasos</MaskLine>
           </h2>
         </Reveal>
-        <ol ref={stepsRef} className="relative mx-auto mt-14 grid max-w-6xl gap-8 md:grid-cols-3">
+        {/* Each step's words rise just as its number pops, following the line. */}
+        <ol
+          ref={stepsRef}
+          className={`reveal relative mx-auto mt-14 grid max-w-6xl gap-8 md:grid-cols-3 ${
+            stepsSeen ? 'seen' : ''
+          }`}
+        >
           {/* From the 1st number's centre to the 3rd's (3 columns, 32px apart). */}
           <span
             aria-hidden="true"
@@ -734,7 +799,7 @@ export function HomePage() {
               >
                 {index + 1}
               </span>
-              <div>
+              <div className="reveal-child" style={revealTiming({ after: 260 + index * 350 })}>
                 <h3 className="text-xl font-semibold">{step.title}</h3>
                 <p className="mt-2 text-neutral-400">{step.text}</p>
               </div>
@@ -760,15 +825,17 @@ export function HomePage() {
       {/* Formats */}
       <section className="border-y border-white/5 bg-neutral-900/40">
         <div className="page-container py-24 lg:py-32">
-          <Reveal className="max-w-2xl">
-            <Eyebrow>Formatos</Eyebrow>
+          <Reveal variant="static" className="max-w-2xl">
+            <div className="reveal-child" style={revealTiming({ i: 0 })}>
+              <Eyebrow>Formatos</Eyebrow>
+            </div>
             <h2 className="mt-3 text-4xl leading-[1.05] font-medium sm:text-5xl">
-              El formato que tu torneo necesita
+              <MaskLine step={1}>El formato que tu torneo necesita</MaskLine>
             </h2>
           </Reveal>
           <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {FORMATS.map(({ name, text, icon: Icon, soon }, index) => (
-              <Reveal key={name} after={index * 90} className="h-full">
+              <Reveal key={name} variant="tilt" after={index * 110} className="h-full">
                 <div
                   className={`lift flex h-full flex-col gap-4 rounded-3xl border bg-neutral-950/60 p-6 ${
                     soon ? 'border-dashed border-white/15' : 'border-white/10'
@@ -793,58 +860,81 @@ export function HomePage() {
 
       {/* FAQ */}
       <section className="mx-auto max-w-3xl px-4 py-24 sm:px-6 lg:py-32">
-        <Reveal className="text-center">
-          <Eyebrow>Preguntas frecuentes</Eyebrow>
-          <h2 className="mt-3 text-4xl leading-[1.05] font-medium sm:text-5xl">¿Tienes dudas?</h2>
+        <Reveal variant="static" className="text-center">
+          <div className="reveal-child" style={revealTiming({ i: 0 })}>
+            <Eyebrow>Preguntas frecuentes</Eyebrow>
+          </div>
+          <h2 className="mt-3 text-4xl leading-[1.05] font-medium sm:text-5xl">
+            <MaskLine step={1}>¿Tienes dudas?</MaskLine>
+          </h2>
         </Reveal>
-        <div className="mt-12 flex flex-col divide-y divide-white/10 border-y border-white/10">
-          {FAQS.map(({ q, a }) => (
-            <details key={q} className="group py-5">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-display text-lg font-medium text-white">
+        {/* The rules between the questions are drawn one by one, each question rising after
+            its rule. */}
+        <Reveal variant="static" className="relative mt-12 flex flex-col">
+          {FAQS.map(({ q, a }, index) => (
+            <details
+              key={q}
+              style={revealTiming({ i: index + 1 })}
+              className="group draw-rule-top py-5"
+            >
+              <summary className="reveal-child flex cursor-pointer list-none items-center justify-between gap-4 font-display text-lg font-medium text-white">
                 {q}
                 <span className="grid size-8 shrink-0 place-items-center rounded-full border border-white/15 text-neutral-400 transition group-open:rotate-180 group-open:border-primary-400 group-open:text-primary-200">
                   <ChevronDown className="size-4" aria-hidden="true" />
                 </span>
               </summary>
-              <p className="mt-3 pr-12 text-neutral-400">{a}</p>
+              <p className="reveal-child mt-3 pr-12 text-neutral-400">{a}</p>
             </details>
           ))}
-        </div>
+          <span
+            aria-hidden="true"
+            style={revealTiming({ i: FAQS.length + 1 })}
+            className="draw-rule absolute inset-x-0 bottom-0"
+          />
+        </Reveal>
       </section>
 
       {/* Closing call, under the floodlights. */}
-      <section className="grain relative isolate overflow-hidden">
+      <section ref={lightsRef} className="grain relative isolate overflow-hidden">
         <img
           src={`${PHOTOS}/reflectores.jpg`}
           alt=""
           loading="lazy"
-          className="absolute inset-0 -z-20 size-full object-cover"
+          className={`lights absolute inset-0 -z-20 size-full object-cover ${lightsOn ? 'on' : ''}`}
         />
         <div
           aria-hidden="true"
           className="absolute inset-0 -z-10 bg-linear-to-b from-canvas via-canvas/40 to-canvas"
         />
-        <Reveal className="page-container flex flex-col items-center py-28 text-center lg:py-40">
+        <Reveal
+          variant="static"
+          shown={lightsOn}
+          after={750}
+          className="page-container flex flex-col items-center py-28 text-center lg:py-40"
+        >
           <h2 className="font-poster text-[clamp(3rem,9vw,7.5rem)] leading-[1] tracking-tight text-white uppercase">
-            Enciende las luces
-            <br />
-            de tu torneo
+            <MaskLine>Enciende las luces</MaskLine>
+            <MaskLine step={2}>de tu torneo</MaskLine>
           </h2>
-          <p className="mt-6 max-w-md text-neutral-300">
+          <p className="reveal-child mt-6 max-w-md text-neutral-300" style={revealTiming({ i: 5 })}>
             Crea el torneo en minutos. Gratis mientras estamos en construcción.
           </p>
-          <button type="button" onClick={openCreateTournament} className={`${pillPrimary} mt-10`}>
-            <LiveDot />
-            Crea tu torneo
-          </button>
+          <div className="reveal-child mt-10" style={revealTiming({ i: 7 })}>
+            <button type="button" onClick={openCreateTournament} className={pillPrimary}>
+              <LiveDot />
+              Crea tu torneo
+            </button>
+          </div>
         </Reveal>
       </section>
 
       <footer className="border-t border-white/10">
         <div className="page-container py-14">
-          <p className="font-poster text-[clamp(2.5rem,8vw,6rem)] leading-none tracking-tight text-white/90 uppercase">
-            Tournament System
-          </p>
+          <Reveal variant="static">
+            <p className="font-poster text-[clamp(2.5rem,8vw,6rem)] leading-none tracking-tight text-white/90 uppercase">
+              <MaskLine>Tournament System</MaskLine>
+            </p>
+          </Reveal>
           <div className="mt-8 flex flex-wrap items-end justify-between gap-6 text-sm text-neutral-500">
             <div>
               <p className="text-neutral-300 italic">Hecho para quienes organizan.</p>

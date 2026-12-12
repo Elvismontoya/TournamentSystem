@@ -1,6 +1,7 @@
 import { Pause, Play } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
-import { Eyebrow, LiveDot } from './parts.tsx';
+import { Eyebrow, LiveDot, MaskLine } from './parts.tsx';
+import { revealTiming, useSeen } from './reveal.ts';
 import { prefersReducedMotion } from './useScrollProgress.ts';
 
 // The sports, one at a time on a full-width frame that takes turns by itself: every few seconds
@@ -29,7 +30,7 @@ export interface Sport {
 }
 
 /** How long each sport stays before the next one comes in. */
-const TURN_MS = 3500;
+const TURN_MS = 2500;
 
 /** Two digits, as in the index ("02"). */
 const twoDigits = (value: number) => String(value).padStart(2, '0');
@@ -80,6 +81,8 @@ export function SportsGallery({ sports, photos }: { sports: Sport[]; photos: str
   // The sport in view, the one it covered (still open below it while the new one opens) and
   // how many turns there have been (0: the first sport shows without opening).
   const [turn, setTurn] = useState({ active: 0, previous: -1, count: 0 });
+  // The title rises into place the first time the section comes into view (see reveal.ts).
+  const [titleRef, titleSeen] = useSeen(0.3);
   const running = onScreen && tabVisible && !userPaused;
 
   const show = (index: number) => {
@@ -121,17 +124,19 @@ export function SportsGallery({ sports, photos }: { sports: Sport[]; photos: str
       ref={section}
       aria-roledescription="carrusel"
       aria-labelledby="deportes-titulo"
-      className="relative h-[calc(100svh-4rem)] max-h-[56rem] min-h-[34rem] scroll-mt-16 overflow-hidden"
+      className="relative isolate h-[calc(100svh-4rem)] max-h-[56rem] min-h-[34rem] scroll-mt-16 overflow-hidden"
     >
       <div className="pointer-events-none absolute inset-x-0 top-0 z-30 bg-linear-to-b from-neutral-950/80 to-transparent pt-10 pb-24">
-        <div className="page-container">
-          <Eyebrow>Deportes</Eyebrow>
+        <div ref={titleRef} className={`page-container reveal ${titleSeen ? 'seen' : ''}`}>
+          <div className="reveal-child" style={revealTiming({ i: 0 })}>
+            <Eyebrow>Deportes</Eyebrow>
+          </div>
           <h2
             id="deportes-titulo"
             className="mt-3 text-4xl leading-[1.05] font-medium text-white sm:text-5xl"
           >
-            Hoy tenis de mesa.
-            <br className="hidden sm:block" /> Mañana, tu deporte.
+            <MaskLine step={1}>Hoy tenis de mesa.</MaskLine>
+            <MaskLine step={2}>Mañana, tu deporte.</MaskLine>
           </h2>
         </div>
       </div>
