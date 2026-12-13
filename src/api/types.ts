@@ -649,6 +649,11 @@ export interface TournamentSummary {
   format: string;
   modalities: string[];
   categories: string[];
+  /**
+   * The tournament's divisions. Optional: a backend not updated yet doesn't send them (the
+   * card then shows none).
+   */
+  divisions?: Division[];
   startDate: string | null;
   registered: number;
 }

@@ -1,15 +1,4 @@
-import {
-  Check,
-  Info,
-  Lock,
-  Mars,
-  Shield,
-  User,
-  Users,
-  Venus,
-  VenusAndMars,
-  type LucideIcon,
-} from 'lucide-react';
+import { Check, Info, Lock } from 'lucide-react';
 import type { ReactNode } from 'react';
 import {
   GROUP_ROUNDS_FORMAT,
@@ -30,6 +19,7 @@ import {
 } from '../../constants/catalog.ts';
 import { sportPhoto } from '../../components/ui/photos.ts';
 import { DEFAULT_TONE, PILL_TONES } from '../../constants/colors.ts';
+import { PILL_ICONS } from '../../constants/icons.ts';
 import { FormatDiagram } from './FormatDiagram.tsx';
 import {
   MAX_TABLES,
@@ -68,17 +58,6 @@ function textProps(
 
 const availableNames = (items: CatalogItem[]) =>
   items.filter((item) => item.available).map((item) => item.name);
-
-/** The icon of each modality and branch on its pill. */
-const PILL_ICONS: Partial<Record<string, LucideIcon>> = {
-  Individual: User,
-  Dobles: Users,
-  'Dobles mixtos': VenusAndMars,
-  Equipos: Shield,
-  Masculino: Mars,
-  Femenino: Venus,
-  Mixto: VenusAndMars,
-};
 
 /** What each format is, under its drawing. */
 const FORMAT_TEXT: Partial<Record<string, string>> = {

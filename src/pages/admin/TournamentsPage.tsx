@@ -1,11 +1,23 @@
-import { CalendarDays, ChevronRight, LogIn, Plus, Table2, Trash2, Users } from 'lucide-react';
+import {
+  CalendarDays,
+  ChevronRight,
+  ListOrdered,
+  LogIn,
+  Plus,
+  Table2,
+  Trash2,
+  Users,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { ApiError } from '../../api/client.ts';
 import { tournamentsApi } from '../../api/tournaments.ts';
 import type { TournamentSummary } from '../../api/types.ts';
 import { Button } from '../../components/ui/Button.tsx';
+import { DivisionMark } from '../../components/ui/DivisionMark.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
+import { DEFAULT_TONE, PILL_TONES } from '../../constants/colors.ts';
+import { MODALITY_ICONS } from '../../constants/icons.ts';
 import { Loader } from '../../components/ui/Loader.tsx';
 import { useAuth } from '../../features/auth/authContext.ts';
 import { PhotoBanner } from '../../components/ui/PhotoBanner.tsx';
@@ -30,6 +42,7 @@ function TournamentCard({
   onDelete: () => void;
 }) {
   const { id, name, sport, format, modalities, categories, startDate, registered } = tournament;
+  const divisions = tournament.divisions ?? [];
   return (
     // The whole card opens the tournament (the link's ::after covers it); the delete button
     // sits above that cover, so it isn't a button inside a link.
@@ -50,6 +63,18 @@ function TournamentCard({
           <Table2 className="size-3.5" aria-hidden="true" />
           {sport}
         </span>
+        {/* Its branches, each in its colour (♂ light blue, ♀ pink, ⚥ amber). */}
+        {divisions.length > 0 && (
+          <span
+            title={divisions.join(' · ')}
+            className="absolute top-4 right-4 inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-neutral-950/55 px-2.5 py-1.5 backdrop-blur-md"
+          >
+            <span className="sr-only">Ramas: {divisions.join(', ')}</span>
+            {divisions.map((division) => (
+              <DivisionMark key={division} division={division} />
+            ))}
+          </span>
+        )}
       </div>
       {/* Not positioned: the link's ::after must stretch over the whole card (photo too). */}
       <div className="px-5 pt-4">
@@ -59,10 +84,42 @@ function TournamentCard({
         >
           {name}
         </Link>
-        <p className="mt-2 text-sm text-neutral-400">
-          {[modalities.join(', '), format].join(' · ')}
+        <p className="mt-2 flex items-center gap-1.5 text-xs text-neutral-400">
+          <ListOrdered className="size-3.5 shrink-0" aria-hidden="true" />
+          {format}
         </p>
-        <p className="mt-1 text-xs text-neutral-500">{categories.join(' · ')}</p>
+        {/* Modalities as pills with their icon and colour; categories with their age dot. */}
+        <ul aria-label="Modalidades" className="mt-3 flex flex-wrap gap-1.5">
+          {modalities.map((modality) => {
+            const Icon = MODALITY_ICONS[modality];
+            const tone = PILL_TONES[modality] ?? DEFAULT_TONE;
+            return (
+              <li
+                key={modality}
+                className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium text-neutral-100 ${tone.chosen}`}
+              >
+                {Icon && <Icon className={`size-3 ${tone.text}`} aria-hidden="true" />}
+                {modality}
+              </li>
+            );
+          })}
+        </ul>
+        {categories.length > 0 && (
+          <ul aria-label="Categorías" className="mt-2 flex flex-wrap gap-1.5">
+            {categories.map((category) => (
+              <li
+                key={category}
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/10 px-2 py-0.5 text-[11px] text-neutral-300"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`size-1.5 rounded-full border ${(PILL_TONES[category] ?? DEFAULT_TONE).dot}`}
+                />
+                {category}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
       <div className="mx-5 mt-auto flex items-center justify-between border-t border-white/10 py-4 text-xs text-neutral-400">
         <span className="flex items-center gap-1.5">
