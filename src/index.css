@@ -552,33 +552,6 @@ dialog[open]::backdrop {
 }
 
 /*
- * Loading placeholders (Skeleton): neutral-800 blocks with a soft shine sweeping them, left to
- * right. The shine is fixed to the screen (background-attachment), so it crosses every block
- * on screen as one sweep instead of one per block.
- */
-.skeleton {
-  background-color: var(--color-neutral-800);
-  background-image: linear-gradient(
-    100deg,
-    transparent 40%,
-    rgb(255 255 255 / 0.06) 50%,
-    transparent 60%
-  );
-  background-size: 200vw 100%;
-  background-repeat: no-repeat;
-  background-attachment: fixed;
-  animation: skeleton-shine 1.8s ease-in-out infinite;
-}
-@keyframes skeleton-shine {
-  from {
-    background-position: -110vw 0;
-  }
-  to {
-    background-position: 10vw 0;
-  }
-}
-
-/*
  * Standings (Grupos, Clasificación) show what changed since they were last seen (see
  * seenStandings): a row whose place changed blinks once; in the final ranking the rows that
  * moved also slide from their old line (--shift lines away, one row height each); a group row
@@ -684,10 +657,6 @@ dialog[open]::backdrop {
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none !important;
-  }
-  .skeleton {
-    background-image: none;
-    animation: none;
   }
   .row-blink,
   .row-move,

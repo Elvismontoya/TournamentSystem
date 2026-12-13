@@ -39,7 +39,7 @@ import { PhotoBanner } from '../components/ui/PhotoBanner.tsx';
 import { sportPhoto } from '../components/ui/photos.ts';
 import { Button } from '../components/ui/Button.tsx';
 import { EmptyState } from '../components/ui/EmptyState.tsx';
-import { Skeleton } from '../components/ui/Skeleton.tsx';
+import { Loader } from '../components/ui/Loader.tsx';
 import { MATCH_PHASE_LABEL, matchPhasesOf } from '../features/matches/matchPhases.ts';
 import { ChampionCelebrationHost } from '../features/knockout/ChampionCelebration.tsx';
 import { CompetitionPicker } from '../features/tournament/CompetitionPicker.tsx';
@@ -94,38 +94,11 @@ const STATUS_TONE = {
  */
 const VIEW_TRANSITIONS = 'startViewTransition' in document;
 
-/**
- * The tournament's page while it loads (the session check, then the tournament): its shape in
- * grey blocks (the banner, the competition's menus, the sections and some content), so the page
- * doesn't jump when it arrives.
- */
-function TournamentSkeleton() {
+/** The tournament's page while it loads (the session check, then the tournament). */
+function TournamentLoading() {
   return (
-    <div role="status" className="page-container py-6 sm:py-8">
-      <span className="sr-only">Cargando torneo…</span>
-      <div aria-hidden="true">
-        <Skeleton rounded="rounded-3xl" className="h-32 sm:h-36" />
-        <div className="mt-6 flex gap-2">
-          <Skeleton rounded="rounded-full" className="h-10 w-44" />
-          <Skeleton rounded="rounded-full" className="h-10 w-36" />
-        </div>
-        <div className="mt-6 flex flex-col gap-6 lg:flex-row lg:gap-8 2xl:gap-12">
-          <div className="flex gap-1.5 overflow-hidden border-b border-white/10 pb-3 lg:w-48 lg:shrink-0 lg:flex-col lg:border-0 lg:p-0">
-            {SECTIONS.map(({ to }) => (
-              <Skeleton key={to} rounded="rounded-full" className="h-10 w-28 shrink-0 lg:w-full" />
-            ))}
-          </div>
-          <div className="flex min-w-0 flex-1 flex-col gap-4">
-            <Skeleton className="h-7 w-56" />
-            <div className="grid gap-4 sm:grid-cols-3">
-              <Skeleton rounded="rounded-2xl" className="h-24" />
-              <Skeleton rounded="rounded-2xl" className="h-24" />
-              <Skeleton rounded="rounded-2xl" className="h-24" />
-            </div>
-            <Skeleton rounded="rounded-2xl" className="h-64" />
-          </div>
-        </div>
-      </div>
+    <div className="page-container grid min-h-[60svh] place-items-center py-16">
+      <Loader size="lg" label="Cargando torneo…" />
     </div>
   );
 }
@@ -147,8 +120,7 @@ export function TournamentLayout() {
   const { user, checking } = useAuth();
   const { openLogin } = useOutletContext<AppLayoutContext>();
 
-  // While the session is checked the page already takes the tournament's shape.
-  if (checking) return <TournamentSkeleton />;
+  if (checking) return <TournamentLoading />;
   if (!user) {
     return (
       <div className="page-container py-16">
@@ -189,7 +161,7 @@ function TournamentPages() {
     });
   }, [pathname, state.status]);
 
-  if (state.status === 'loading') return <TournamentSkeleton />;
+  if (state.status === 'loading') return <TournamentLoading />;
 
   if (state.status === 'error') {
     return (
