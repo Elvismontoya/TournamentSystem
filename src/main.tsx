@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router-dom';
+import { TooltipLayer } from './components/TooltipLayer.tsx';
 import { ToastProvider } from './components/toast/ToastProvider.tsx';
 import { AuthProvider } from './features/auth/AuthProvider.tsx';
 import './index.css';
@@ -17,6 +18,7 @@ createRoot(rootElement).render(
       <AuthProvider>
         <RouterProvider router={router} />
       </AuthProvider>
+      <TooltipLayer />
     </ToastProvider>
   </StrictMode>,
 );
