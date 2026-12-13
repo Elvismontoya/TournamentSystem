@@ -4,7 +4,7 @@
 import { playersOf, type Pair, type Participant, type Player, type Team } from '../../api/types.ts';
 
 /** Longest delegation code (same limit as the server). */
-export const MAX_CODE_LENGTH = 10;
+export const MAX_CODE_LENGTH = 20;
 
 /** A code as stored: trimmed and uppercase; null when empty. */
 export function codeOf(text: string): string | null {

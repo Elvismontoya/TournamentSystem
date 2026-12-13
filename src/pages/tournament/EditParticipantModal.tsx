@@ -180,7 +180,7 @@ export function EditParticipantModal({
           <Field
             id="edit-participant-code"
             label="Código de liga"
-            hint="Ej.: ANT. El mismo para todos los de esa liga."
+            hint="Ej.: ANT. El mismo para todos los de esa liga; déjalo vacío para quitárselo a toda la liga."
             error={errors.code}
           >
             <Input

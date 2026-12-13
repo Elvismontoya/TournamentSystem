@@ -42,7 +42,7 @@ interface ImportParticipantsModalProps {
 }
 
 /** Longest league code (as the server checks it). */
-const MAX_CODE_LENGTH = 10;
+const MAX_CODE_LENGTH = 20;
 
 /** Columns of the federation's spreadsheet (the template). */
 const TEMPLATE_ROWS = [
