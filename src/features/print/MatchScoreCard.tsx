@@ -70,9 +70,12 @@ function PlayerBlock({
         {player ? (
           <>
             <p className="text-[11px] leading-tight font-semibold">{participantBib(player)}</p>
-            {/* The league's name (not its code): up to two lines, cut with «…» beyond. */}
+            {/* The league's name (not its code), cut with «…» beyond two lines, or one on the
+                group's sheet (tight: every row counts to fit a group of 4 on an A4). */}
             <p
-              className={`${gap} line-clamp-2 w-full text-[10px] leading-tight font-semibold break-words uppercase`}
+              className={`${gap} w-full text-[10px] leading-tight font-semibold break-words uppercase ${
+                compact ? 'line-clamp-1' : 'line-clamp-2'
+              }`}
             >
               {participantDelegation(player)}
             </p>

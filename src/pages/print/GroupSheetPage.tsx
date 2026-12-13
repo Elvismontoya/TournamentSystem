@@ -19,8 +19,11 @@ const cell = 'border border-black';
 const fill = SHEET_FILL;
 /** Game rows of each match, as the printed form: 7, crossed out beyond the best of. */
 const GAME_ROWS = 7;
-/** Height of a game row: a group of 4 (six matches) fits on one A4 page, with some room. */
-const ROW_MM = 4.1;
+/**
+ * Height of a game row: a group of 4 (six matches) fits on one A4 page with ~20mm to spare,
+ * so a printer's own margins or scale don't cut the foot.
+ */
+const ROW_MM = 3.8;
 
 /** One group's sheet, or every group's (grupo/todos), each on its own page. */
 export function GroupSheetPage() {
@@ -86,7 +89,7 @@ function GroupSheet({
         />
 
         {/* The matches, in order of play, a little apart so each reads as its own block. */}
-        <div className="mt-[1mm] flex flex-col gap-[2.5mm]">
+        <div className="mt-[1mm] flex flex-col gap-[2mm]">
           {framesOf(group).map((players) => (
             <MatchFrame
               key={players.join('-')}
@@ -150,7 +153,7 @@ function MatchFrame({
       bestOf={bye ? 0 : bestOf}
       minRows={GAME_ROWS}
       rowMm={ROW_MM}
-      signatureMm={9}
+      signatureMm={8}
       compact
     />
   );
