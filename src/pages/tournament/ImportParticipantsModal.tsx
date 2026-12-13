@@ -13,10 +13,12 @@ import {
   type CategoryMap,
   type CodeMap,
   type ImportPreview,
+  type LeagueMap,
 } from '../../api/types.ts';
 import { Modal } from '../../components/Modal.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { PLAYER_FILE_ACCEPT, readPlayerFile } from '../../features/participants/readPlayerFile.ts';
+import { ImportLeagues } from './ImportLeagues.tsx';
 
 interface ImportParticipantsModalProps {
   open: boolean;
@@ -28,9 +30,15 @@ interface ImportParticipantsModalProps {
     rows: string[][],
     categoryMap: CategoryMap,
     codeMap: CodeMap,
+    leagueMap: LeagueMap,
   ) => Promise<ImportPreview>;
   /** Imports on the server; rejects with ApiError (one detail per problem). */
-  onImport: (rows: string[][], categoryMap: CategoryMap, codeMap: CodeMap) => Promise<void>;
+  onImport: (
+    rows: string[][],
+    categoryMap: CategoryMap,
+    codeMap: CodeMap,
+    leagueMap: LeagueMap,
+  ) => Promise<void>;
 }
 
 /** Longest league code (as the server checks it). */
@@ -116,16 +124,23 @@ export function ImportParticipantsModal({
   // The code written for each invalid code of the file: sent (codeMap) and as typed (drafts).
   const [codeMap, setCodeMap] = useState<CodeMap>({});
   const [codeDrafts, setCodeDrafts] = useState<Partial<Record<string, string>>>({});
+  // Leagues of the file that are another one ("Carmen de viboral" → "El Carmen de Viboral").
+  const [leagueMap, setLeagueMap] = useState<LeagueMap>({});
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [reading, setReading] = useState(false);
   const [importing, setImporting] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
 
-  const read = async (next: string[][], map: CategoryMap, codes: CodeMap) => {
+  const read = async (
+    next: string[][],
+    map: CategoryMap,
+    codes: CodeMap,
+    leagues: LeagueMap = leagueMap,
+  ) => {
     setReading(true);
     setImportError(null);
     try {
-      setPreview(await onPreview(next, map, codes));
+      setPreview(await onPreview(next, map, codes, leagues));
     } catch (failure) {
       setImportError(failure instanceof Error ? failure.message : 'No se pudo leer el archivo.');
     } finally {
@@ -140,12 +155,13 @@ export function ImportParticipantsModal({
     setCategoryMap({});
     setCodeMap({});
     setCodeDrafts({});
+    setLeagueMap({});
     setImportError(null);
     setReading(true);
     try {
       const fileRows = await readPlayerFile(file);
       setRows(fileRows);
-      await read(fileRows, {}, {});
+      await read(fileRows, {}, {}, {});
     } catch (failure) {
       setImportError(failure instanceof Error ? failure.message : 'No se pudo leer el archivo.');
       setReading(false);
@@ -174,6 +190,17 @@ export function ImportParticipantsModal({
     if (written !== '') next[fileCode] = written;
     setCodeMap(next);
     void read(rows, categoryMap, next);
+  };
+
+  /** Says which league a league of the file really is (null: a league of its own). */
+  const joinLeague = (league: string, target: string | null) => {
+    if (!rows) return;
+    const next: LeagueMap = Object.fromEntries(
+      Object.entries(leagueMap).filter(([name]) => name !== league),
+    );
+    if (target !== null) next[league] = target;
+    setLeagueMap(next);
+    void read(rows, categoryMap, codeMap, next);
   };
 
   const players = preview?.players ?? [];
@@ -224,7 +251,7 @@ export function ImportParticipantsModal({
           if (!canImport) return;
           setImporting(true);
           setImportError(null);
-          onImport(rows, categoryMap, codeMap).then(onClose, (failure: unknown) => {
+          onImport(rows, categoryMap, codeMap, leagueMap).then(onClose, (failure: unknown) => {
             setImporting(false);
             setImportError(failure instanceof ApiError ? failure.message : 'No se pudo importar.');
           });
@@ -337,6 +364,15 @@ export function ImportParticipantsModal({
               </p>
             )}
           </fieldset>
+        )}
+
+        {preview?.leagues && (
+          <ImportLeagues
+            leagues={preview.leagues}
+            registered={preview.registeredLeagues ?? []}
+            disabled={reading}
+            onChange={joinLeague}
+          />
         )}
 
         {badCodes.length > 0 && (

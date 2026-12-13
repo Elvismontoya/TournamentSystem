@@ -8,6 +8,7 @@ import type {
   DrawPreview,
   ImportPreview,
   GivenCard,
+  LeagueMap,
   MatchSchedule,
   NewPlayer,
   Pair,
@@ -119,21 +120,34 @@ export const tournamentsApi = {
   /**
    * How the server reads the spreadsheet rows (cells of the first sheet), without importing.
    * `categoryMap` says where each category of the file goes; `codeMap`, the code written for
-   * each invalid league code of the file.
+   * each invalid league code of the file; `leagueMap`, which leagues of the file are another.
    */
-  previewImport: (id: string, rows: string[][], categoryMap: CategoryMap, codeMap: CodeMap) =>
+  previewImport: (
+    id: string,
+    rows: string[][],
+    categoryMap: CategoryMap,
+    codeMap: CodeMap,
+    leagueMap: LeagueMap,
+  ) =>
     request<ImportPreview>('POST', `${base(id)}/participantes/importar`, {
       rows,
       categoryMap,
       codeMap,
+      leagueMap,
       dryRun: true,
     }),
 
-  importPlayers: (id: string, rows: string[][], categoryMap: CategoryMap, codeMap: CodeMap) =>
+  importPlayers: (
+    id: string,
+    rows: string[][],
+    categoryMap: CategoryMap,
+    codeMap: CodeMap,
+    leagueMap: LeagueMap,
+  ) =>
     request<{ view: TournamentData; added: Player[] }>(
       'POST',
       `${base(id)}/participantes/importar`,
-      { rows, categoryMap, codeMap },
+      { rows, categoryMap, codeMap, leagueMap },
     ),
 
   previewDraw: (id: string, category: string, groupSize: number) =>

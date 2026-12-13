@@ -24,6 +24,7 @@ import type {
   MatchResult,
   MatchView,
   GivenCard,
+  LeagueMap,
   MatchSchedule,
   ScheduleTarget,
   NewPlayer,
@@ -106,9 +107,15 @@ export interface Tournament {
     rows: string[][],
     categoryMap: CategoryMap,
     codeMap: CodeMap,
+    leagueMap: LeagueMap,
   ) => Promise<ImportPreview>;
   /** Throws ApiError (with one detail per problem). */
-  importPlayers: (rows: string[][], categoryMap: CategoryMap, codeMap: CodeMap) => Promise<void>;
+  importPlayers: (
+    rows: string[][],
+    categoryMap: CategoryMap,
+    codeMap: CodeMap,
+    leagueMap: LeagueMap,
+  ) => Promise<void>;
   previewDraw: (groupSize: number) => Promise<DrawPreview>;
   drawGroups: (groupSize: number) => Promise<void>;
   setGroupPlayers: (groupIndex: number, playerIds: string[]) => Promise<void>;
@@ -612,11 +619,12 @@ export function useTournament(
         });
         return result;
       },
-      previewImport: (rows, categoryMap, codeMap) =>
-        tournamentsApi.previewImport(id, rows, categoryMap, codeMap),
-      importPlayers: (rows, categoryMap, codeMap) =>
+      previewImport: (rows, categoryMap, codeMap, leagueMap) =>
+        tournamentsApi.previewImport(id, rows, categoryMap, codeMap, leagueMap),
+      importPlayers: (rows, categoryMap, codeMap, leagueMap) =>
         mutate(
-          async () => (await tournamentsApi.importPlayers(id, rows, categoryMap, codeMap)).view,
+          async () =>
+            (await tournamentsApi.importPlayers(id, rows, categoryMap, codeMap, leagueMap)).view,
         ),
       previewDraw: (groupSize) => tournamentsApi.previewDraw(id, category, groupSize),
       drawGroups: (groupSize) => mutate(() => tournamentsApi.drawGroups(id, category, groupSize)),

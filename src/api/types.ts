@@ -829,6 +829,20 @@ export type CategoryMap = Partial<Record<string, string | null>>;
 /** Invalid league code of the file → the code written for it (missing = no code). */
 export type CodeMap = Partial<Record<string, string>>;
 
+/** League of the file → the league it really is ("Carmen de viboral" → "El Carmen de Viboral"). */
+export type LeagueMap = Partial<Record<string, string>>;
+
+/** A league of the file to import. */
+export interface FileLeague {
+  /** As most of its players have it written. */
+  name: string;
+  count: number;
+  /** The league its players go to (LeagueMap), or null: it stays as it is. */
+  target: string | null;
+  /** Other leagues (of the file or registered) whose name looks like this one's. */
+  similar: string[];
+}
+
 /** A league code of the file that isn't a valid code (more than 10 letters, spaces…). */
 export interface BadCode {
   /** As in the file. */
@@ -893,4 +907,8 @@ export interface ImportPreview {
   fileCategories: FileCategory[];
   /** League codes of the file that aren't valid: the organizer can write one for each. */
   badCodes: BadCode[];
+  /** The file's leagues, the ones alike next to each other (missing on an older server). */
+  leagues?: FileLeague[];
+  /** Leagues of the registered players not in the file: a file league can be one of them. */
+  registeredLeagues?: string[];
 }
