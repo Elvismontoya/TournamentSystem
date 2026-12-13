@@ -28,7 +28,7 @@ export interface Player {
   delegationCode: string | null;
   ranking: number | null;
   gender: Gender | null;
-  /** Own age category ("Sub 13"…), or null if not given. */
+  /** Own age category ("U13"…), or null if not given. */
   category: string | null;
   /** Every category played (own and older ones signed up for). Left out: only the own one. */
   categories?: string[];
@@ -176,7 +176,7 @@ export interface ImportedPlayer {
   bib?: number;
   gender: Gender | null;
   category: string | null;
-  /** Every category signed up for (X under SUB 15, Sub 19…), own included. */
+  /** Every category signed up for (X under SUB 15, U19…), own included. */
   categories?: string[];
   modalities: PlayerModalities;
 }
@@ -571,7 +571,7 @@ export interface Settings {
   format: string;
   /** "Individual", "Dobles"… */
   modalities: string[];
-  /** "Sub 11", "Mayores"… */
+  /** "U11", "Mayores"… */
   categories: string[];
   /** Masculino and/or Femenino, or Mixto alone. */
   divisions: Division[];
@@ -671,11 +671,11 @@ export interface RankingEntry {
 }
 
 /**
- * One competition: a category in a division ("Sub 19 · Femenino"). Competitions never mix:
+ * One competition: a category in a division ("U19 · Femenino"). Competitions never mix:
  * each has its own draw, matches, bracket and ranking.
  */
 export interface CategoryView {
-  /** "Sub 19 · Femenino", "Dobles · Sub 15 · Masculino", "Mixtos · Sub 13": the key (in the routes). */
+  /** "U19 · Femenino", "Dobles · U15 · Masculino", "Mixtos · U13": the key (in the routes). */
   name: string;
   modality: PlayedModality;
   category: string;
@@ -775,7 +775,7 @@ export interface TournamentView {
   /** Account that created it: only its owner can change it (anyone can see it). */
   ownerId: string;
   settings: Settings;
-  /** Key of the competition shown ("Sub 19 · Femenino", "Dobles · Sub 15 · Masculino"). */
+  /** Key of the competition shown ("U19 · Femenino", "Dobles · U15 · Masculino"). */
   category: string;
   /** Its modality, category and division. */
   competition: { modality: PlayedModality; category: string; division: Division };

@@ -125,7 +125,7 @@ export function ChampionCelebration({
   onClose,
 }: {
   champion: Participant;
-  /** What was won: "Individual · Sub 19 · Masculino". */
+  /** What was won: "Individual · U19 · Masculino". */
   competition: string;
   onClose: () => void;
 }) {

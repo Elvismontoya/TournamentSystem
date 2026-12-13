@@ -356,7 +356,7 @@ export const rowMinutes = (row: ProgramRow) =>
 // women, ambers for mixed), as on the federation's program sheets.
 
 export interface ProgramEvent {
-  /** Competition key ("Sub 19 · Femenino"). */
+  /** Competition key ("U19 · Femenino"). */
   key: string;
   category: string;
   division: Division;
@@ -395,7 +395,7 @@ const PALETTES: Record<Division, string[]> = {
   Mixto: ['#fcd9a8', '#ec9a3c', '#f6e58d', '#e8a87c', '#fdebd3', '#d9b45a'],
 };
 
-/** "19" from "Sub 19", "MAY" from "Mayores". */
+/** "19" from "U19", "MAY" from "Mayores". */
 function categoryShort(category: string): string {
   const digits = /\d+/.exec(category)?.[0];
   return digits ?? category.slice(0, 3).toLocaleUpperCase('es');

@@ -3,7 +3,7 @@
 import type { Pair, PairModality, Player, TournamentData } from '../../api/types.ts';
 import { CATEGORIES } from '../../constants/catalog.ts';
 
-/** "Dobles femenino · Sub 13", "Dobles mixtos · Sub 15". */
+/** "Dobles femenino · U13", "Dobles mixtos · U15". */
 export function pairCompetitionName(
   pair: Pick<Pair, 'modality' | 'category'> & { members: Pick<Player, 'gender'>[] },
 ): string {
@@ -12,7 +12,7 @@ export function pairCompetitionName(
   return `Dobles ${branch} · ${pair.category}`;
 }
 
-/** How old a category is, by the catalog's order (Sub 11 = 0 … Mayores); unknown: oldest. */
+/** How old a category is, by the catalog's order (U11 = 0 … Mayores); unknown: oldest. */
 export function categoryAge(category: string): number {
   const index = CATEGORIES.findIndex((item) => item.name === category);
   return index === -1 ? CATEGORIES.length : index;

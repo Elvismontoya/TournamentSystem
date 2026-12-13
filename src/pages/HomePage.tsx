@@ -310,7 +310,7 @@ function LivePreview() {
       <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
         <div>
           <p className="font-display font-semibold text-white">Open Nacional 2026</p>
-          <p className="text-xs text-neutral-400">Sub 19 masculino · Grupo 3</p>
+          <p className="text-xs text-neutral-400">U19 masculino · Grupo 3</p>
         </div>
         <LiveBadge />
       </div>

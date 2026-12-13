@@ -147,7 +147,7 @@ const divisionOf = (modality: PairModality, gender: Player['gender']): Division 
   return null;
 };
 
-/** Key of a pair competition ("Dobles · Sub 15 · Femenino", "Mixtos · Sub 13"). */
+/** Key of a pair competition ("Dobles · U15 · Femenino", "Mixtos · U13"). */
 const competitionKey = (modality: PairModality, category: string, division: Division) =>
   modality === 'Dobles mixtos' ? `Mixtos · ${category}` : `Dobles · ${category} · ${division}`;
 

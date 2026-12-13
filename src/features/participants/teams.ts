@@ -5,7 +5,7 @@ import type { Player, Team, TeamSystem, TournamentData } from '../../api/types.t
 import { teamSize, TEAM_SYSTEM_NAME } from '../../api/types.ts';
 import { categoryAge } from './pairs.ts';
 
-/** "Equipos femenino · Sub 13". */
+/** "Equipos femenino · U13". */
 export function teamCompetitionName(
   team: Pick<Team, 'category'> & { members: Pick<Player, 'gender'>[] },
 ): string {

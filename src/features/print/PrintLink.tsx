@@ -14,7 +14,7 @@ export function PrintLink({
   icon: Icon = Printer,
   disabledReason,
 }: {
-  /** Competition key ("Sub 19 · Femenino"). */
+  /** Competition key ("U19 · Femenino"). */
   competition: string;
   /** Page inside /imprimir ("grupo/0", "partido/1/3", "llaves/completa"). */
   path: string;

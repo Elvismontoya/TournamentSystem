@@ -39,11 +39,11 @@ const MAX_CODE_LENGTH = 10;
 /** Columns of the federation's spreadsheet (the template). */
 const TEMPLATE_ROWS = [
   ['NUMBER', 'NOMBRE', 'LIGA', 'CÓDIGO', 'GÉNERO', 'RK_POINTS', 'IND', 'DB', 'DX', 'TEAM', 'CATEG'],
-  ['1', 'Vanesa Mazo Cardona', 'AMAGÁ', 'AMAGÁ', 'F', '', 'X', '', 'DX1', '', 'Sub 19'],
-  ['2', 'Martín Puerta Cortes', 'AMAGÁ', 'AMAGÁ', 'M', '1500', 'X', '', 'DX1', '', 'Sub 19'],
+  ['1', 'Vanesa Mazo Cardona', 'AMAGÁ', 'AMAGÁ', 'F', '', 'X', '', 'DX1', '', 'U19'],
+  ['2', 'Martín Puerta Cortes', 'AMAGÁ', 'AMAGÁ', 'M', '1500', 'X', '', 'DX1', '', 'U19'],
 ];
 
-/** "+ Sub 19, individual, DB DM1, DX DX2, TEAM 101": what the file adds to a registered player. */
+/** "+ U19, individual, DB DM1, DX DX2, TEAM 101": what the file adds to a registered player. */
 function updateText(update: ImportPreview['updates'][number]): string {
   return [
     ...update.add,
@@ -66,8 +66,8 @@ async function downloadTemplate() {
 }
 
 /**
- * "Sub 15: 30 · Sub 19: 12" (players to import, by tournament category). A player signed up
- * for several categories (the X under SUB 15, Sub 19…) counts in each.
+ * "U15: 30 · U19: 12" (players to import, by tournament category). A player signed up
+ * for several categories (the X under SUB 15, U19…) counts in each.
  */
 function categoriesSummary({ players }: ImportPreview): string {
   const counts = new Map<string, number>();
@@ -267,10 +267,10 @@ export function ImportParticipantsModal({
             <strong className="text-neutral-200">LIGA</strong> (o CÓDIGO) ·{' '}
             <strong className="text-neutral-200">GÉNERO</strong> (F/M) ·{' '}
             <strong className="text-neutral-200">RK_POINTS</strong> (ranking) ·{' '}
-            <strong className="text-neutral-200">CATEG</strong> (JUVENIL = Sub 15, PREJUVENIL = Sub
-            13) · <strong className="text-neutral-200">IND</strong> (X) ·{' '}
-            <strong className="text-neutral-200">SUB 11 … Sub 21, Libre</strong> (X: también juega
-            esa categoría; Libre = Mayores).
+            <strong className="text-neutral-200">CATEG</strong> (JUVENIL = U15, PREJUVENIL = U13) ·{' '}
+            <strong className="text-neutral-200">IND</strong> (X) ·{' '}
+            <strong className="text-neutral-200">SUB 11 … SUB 21 (o U11 … U21), Libre</strong> (X:
+            también juega esa categoría; Libre = Mayores).
           </p>
           <p className="mt-1">
             Por ahora solo se importa individual: las filas sin X en IND se omiten y las columnas

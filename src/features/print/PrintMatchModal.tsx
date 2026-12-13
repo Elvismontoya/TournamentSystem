@@ -29,7 +29,7 @@ export function PrintMatchModal({
   start = {},
   onClose,
 }: {
-  /** Competition key ("Sub 19 · Femenino"). */
+  /** Competition key ("U19 · Femenino"). */
   competition: string;
   knockout: KnockoutView;
   /** Equipos: one sheet per encounter (and per page), of the encounter or of the lineups. */

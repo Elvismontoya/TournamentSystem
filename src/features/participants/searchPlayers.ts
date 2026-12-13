@@ -30,7 +30,7 @@ export function searchPlayers(players: Player[], text: string): Player[] {
     .sort((a, b) => a.name.localeCompare(b.name, 'es'));
 }
 
-/** "ANDES · F · Sub 15". */
+/** "ANDES · F · U15". */
 export const detailsOf = (player: Player) =>
   [player.delegationCode ?? player.delegation, player.gender, player.category]
     .filter(Boolean)

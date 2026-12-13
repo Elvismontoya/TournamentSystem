@@ -35,7 +35,7 @@ export function PrintGroupsModal({
   start = {},
   onClose,
 }: {
-  /** Competition key ("Sub 19 · Femenino"). */
+  /** Competition key ("U19 · Femenino"). */
   competition: string;
   groups: GroupView[];
   /**
