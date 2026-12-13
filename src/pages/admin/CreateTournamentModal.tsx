@@ -2,9 +2,11 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
+  ClipboardList,
   Copy,
   FilePlus2,
   LoaderCircle,
+  Settings2,
   TriangleAlert,
   type LucideIcon,
 } from 'lucide-react';
@@ -17,6 +19,8 @@ import { Modal } from '../../components/Modal.tsx';
 import { useToast } from '../../components/toast/toastContext.ts';
 import { Button } from '../../components/ui/Button.tsx';
 import { RequiredMark } from '../../components/ui/form.tsx';
+import { sportPhoto } from '../../components/ui/photos.ts';
+import { TournamentPreview } from '../../features/tournament/TournamentPreview.tsx';
 import {
   FormatFields,
   FormSubheading,
@@ -47,6 +51,7 @@ import {
 // taken from the chosen tournament.
 
 const STEPS = ['Datos generales', 'Formato y reglas'] as const;
+const STEP_ICONS: LucideIcon[] = [ClipboardList, Settings2];
 
 type Mode = 'scratch' | 'copy';
 
@@ -56,50 +61,63 @@ type SourceList =
   | { status: 'error'; message: string }
   | { status: 'ready'; tournaments: TournamentSummary[] };
 
+/**
+ * The steps, each with its icon, and a line under them filling cobalt → green as they're done
+ * (copying, step 1 is the whole form: full).
+ */
 function Stepper({ step, copying }: { step: number; copying: boolean }) {
+  const progress = copying ? 100 : ((step + 1) / STEPS.length) * 100;
   return (
-    <ol className="mb-6 flex items-center gap-3">
-      {STEPS.map((title, index) => {
-        const done = index < step;
-        const current = index === step;
-        // Copying: the second step is filled from the other tournament.
-        const copied = copying && index === 1;
-        return (
-          <li key={title} className="flex flex-1 items-center gap-3">
-            <span
-              className={`grid size-7 shrink-0 place-items-center rounded-full font-display text-xs font-bold ${
-                done
-                  ? 'bg-secondary-500 text-neutral-950'
-                  : current
-                    ? 'bg-primary-600 text-white ring-4 ring-primary-600/20'
-                    : 'bg-neutral-800 text-neutral-500'
-              }`}
-              aria-hidden="true"
-            >
-              {done ? (
-                <Check className="size-4" />
-              ) : copied ? (
-                <Copy className="size-3.5" />
-              ) : (
-                index + 1
-              )}
-            </span>
-            <span
-              className={`font-display text-sm font-medium ${current ? 'text-white' : 'text-neutral-500'}`}
-            >
-              <span className="sr-only">
-                Paso {index + 1} de {STEPS.length}
-                {current ? ' (actual)' : ''}:{' '}
+    <div className="mb-6">
+      <ol className="flex items-center gap-3">
+        {STEPS.map((title, index) => {
+          const done = index < step;
+          const current = index === step;
+          // Copying: the second step is filled from the other tournament.
+          const copied = copying && index === 1;
+          const Icon = STEP_ICONS[index] ?? ClipboardList;
+          return (
+            <li key={title} className="flex flex-1 items-center gap-3">
+              <span
+                className={`grid size-9 shrink-0 place-items-center rounded-xl transition-colors ${
+                  done
+                    ? 'bg-secondary-500 text-neutral-950'
+                    : current
+                      ? 'bg-primary-600 text-white shadow-lg ring-4 shadow-primary-600/30 ring-primary-600/20'
+                      : copied
+                        ? 'bg-secondary-500/15 text-secondary-300'
+                        : 'bg-neutral-800 text-neutral-500'
+                }`}
+                aria-hidden="true"
+              >
+                {done ? (
+                  <Check className="size-4" />
+                ) : copied ? (
+                  <Copy className="size-4" />
+                ) : (
+                  <Icon className="size-4" />
+                )}
               </span>
-              {copied ? `${title} (copiado)` : title}
-            </span>
-            {index < STEPS.length - 1 && (
-              <span className="h-px flex-1 bg-neutral-800" aria-hidden="true" />
-            )}
-          </li>
-        );
-      })}
-    </ol>
+              <span
+                className={`font-display text-sm font-medium ${current ? 'text-white' : 'text-neutral-500'}`}
+              >
+                <span className="sr-only">
+                  Paso {index + 1} de {STEPS.length}
+                  {current ? ' (actual)' : ''}:{' '}
+                </span>
+                {copied ? `${title} (copiado)` : title}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="mt-3 h-1 overflow-hidden rounded-full bg-neutral-800" aria-hidden="true">
+        <div
+          className="h-full rounded-full bg-[linear-gradient(90deg,var(--color-primary-400),var(--color-secondary-400))] transition-[width] duration-500 ease-out motion-reduce:transition-none"
+          style={{ width: `${String(progress)}%` }}
+        />
+      </div>
+    </div>
   );
 }
 
@@ -137,10 +155,10 @@ function ModeChoice({ mode, onChange }: { mode: Mode; onChange: (mode: Mode) => 
           return (
             <label
               key={value}
-              className={`flex cursor-pointer gap-3 rounded-xl border p-3 text-sm transition-colors ${
+              className={`relative flex cursor-pointer items-start gap-3 rounded-2xl border p-4 text-sm transition-colors has-focus-visible:ring-2 has-focus-visible:ring-primary-400 ${
                 checked
-                  ? 'border-primary-500/60 bg-primary-500/10'
-                  : 'border-neutral-700 hover:border-neutral-500'
+                  ? 'border-primary-400/70 bg-linear-to-br from-primary-500/20 to-primary-500/5'
+                  : 'border-white/10 bg-neutral-950/30 hover:border-white/25'
               }`}
             >
               <input
@@ -154,16 +172,28 @@ function ModeChoice({ mode, onChange }: { mode: Mode; onChange: (mode: Mode) => 
                 }}
                 className="sr-only"
               />
-              <Icon
-                className={`mt-0.5 size-5 shrink-0 ${checked ? 'text-primary-300' : 'text-neutral-500'}`}
+              <span
+                className={`grid size-11 shrink-0 place-items-center rounded-xl transition-colors ${
+                  checked
+                    ? 'bg-primary-600 text-white shadow-lg shadow-primary-600/30'
+                    : 'bg-neutral-800 text-neutral-400'
+                }`}
                 aria-hidden="true"
-              />
-              <span>
-                <span className="block font-medium text-white">{title}</span>
-                <span id={`create-mode-${value}`} className="text-xs text-neutral-400">
+              >
+                <Icon className="size-5" />
+              </span>
+              <span className="pr-5">
+                <span className="block font-display font-semibold text-white">{title}</span>
+                <span id={`create-mode-${value}`} className="mt-0.5 block text-xs text-neutral-400">
                   {text}
                 </span>
               </span>
+              {checked && (
+                <Check
+                  className="absolute top-3 right-3 size-4 text-primary-300"
+                  aria-hidden="true"
+                />
+              )}
             </label>
           );
         })}
@@ -346,7 +376,8 @@ export function CreateTournamentModal({ open, onClose }: { open: boolean; onClos
     <Modal
       open={open}
       onClose={close}
-      size="lg"
+      size="xl"
+      media={sportPhoto(values.sport)}
       title="Nuevo torneo"
       description={
         step === 0
@@ -364,104 +395,114 @@ export function CreateTournamentModal({ open, onClose }: { open: boolean; onClos
         }}
         noValidate
       >
-        <Stepper step={step} copying={copying} />
+        {/* The form, and on a wide screen the live preview beside it (stays in view). */}
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-8">
+          <div className="min-w-0">
+            <Stepper step={step} copying={copying} />
 
-        {step === 0 ? (
-          <>
-            <ModeChoice mode={mode} onChange={chooseMode} />
+            {step === 0 ? (
+              <>
+                <ModeChoice mode={mode} onChange={chooseMode} />
 
-            {copying && (
-              <div className="mb-6 rounded-xl border border-primary-500/30 bg-primary-500/5 p-4">
-                <label
-                  htmlFor="copy-source"
-                  className="block font-display text-sm font-medium text-neutral-300"
-                >
-                  Torneo del que se copia el formato
-                  <RequiredMark />
-                </label>
-                {sources.status === 'loading' && (
-                  <p className="mt-2 flex items-center gap-2 text-sm text-neutral-400">
-                    <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-                    Cargando torneos…
-                  </p>
-                )}
-                {sources.status === 'error' && (
-                  <p className="mt-2 text-sm text-red-300">{sources.message}</p>
-                )}
-                {sources.status === 'ready' &&
-                  (sources.tournaments.length === 0 ? (
-                    <p className="mt-2 text-sm text-neutral-400">
-                      Todavía no hay torneos para copiar: créalo desde cero.
-                    </p>
-                  ) : (
-                    <select
-                      id="copy-source"
-                      value={source?.id ?? ''}
-                      disabled={loadingSource}
-                      onChange={(event) => {
-                        chooseSource(event.target.value);
-                      }}
-                      className={selectClass}
+                {copying && (
+                  <div className="mb-6 rounded-xl border border-primary-500/30 bg-primary-500/5 p-4">
+                    <label
+                      htmlFor="copy-source"
+                      className="block font-display text-sm font-medium text-neutral-300"
                     >
-                      <option value="">Selecciona…</option>
-                      {sources.tournaments.map((tournament) => (
-                        <option key={tournament.id} value={tournament.id}>
-                          {tournament.name}
-                          {tournament.startDate ? ` (${tournament.startDate.slice(0, 4)})` : ''}
-                        </option>
+                      Torneo del que se copia el formato
+                      <RequiredMark />
+                    </label>
+                    {sources.status === 'loading' && (
+                      <p className="mt-2 flex items-center gap-2 text-sm text-neutral-400">
+                        <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                        Cargando torneos…
+                      </p>
+                    )}
+                    {sources.status === 'error' && (
+                      <p className="mt-2 text-sm text-red-300">{sources.message}</p>
+                    )}
+                    {sources.status === 'ready' &&
+                      (sources.tournaments.length === 0 ? (
+                        <p className="mt-2 text-sm text-neutral-400">
+                          Todavía no hay torneos para copiar: créalo desde cero.
+                        </p>
+                      ) : (
+                        <select
+                          id="copy-source"
+                          value={source?.id ?? ''}
+                          disabled={loadingSource}
+                          onChange={(event) => {
+                            chooseSource(event.target.value);
+                          }}
+                          className={selectClass}
+                        >
+                          <option value="">Selecciona…</option>
+                          {sources.tournaments.map((tournament) => (
+                            <option key={tournament.id} value={tournament.id}>
+                              {tournament.name}
+                              {tournament.startDate ? ` (${tournament.startDate.slice(0, 4)})` : ''}
+                            </option>
+                          ))}
+                        </select>
                       ))}
-                    </select>
-                  ))}
-                {loadingSource && (
-                  <p className="mt-2 flex items-center gap-2 text-sm text-neutral-400">
-                    <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-                    Leyendo el formato…
-                  </p>
+                    {loadingSource && (
+                      <p className="mt-2 flex items-center gap-2 text-sm text-neutral-400">
+                        <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                        Leyendo el formato…
+                      </p>
+                    )}
+                    {source && !loadingSource && (
+                      <>
+                        <p className="mt-3 text-xs text-neutral-400">
+                          Se copia todo esto (podrás cambiarlo después en Configuración):
+                        </p>
+                        <CopiedRulesSummary source={source} />
+                      </>
+                    )}
+                  </div>
                 )}
-                {source && !loadingSource && (
-                  <>
-                    <p className="mt-3 text-xs text-neutral-400">
-                      Se copia todo esto (podrás cambiarlo después en Configuración):
-                    </p>
-                    <CopiedRulesSummary source={source} />
-                  </>
-                )}
+
+                <GeneralFields
+                  idPrefix="new"
+                  values={values}
+                  set={set}
+                  copiedFrom={copying && source ? source.name : undefined}
+                />
+              </>
+            ) : (
+              <div className="flex flex-col gap-6">
+                <StepSection title="Formato">
+                  <FormatFields {...section} />
+                </StepSection>
+                <StepSection title="Reglas de los partidos">
+                  <MatchRulesFields {...section} />
+                </StepSection>
+                <StepSection title="Puntuación del grupo">
+                  <GroupScoringFields idPrefix="new" values={values} set={set} />
+                </StepSection>
+                <StepSection title="Desempate">
+                  <TiebreakList scoring={values.scoring} />
+                </StepSection>
               </div>
             )}
 
-            <GeneralFields
-              idPrefix="new"
-              values={values}
-              set={set}
-              copiedFrom={copying && source ? source.name : undefined}
-            />
-          </>
-        ) : (
-          <div className="flex flex-col gap-6">
-            <StepSection title="Formato">
-              <FormatFields {...section} />
-            </StepSection>
-            <StepSection title="Reglas de los partidos">
-              <MatchRulesFields {...section} />
-            </StepSection>
-            <StepSection title="Puntuación del grupo">
-              <GroupScoringFields idPrefix="new" values={values} set={set} />
-            </StepSection>
-            <StepSection title="Desempate">
-              <TiebreakList scoring={values.scoring} />
-            </StepSection>
+            {error && (
+              <p
+                role="alert"
+                className="mt-5 flex items-start gap-2 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-200"
+              >
+                <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                {error}
+              </p>
+            )}
           </div>
-        )}
-
-        {error && (
-          <p
-            role="alert"
-            className="mt-5 flex items-start gap-2 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-200"
-          >
-            <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            {error}
-          </p>
-        )}
+          <aside aria-label="Vista previa" className="hidden lg:block">
+            <div className="sticky top-6">
+              <TournamentPreview values={values} />
+            </div>
+          </aside>
+        </div>
 
         <div className="mt-6 flex flex-wrap justify-between gap-3 border-t border-white/10 pt-5">
           {step === 0 ? (

@@ -1,4 +1,15 @@
-import { Info, Lock } from 'lucide-react';
+import {
+  Check,
+  Info,
+  Lock,
+  Mars,
+  Shield,
+  User,
+  Users,
+  Venus,
+  VenusAndMars,
+  type LucideIcon,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 import {
   GROUP_ROUNDS_FORMAT,
@@ -17,6 +28,9 @@ import {
   SPORTS,
   type CatalogItem,
 } from '../../constants/catalog.ts';
+import { sportPhoto } from '../../components/ui/photos.ts';
+import { DEFAULT_TONE, PILL_TONES } from '../../constants/colors.ts';
+import { FormatDiagram } from './FormatDiagram.tsx';
 import {
   MAX_TABLES,
   type FormLimits,
@@ -54,10 +68,163 @@ function textProps(
 
 const availableNames = (items: CatalogItem[]) =>
   items.filter((item) => item.available).map((item) => item.name);
-const unavailableNames = (items: CatalogItem[]) =>
-  items.filter((item) => !item.available).map((item) => item.name);
 
-/** Multi-select as checkboxes; items not available yet are shown locked. */
+/** The icon of each modality and branch on its pill. */
+const PILL_ICONS: Partial<Record<string, LucideIcon>> = {
+  Individual: User,
+  Dobles: Users,
+  'Dobles mixtos': VenusAndMars,
+  Equipos: Shield,
+  Masculino: Mars,
+  Femenino: Venus,
+  Mixto: VenusAndMars,
+};
+
+/** What each format is, under its drawing. */
+const FORMAT_TEXT: Partial<Record<string, string>> = {
+  'Grupos + eliminación': 'Grupos y después llaves.',
+  [GROUP_ROUNDS_FORMAT]: 'Rondas de grupos hasta un grupo final.',
+  'Eliminación directa': 'Llave desde el primer partido.',
+  'Todos contra todos': 'Una sola liga.',
+};
+
+/**
+ * One choice among cards (sport, format): each with a picture on top and its name, the chosen
+ * one outlined with a check. Items not available yet are greyed out with «Próximamente»;
+ * `disabled` locks the whole choice (copied from another tournament, a format already drawn).
+ * Native radios underneath: arrows move between the cards.
+ */
+function ChoiceCards({
+  legend,
+  name,
+  items,
+  value,
+  onChange,
+  disabled = false,
+  hint,
+  picture,
+  text,
+}: {
+  legend: string;
+  /** The radios' group name (unique on the page). */
+  name: string;
+  items: CatalogItem[];
+  value: string;
+  onChange: (value: string) => void;
+  disabled?: boolean;
+  hint?: string;
+  picture: (item: CatalogItem, state: { checked: boolean; locked: boolean }) => ReactNode;
+  /** A short line under the name. */
+  text?: (item: CatalogItem) => string | undefined;
+}) {
+  return (
+    <fieldset>
+      <legend className="font-display text-sm font-medium text-neutral-300">
+        {legend}
+        <RequiredMark />
+      </legend>
+      <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {items.map((item) => {
+          const checked = value === item.name;
+          const locked = !item.available || (disabled && !checked);
+          const line = text?.(item);
+          return (
+            <label
+              key={item.id}
+              className={`group relative flex flex-col overflow-hidden rounded-2xl border transition has-focus-visible:ring-2 has-focus-visible:ring-primary-400 ${
+                checked
+                  ? 'border-primary-400 bg-primary-500/10 ring-2 ring-primary-500/25'
+                  : locked
+                    ? 'border-white/5 bg-neutral-950/20'
+                    : 'border-white/10 bg-neutral-950/30 hover:border-white/30'
+              } ${locked || disabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}
+            >
+              <input
+                type="radio"
+                name={name}
+                value={item.name}
+                checked={checked}
+                disabled={disabled || !item.available}
+                onChange={() => {
+                  onChange(item.name);
+                }}
+                className="sr-only"
+              />
+              <span className="relative block">
+                {picture(item, { checked, locked })}
+                {!item.available && (
+                  <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-neutral-950/80 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-neutral-300 uppercase backdrop-blur-sm">
+                    <Lock className="size-2.5" aria-hidden="true" />
+                    Próximamente
+                  </span>
+                )}
+              </span>
+              <span className="flex flex-col gap-0.5 px-3 py-2.5">
+                <span
+                  className={`text-sm font-medium ${locked ? 'text-neutral-500' : 'text-white'}`}
+                >
+                  {item.name}
+                </span>
+                {line && (
+                  <span className={`text-xs ${locked ? 'text-neutral-600' : 'text-neutral-400'}`}>
+                    {line}
+                  </span>
+                )}
+              </span>
+              {checked && (
+                <span className="absolute top-2 right-2 grid size-6 place-items-center rounded-full bg-primary-500 text-white shadow-md shadow-primary-500/40">
+                  <Check className="size-3.5" aria-hidden="true" />
+                </span>
+              )}
+            </label>
+          );
+        })}
+      </div>
+      {hint && <p className="mt-1.5 text-xs text-neutral-500">{hint}</p>}
+    </fieldset>
+  );
+}
+
+/** A sport's card picture: its photo (grey while it can't be chosen). */
+function sportPicture(item: CatalogItem, { locked }: { checked: boolean; locked: boolean }) {
+  return (
+    <span className="relative block h-20 overflow-hidden">
+      <img
+        src={sportPhoto(item.name)}
+        alt=""
+        loading="lazy"
+        className={`size-full object-cover transition duration-500 ease-out group-hover:scale-105 motion-reduce:transform-none ${
+          locked ? 'opacity-40 grayscale' : ''
+        }`}
+      />
+      <span
+        aria-hidden="true"
+        className="absolute inset-0 bg-linear-to-t from-neutral-900/80 to-transparent"
+      />
+    </span>
+  );
+}
+
+/** A format's card picture: its drawing, blue when chosen. */
+function formatPicture(
+  item: CatalogItem,
+  { checked, locked }: { checked: boolean; locked: boolean },
+) {
+  return (
+    <span
+      className={`grid h-20 place-items-center border-b border-white/5 px-4 transition-colors ${
+        checked ? 'text-primary-300' : locked ? 'text-neutral-700' : 'text-neutral-400'
+      }`}
+    >
+      <FormatDiagram format={item.name} className="h-14 w-full" />
+    </span>
+  );
+}
+
+/**
+ * Multi-select as pills, each in its colour (constants/colors.ts): an icon for modalities and
+ * branches, a dot for categories. Items not available yet are shown locked.
+ */
 function CheckboxGroup({
   legend,
   items,
@@ -106,15 +273,17 @@ function CheckboxGroup({
       <div className="mt-2 flex flex-wrap gap-2">
         {items.map((item) => {
           const checked = selected.includes(item.name);
+          const Icon = PILL_ICONS[item.name];
+          const tone = PILL_TONES[item.name] ?? DEFAULT_TONE;
           return (
             <label
               key={item.id}
               title={item.available ? undefined : 'Próximamente'}
-              className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm transition-colors ${
+              className={`inline-flex items-center gap-2 rounded-full border py-2 pr-4 pl-3 text-sm transition-colors has-focus-visible:ring-2 has-focus-visible:ring-primary-400 ${
                 !item.available
                   ? 'cursor-not-allowed border-white/10 text-neutral-600'
                   : checked
-                    ? 'cursor-pointer border-primary-400 bg-primary-500/15 text-white'
+                    ? `cursor-pointer text-white shadow-sm ${tone.chosen}`
                     : 'cursor-pointer border-white/15 text-neutral-300 hover:border-white/30'
               }`}
             >
@@ -125,9 +294,25 @@ function CheckboxGroup({
                 onChange={(event) => {
                   toggle(item.name, event.target.checked);
                 }}
-                className="size-4 accent-primary-500"
+                className="sr-only"
               />
+              {Icon ? (
+                <Icon
+                  className={`size-4 ${item.available ? tone.text : 'text-neutral-600'}`}
+                  aria-hidden="true"
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className={`grid size-4 place-items-center rounded-full border transition-colors ${
+                    checked ? `${tone.dot} text-white` : tone.ring
+                  }`}
+                >
+                  {checked && <Check className="size-3" />}
+                </span>
+              )}
               {item.name}
+              {Icon && checked && <Check className={`size-3.5 ${tone.text}`} aria-hidden="true" />}
               {!item.available && <Lock className="size-3" aria-label="Próximamente" />}
             </label>
           );
@@ -170,26 +355,31 @@ export function GeneralFields({
           {...textProps(values, set, 'name')}
         />
       </Field>
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Field id={id('sport')} label="Deporte" required hint={copiedHint}>
-          <Select
-            id={id('sport')}
-            options={SPORTS.map((item) => item.name)}
-            disabledOptions={unavailableNames(SPORTS)}
-            disabled={copiedFrom !== undefined}
-            {...textProps(values, set, 'sport')}
-          />
-        </Field>
-        <Field id={id('format')} label="Formato" required hint={formatHint}>
-          <Select
-            id={id('format')}
-            options={FORMATS.map((item) => item.name)}
-            disabledOptions={unavailableNames(FORMATS)}
-            disabled={copiedFrom !== undefined || formatLocked}
-            {...textProps(values, set, 'format')}
-          />
-        </Field>
-      </div>
+      <ChoiceCards
+        legend="Deporte"
+        name={id('sport')}
+        items={SPORTS}
+        value={values.sport}
+        onChange={(sport) => {
+          set('sport', sport);
+        }}
+        disabled={copiedFrom !== undefined}
+        hint={copiedHint}
+        picture={sportPicture}
+      />
+      <ChoiceCards
+        legend="Formato"
+        name={id('format')}
+        items={FORMATS}
+        value={values.format}
+        onChange={(format) => {
+          set('format', format);
+        }}
+        disabled={copiedFrom !== undefined || formatLocked}
+        hint={formatHint}
+        picture={formatPicture}
+        text={(item) => FORMAT_TEXT[item.name]}
+      />
       <CheckboxGroup
         legend="Modalidad"
         items={MODALITIES}

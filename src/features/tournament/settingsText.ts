@@ -77,7 +77,10 @@ function formatDate(iso: string): string {
 }
 
 /** "15 de noviembre de 2026" or "15 – 16 de noviembre de 2026"-style range; null if unset. */
-export function dateRangeText({ startDate, endDate }: Settings): string | null {
+export function dateRangeText({
+  startDate,
+  endDate,
+}: Pick<Settings, 'startDate' | 'endDate'>): string | null {
   if (!startDate) return endDate ? `Hasta el ${formatDate(endDate)}` : null;
   if (!endDate || endDate === startDate) return formatDate(startDate);
   return `${formatDate(startDate)} – ${formatDate(endDate)}`;
