@@ -4,6 +4,7 @@ import {
   ListOrdered,
   LoaderCircle,
   Pencil,
+  Plus,
   Printer,
   Shuffle,
   SkipForward,
@@ -803,8 +804,17 @@ function RoundsBar({
 
 export function GroupsPage() {
   const tournament = useOutletContext<Tournament>();
-  const { view, canEdit, setGroupPlayers, setTieOrder, drawNextGroupRound, deleteLastGroupRound } =
-    tournament;
+  const {
+    view,
+    canEdit,
+    setGroupPlayers,
+    addGroup,
+    setTieOrder,
+    drawNextGroupRound,
+    deleteLastGroupRound,
+  } = tournament;
+  // A group added by hand: its editor is open.
+  const [addingGroup, setAddingGroup] = useState(false);
   // «Grupos sucesivos»: the round shown (null: the last one drawn).
   const [roundChoice, setRoundChoice] = useState<number | null>(null);
   const { slug = '' } = useParams();
@@ -952,6 +962,10 @@ export function GroupsPage() {
     : groups;
   // Only highlight names for a player search, not for a group number search.
   const playerQuery = groupNumberFromQuery(query) === null ? query : '';
+  // A group is added by hand until the bracket is drawn (it counts the groups) and, with rounds,
+  // only in the 1st one (the next ones are made of those who go on).
+  const canAddGroup =
+    canEdit && !knockoutStarted && view.knockout === null && (rounds?.rounds.length ?? 1) === 1;
 
   return (
     <div className="flex flex-col gap-6">
@@ -999,6 +1013,19 @@ export function GroupsPage() {
               >
                 <Trash2 className="size-4" aria-hidden="true" />
                 {lastRound.final ? 'Borrar grupo final' : `Borrar ${lastRound.name}`}
+              </button>
+            )}
+            {canAddGroup && !addingGroup && (
+              <button
+                type="button"
+                onClick={() => {
+                  setAddingGroup(true);
+                }}
+                title={`Agregar un grupo a mano con ${teams ? 'equipos' : 'jugadores'} de otros grupos o sin grupo`}
+                className={toolButtonClass}
+              >
+                <Plus className="size-4" aria-hidden="true" />
+                Nuevo grupo
               </button>
             )}
             {canEdit && (
@@ -1147,6 +1174,37 @@ export function GroupsPage() {
             );
           }}
         />
+      )}
+
+      {canAddGroup && addingGroup && (
+        <section
+          aria-labelledby="new-group"
+          className="overflow-hidden rounded-3xl border border-primary-500/40 bg-neutral-900/45"
+        >
+          <header className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
+            <h3 id="new-group" className="font-poster text-2xl tracking-tight text-white uppercase">
+              Grupo {groups.length + 1}
+            </h3>
+            <Badge tone="primary">Nuevo</Badge>
+          </header>
+          <div className="border-t border-white/10">
+            <GroupEditor
+              groupIndex={groups.length}
+              groups={groups}
+              players={players}
+              teams={teams}
+              minSize={settings.minGroupSize}
+              maxSize={settings.maxGroupSize}
+              onSave={async (playerIds) => {
+                await addGroup(playerIds);
+                setAddingGroup(false);
+              }}
+              onCancel={() => {
+                setAddingGroup(false);
+              }}
+            />
+          </div>
+        </section>
       )}
 
       {visibleGroups.length === 0 ? (

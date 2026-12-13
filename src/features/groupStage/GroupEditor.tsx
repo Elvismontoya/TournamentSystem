@@ -11,7 +11,8 @@ import { Button } from '../../components/ui/Button.tsx';
 import { GroupPosition } from './PlayerBadges.tsx';
 
 interface GroupEditorProps {
-  group: GroupView;
+  /** The group edited; left out for a new group (added at the end, after `groups`). */
+  group?: GroupView;
   groupIndex: number;
   groups: GroupView[];
   /** Every registered player (looked up by Nr.) or, in Equipos, the competition's teams. */
@@ -52,8 +53,9 @@ interface DraftRow {
  * Edits a group by typing each slot's player Nr. (up to 6 slots); the name and delegation
  * fill in automatically. "0" or blank leaves the slot empty, so groups can have 3-6 players.
  * In Equipos each slot picks a team instead. A player taken from another group is swapped
- * with one leaving this group; players leaving with no spot to fill end up "sin grupo". The
- * preview here mirrors what the server will do.
+ * with one leaving this group; players leaving with no spot to fill end up "sin grupo". A new
+ * group (no `group`) takes its players out of theirs, which must keep the minimum. The preview
+ * here mirrors what the server will do.
  */
 export function GroupEditor({
   group,
@@ -71,7 +73,7 @@ export function GroupEditor({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [values, setValues] = useState(() =>
     Array.from({ length: MAX_GROUP_SIZE }, (_, index) => {
-      const participant = group.players.at(index);
+      const participant = group?.players.at(index);
       return participant ? keyOf(participant) : '';
     }),
   );
@@ -115,10 +117,8 @@ export function GroupEditor({
     newPlayers.length < MIN_GROUP_SIZE || newPlayers.length > MAX_GROUP_SIZE
       ? `Un grupo necesita entre ${String(MIN_GROUP_SIZE)} y ${String(MAX_GROUP_SIZE)} ${nouns} (ahora ${String(newPlayers.length)}).`
       : null;
-  const valid = !hasErrors && sizeError === null;
-
   // Players leaving this group fill, in order, the spots of players brought from other groups.
-  const leaving = group.players.filter(
+  const leaving = (group?.players ?? []).filter(
     (player) => !newPlayers.some((candidate) => candidate.id === player.id),
   );
   let leavingIndex = 0;
@@ -141,6 +141,9 @@ export function GroupEditor({
     ...rows.flatMap((row) => (row.fromGroup === null ? [] : [row.fromGroup])),
   ];
   const withResults = [...new Set(affected)].filter((index) => groups[index]?.hasResults);
+  // A new group can't leave another one too small (the server refuses it).
+  const valid =
+    !hasErrors && sizeError === null && (group !== undefined || smallGroups.length === 0);
 
   // Final position of each filled slot (empty slots don't count).
   let filled = 0;
@@ -166,7 +169,19 @@ export function GroupEditor({
       className="flex flex-col gap-3 px-5 py-4"
     >
       <p className="text-xs text-neutral-400">
-        {teams ? (
+        {!group ? (
+          teams ? (
+            <>
+              Elige los equipos del grupo nuevo (de {MIN_GROUP_SIZE} a {MAX_GROUP_SIZE}). Si un
+              equipo está en otro grupo, sale de ese grupo, que queda con uno menos.
+            </>
+          ) : (
+            <>
+              Escribe el Nr. de cada jugador del grupo nuevo (de {MIN_GROUP_SIZE} a {MAX_GROUP_SIZE}
+              ). Si el jugador está en otro grupo, sale de ese grupo, que queda con uno menos.
+            </>
+          )
+        ) : teams ? (
           <>
             Elige el equipo de cada posición; <strong>Sin equipo</strong> la deja vacía. Si el
             equipo está en otro grupo, se intercambia con el que sale de este.
@@ -318,7 +333,7 @@ export function GroupEditor({
           Cancelar
         </Button>
         <Button type="submit" disabled={!valid || saving} className="h-8 px-3 text-xs">
-          {saving ? 'Guardando…' : 'Guardar grupo'}
+          {group ? (saving ? 'Guardando…' : 'Guardar grupo') : saving ? 'Creando…' : 'Crear grupo'}
         </Button>
       </div>
     </form>

@@ -119,6 +119,8 @@ export interface Tournament {
   previewDraw: (groupSize: number) => Promise<DrawPreview>;
   drawGroups: (groupSize: number) => Promise<void>;
   setGroupPlayers: (groupIndex: number, playerIds: string[]) => Promise<void>;
+  /** Adds a group by hand, at the end. Throws ApiError. */
+  addGroup: (playerIds: string[]) => Promise<void>;
   /** Order drawn for a tie nothing breaks (empty: remove it). Throws ApiError. */
   setTieOrder: (groupIndex: number, playerIds: string[]) => Promise<void>;
   /** «Grupos sucesivos»: draws the next round (or the final group). Throws ApiError. */
@@ -630,6 +632,7 @@ export function useTournament(
       drawGroups: (groupSize) => mutate(() => tournamentsApi.drawGroups(id, category, groupSize)),
       setGroupPlayers: (groupIndex, playerIds) =>
         mutate(() => tournamentsApi.setGroupPlayers(id, category, groupIndex, playerIds)),
+      addGroup: (playerIds) => mutate(() => tournamentsApi.addGroup(id, category, playerIds)),
       setTieOrder: (groupIndex, playerIds) =>
         mutate(() => tournamentsApi.setTieOrder(id, category, groupIndex, playerIds)),
       drawNextGroupRound: () => mutate(() => tournamentsApi.drawNextGroupRound(id, category)),

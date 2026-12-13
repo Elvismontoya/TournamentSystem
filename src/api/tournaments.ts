@@ -166,6 +166,10 @@ export const tournamentsApi = {
       { playerIds },
     ),
 
+  /** A group added by hand, at the end (3-6 players taken from other groups or without one). */
+  addGroup: (id: string, category: string, playerIds: string[]) =>
+    request<TournamentData>('POST', `${stage(id, category)}/grupos`, { playerIds }),
+
   /** Order (best first) drawn for a tie nothing breaks; an empty list removes it. */
   setTieOrder: (id: string, category: string, groupIndex: number, playerIds: string[]) =>
     request<TournamentData>(
