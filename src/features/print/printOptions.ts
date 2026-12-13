@@ -21,21 +21,34 @@ export interface KnockoutPrintStart {
 /**
  * Grupos and Partidos › Grupos: one group, every group (printed right away) and, with
  * `matches`, the scoresheets; Equipos: its lineup and encounter sheets, by Match ID or all.
+ * With `printEveryCompetition` (Grupos), the groups of every category, to share.
  */
 export function groupPrintOptions({
   teams,
   matches,
   open,
   printAllGroups,
+  printEveryCompetition,
 }: {
   teams: boolean;
   /** Offer the matches' scoresheets too (Partidos), not only the group sheets (Grupos). */
   matches: boolean;
   open: (start: GroupPrintStart) => void;
   printAllGroups: () => void;
+  printEveryCompetition?: () => void;
 }): SplitOption[] {
+  const everyCompetition: SplitOption[] = printEveryCompetition
+    ? [
+        {
+          label: 'Grupos de todas las categorías',
+          description: 'Para compartir: todos los grupos sorteados, en hojas horizontales',
+          onSelect: printEveryCompetition,
+        },
+      ]
+    : [];
   if (teams) {
     return [
+      ...everyCompetition,
       {
         label: 'Planillas de inscripción',
         description: 'Las alineaciones, por Match ID',
@@ -79,6 +92,7 @@ export function groupPrintOptions({
       description: 'Se imprimen ya, una hoja por grupo',
       onSelect: printAllGroups,
     },
+    ...everyCompetition,
     ...(matches
       ? [
           {

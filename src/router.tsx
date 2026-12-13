@@ -152,6 +152,13 @@ export const router = createBrowserRouter([
         ),
       },
       {
+        path: 'grupos/todas',
+        lazy: page(
+          () => import('./pages/print/AllGroupsSheetPage.tsx'),
+          (module) => module.AllGroupsSheetPage,
+        ),
+      },
+      {
         path: 'grupo/:groupIndex/partido/:matchIndex',
         lazy: page(
           () => import('./pages/print/MatchSheetPage.tsx'),

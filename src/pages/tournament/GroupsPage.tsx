@@ -1029,6 +1029,9 @@ export function GroupsPage() {
                 printAllGroups: () => {
                   printInPage(printUrl(slug, view.category, 'grupo/todos'));
                 },
+                printEveryCompetition: () => {
+                  printInPage(printUrl(slug, view.category, 'grupos/todas'));
+                },
               })}
             />
             <Link
