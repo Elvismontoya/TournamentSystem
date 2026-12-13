@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useOutletContext, useParams } from 'react-router-dom';
 import {
   participantBib,
+  participantDelegation,
   participantName,
   type Entrant,
   type KnockoutMatchView,
@@ -9,7 +10,6 @@ import {
   type Participant,
   type TournamentView,
 } from '../../api/types.ts';
-import { delegationCodeOf } from '../../features/participants/delegations.ts';
 import { entrantSource, matchNumber } from '../../features/print/printing.ts';
 import { shortDayText } from '../../features/matches/schedule.ts';
 import { knockoutResultText } from '../../features/print/report.ts';
@@ -18,7 +18,7 @@ import type { Tournament } from '../../features/tournament/useTournament.ts';
 import { Sheet } from './PrintLayout.tsx';
 
 // The bracket on paper, laid out like the federation's books: numbered positions on the
-// left, each player on a line (Nr., name, league code), the match number in a yellow box with
+// left, each player on a line (Nr., name, league), the match number in a yellow box with
 // room for day, time and table, and each winner moving to the next column with the result
 // under the name, up to the champion. A bracket of up to 16 fits on one sheet; a bigger one
 // is split in two halves ("parte alta" and "parte baja"), each up to its finalist, and a
@@ -75,7 +75,10 @@ function PlayerLine({
           <>
             <span className="shrink-0 font-bold">{participantBib(player)}</span>
             <span className="min-w-0 flex-1 truncate font-semibold">{participantName(player)}</span>
-            <span className="shrink-0 text-[6.5px] font-bold">{delegationCodeOf(player)}</span>
+            {/* The league's name (not its code): the player's name keeps the room first. */}
+            <span className="max-w-[45%] min-w-0 truncate text-[6.5px] font-bold uppercase">
+              {participantDelegation(player)}
+            </span>
           </>
         ) : (
           <span className="truncate text-neutral-600 italic">{bye ? 'X BYE' : from}</span>

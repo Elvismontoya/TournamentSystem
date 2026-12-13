@@ -1,11 +1,11 @@
 import {
   participantBib,
+  participantDelegation,
   participantName,
   type MatchSchedule,
   type Participant,
 } from '../../api/types.ts';
 import { shortDayText } from '../matches/schedule.ts';
-import { delegationCodeOf } from '../participants/delegations.ts';
 import { SHEET_FILL } from './sheetStyles.ts';
 
 // Individual match scoresheet, like the federation's ("PLANILLA PARTIDO INDIVIDUAL"): the
@@ -70,8 +70,11 @@ function PlayerBlock({
         {player ? (
           <>
             <p className="text-[11px] leading-tight font-semibold">{participantBib(player)}</p>
-            <p className={`${gap} text-[10px] leading-tight font-semibold uppercase`}>
-              {delegationCodeOf(player)}
+            {/* The league's name (not its code): up to two lines, cut with «…» beyond. */}
+            <p
+              className={`${gap} line-clamp-2 w-full text-[10px] leading-tight font-semibold break-words uppercase`}
+            >
+              {participantDelegation(player)}
             </p>
             <p className={`${gap} w-full text-[12px] leading-tight font-bold`}>
               {participantName(player)}

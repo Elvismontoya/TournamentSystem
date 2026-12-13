@@ -2,20 +2,20 @@
 // data. Laid out like the federation's books: leagues, then for each category its medals,
 // final positions, groups and bracket.
 
-import type {
-  BracketSlot,
-  CategoryView,
-  Division,
-  GroupStageView,
-  KnockoutMatchView,
-  MatchView,
-  Participant,
-  PlayedModality,
-  Player,
-  RankingEntry,
-  TournamentData,
+import {
+  participantDelegation,
+  type BracketSlot,
+  type CategoryView,
+  type Division,
+  type GroupStageView,
+  type KnockoutMatchView,
+  type MatchView,
+  type Participant,
+  type PlayedModality,
+  type Player,
+  type RankingEntry,
+  type TournamentData,
 } from '../../api/types.ts';
-import { delegationCodeOf } from '../participants/delegations.ts';
 
 /** Women first, as in the federation's books. */
 const DIVISION_ORDER: Division[] = ['Femenino', 'Masculino', 'Mixto'];
@@ -83,13 +83,11 @@ export function reportLeagues(players: Player[]): ReportLeague[] {
 }
 
 /**
- * How a player's league shows in the tables: its code, or the name when there's none; a pair
- * (or team) of two leagues shows both ("ANT/BOG").
+ * How a player's league shows in the tables: its name (not its code); a pair (or team) of two
+ * leagues shows both ("ANTIOQUIA / BOGOTÁ").
  */
-export const leagueOf = (player: Pick<Player, 'delegation' | 'delegationCode'> | Participant) =>
-  'members' in player
-    ? (delegationCodeOf(player) ?? '')
-    : (player.delegationCode ?? player.delegation);
+export const leagueOf = (player: Pick<Player, 'delegation'> | Participant) =>
+  'members' in player ? participantDelegation(player) : player.delegation;
 
 /** "1ra", "2da", "3ra" (women) or "1ro", "2do", "3ro" (men and mixed). */
 export function medalLabel(position: number, division: Division): string {
