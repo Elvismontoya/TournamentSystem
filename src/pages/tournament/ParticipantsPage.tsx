@@ -19,6 +19,7 @@ import { categoriesOf, isDirectKnockout, isTeamCompetition, type Player } from '
 import { Button } from '../../components/ui/Button.tsx';
 import { Pagination } from '../../components/ui/Pagination.tsx';
 import { SectionHeader } from '../../components/ui/SectionHeader.tsx';
+import { GENDER_BADGE } from '../../constants/colors.ts';
 import { matchesPlayer } from '../../features/groupStage/display.ts';
 import { PlayerBib } from '../../features/groupStage/PlayerBadges.tsx';
 import { seedNumbers } from '../../features/participants/delegations.ts';
@@ -795,7 +796,15 @@ export function ParticipantsPage() {
                     </span>
                   </td>
                   <td className="hidden px-3 py-3 text-neutral-300 sm:table-cell">
-                    {player.gender ?? <span className="text-neutral-600">—</span>}
+                    {player.gender ? (
+                      <span
+                        className={`inline-grid size-6 place-items-center rounded-full font-display text-xs font-bold ${GENDER_BADGE[player.gender]}`}
+                      >
+                        {player.gender}
+                      </span>
+                    ) : (
+                      <span className="text-neutral-600">—</span>
+                    )}
                   </td>
                   {showAll && (
                     <td className="hidden px-3 py-3 text-neutral-300 sm:table-cell">

@@ -2,6 +2,7 @@ import { Medal } from 'lucide-react';
 import { useUrlParam } from '../navigation/useUrlParam.ts';
 import type { CategoryView, Division } from '../../api/types.ts';
 import { Card } from '../../components/ui/Card.tsx';
+import { DivisionMark } from '../../components/ui/DivisionMark.tsx';
 import { medalTable, type LeagueMedals } from './medalTable.ts';
 import { SegmentedIndicator } from '../../components/ui/SegmentedIndicator.tsx';
 import { PodiumGlow, PodiumStep } from '../knockout/Podium.tsx';
@@ -81,10 +82,11 @@ function BranchPicker({
           onClick={() => {
             onChange(branch);
           }}
-          className={`relative rounded-full px-3 py-1 font-display text-[11px] font-semibold tracking-wide uppercase transition-colors ${
+          className={`relative inline-flex items-center gap-1 rounded-full px-3 py-1 font-display text-[11px] font-semibold tracking-wide uppercase transition-colors ${
             value === branch ? 'text-white' : 'text-neutral-400 hover:text-white'
           }`}
         >
+          {branch !== 'general' && <DivisionMark division={branch} className="size-3" />}
           {branch === 'general' ? 'General' : branch}
         </button>
       ))}

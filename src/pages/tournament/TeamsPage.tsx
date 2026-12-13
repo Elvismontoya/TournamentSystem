@@ -24,7 +24,9 @@ import {
 import { Modal } from '../../components/Modal.tsx';
 import { useToast } from '../../components/toast/toastContext.ts';
 import { Button } from '../../components/ui/Button.tsx';
+import { DivisionMark } from '../../components/ui/DivisionMark.tsx';
 import { SectionHeader } from '../../components/ui/SectionHeader.tsx';
+import { DIVISION_TONE } from '../../constants/colors.ts';
 import { PlayerBib } from '../../features/groupStage/PlayerBadges.tsx';
 import { delegationCodeOf } from '../../features/participants/delegations.ts';
 import {
@@ -387,12 +389,13 @@ export function TeamsPage() {
               return (
                 <div
                   key={list.division}
-                  className={`rounded-xl border ${
+                  className={`rounded-xl border border-l-2 ${
                     current ? 'border-primary-500/60 bg-primary-500/5' : 'border-white/5'
-                  }`}
+                  } ${DIVISION_TONE[list.division].edge}`}
                 >
                   <div className="flex items-center justify-between gap-2 border-b border-white/5 px-3 py-2">
-                    <p className="text-xs font-medium tracking-wide text-neutral-400 uppercase">
+                    <p className="flex items-center gap-1.5 text-xs font-medium tracking-wide text-neutral-400 uppercase">
+                      <DivisionMark division={list.division} />
                       {competitionTitle({ modality: 'Equipos', category, division: list.division })}
                       <span className="ml-2 text-neutral-500 normal-case">{list.teams.length}</span>
                     </p>

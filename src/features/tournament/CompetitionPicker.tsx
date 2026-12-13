@@ -1,7 +1,9 @@
 import { Check, ChevronDown, Lock } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { categoriesOf, type Division, type Player, type PlayedModality } from '../../api/types.ts';
+import { DivisionMark } from '../../components/ui/DivisionMark.tsx';
 import { MODALITIES } from '../../constants/catalog.ts';
+import { DIVISION_TONE } from '../../constants/colors.ts';
 import type { Tournament } from './useTournament.ts';
 
 // Compact picker for the competition shown in every section: the modality (Individual,
@@ -76,11 +78,14 @@ function peopledOf(
 function Menu({
   label,
   active,
+  activeTone = 'border-primary-400 bg-primary-500/15',
   children,
 }: {
   label: ReactNode;
   /** Highlighted: it holds the competition shown. */
   active: boolean;
+  /** Its border and background while active (a division: its colour). */
+  activeTone?: string;
   children: (close: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -118,7 +123,7 @@ function Menu({
         }}
         className={`flex h-10 items-center gap-1.5 rounded-full border px-4 font-display text-sm font-medium transition-colors ${
           active
-            ? 'border-primary-400 bg-primary-500/15 text-white'
+            ? `${activeTone} text-white`
             : 'border-white/10 text-neutral-300 hover:border-white/30 hover:text-white'
         }`}
       >
@@ -268,11 +273,15 @@ export function CompetitionPicker({ tournament }: { tournament: Tournament }) {
           <Menu
             key={division}
             active={active}
+            activeTone={DIVISION_TONE[division].active}
             label={
               <>
+                <DivisionMark division={division} />
                 {division}
                 {activeCategory !== null && (
-                  <span className="font-normal text-primary-200">· {activeCategory}</span>
+                  <span className={`font-normal ${DIVISION_TONE[division].soft}`}>
+                    · {activeCategory}
+                  </span>
                 )}
               </>
             }

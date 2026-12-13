@@ -2,6 +2,7 @@ import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { isTeamCompetition, type CategoryView } from '../../api/types.ts';
 import { Card } from '../../components/ui/Card.tsx';
+import { DivisionMark } from '../../components/ui/DivisionMark.tsx';
 
 /** What a competition still lacks, and the section where it's done. */
 interface Pending {
@@ -123,6 +124,10 @@ export function PendingCompetitions({
                 className="group grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-5 py-3 text-left transition-colors hover:bg-white/5 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_8rem_auto]"
               >
                 <span className="truncate font-display font-medium text-white">
+                  <DivisionMark
+                    division={competition.division}
+                    className="mr-1.5 inline size-3.5 align-[-0.125em]"
+                  />
                   {competition.name}
                   <span className="ml-2 text-xs font-normal text-neutral-500">
                     {competition.registered}{' '}

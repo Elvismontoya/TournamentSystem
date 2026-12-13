@@ -1,4 +1,5 @@
 import type { Division, PlayedModality } from '../../api/types.ts';
+import { DIVISION_TONE } from '../../constants/colors.ts';
 import { categoryAge } from '../participants/pairs.ts';
 import type { ProgramEvent } from './events.ts';
 
@@ -74,7 +75,9 @@ export function EventPicker({
               className="text-center text-[10px] leading-tight font-semibold tracking-wider text-neutral-400 uppercase"
             >
               {modality}
-              {branch && <span className="block text-neutral-500">{branch}</span>}
+              {branch && (
+                <span className={`block ${DIVISION_TONE[column.division].text}`}>{branch}</span>
+              )}
             </span>
           );
         })}

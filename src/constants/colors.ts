@@ -4,6 +4,8 @@
 // Categories climb from green (the youngest) to cobalt (Mayores). Full class names, so
 // Tailwind finds them.
 
+import type { Division, Gender } from '../api/types.ts';
+
 export interface PillTone {
   /** The icon (or the empty dot's border) on the pill, chosen or not. */
   text: string;
@@ -107,4 +109,43 @@ export const DIVISION_BADGE: Partial<Record<string, string>> = {
   Masculino: 'border-sky-400/40 bg-sky-500/10 text-sky-200',
   Femenino: 'border-pink-400/40 bg-pink-500/10 text-pink-200',
   Mixto: 'border-amber-400/40 bg-amber-500/10 text-amber-200',
+};
+
+/** A branch's colours across the app (its mark, menus, lists). */
+export interface DivisionTone {
+  /** Its icon, or a strong text. */
+  text: string;
+  /** A softer text beside it (the category chosen in the picker). */
+  soft: string;
+  /** A button holding the competition shown: border and background. */
+  active: string;
+  /** The thin band at the left of a list of the branch. */
+  edge: string;
+}
+
+export const DIVISION_TONE: Record<Division, DivisionTone> = {
+  Masculino: {
+    text: 'text-sky-300',
+    soft: 'text-sky-200',
+    active: 'border-sky-400 bg-sky-500/15',
+    edge: 'border-l-sky-400',
+  },
+  Femenino: {
+    text: 'text-pink-300',
+    soft: 'text-pink-200',
+    active: 'border-pink-400 bg-pink-500/15',
+    edge: 'border-l-pink-400',
+  },
+  Mixto: {
+    text: 'text-amber-300',
+    soft: 'text-amber-200',
+    active: 'border-amber-400 bg-amber-500/15',
+    edge: 'border-l-amber-400',
+  },
+};
+
+/** A player's gender (F/M) as a small round tag. */
+export const GENDER_BADGE: Record<Gender, string> = {
+  F: 'bg-pink-500/15 text-pink-300',
+  M: 'bg-sky-500/15 text-sky-300',
 };
