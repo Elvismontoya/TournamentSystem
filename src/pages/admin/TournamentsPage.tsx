@@ -222,10 +222,6 @@ function TournamentList() {
         <p className="mt-2 max-w-md text-sm text-neutral-300">
           Administra tus torneos desde aquí: inscritos, grupos, llaves y resultados.
         </p>
-        <Button onClick={openCreateTournament} className="mt-5 h-11 px-6">
-          <Plus className="size-4" aria-hidden="true" />
-          Crear torneo
-        </Button>
       </PhotoBanner>
 
       {state.status === 'loading' && <Loader label="Cargando torneos…" className="py-10" />}
