@@ -52,4 +52,6 @@ frontend's domain (its `CORS_ORIGINS`).
 ## Deployment
 
 Vercel: build `npm run build`, output `dist`, and the `VITE_API_URL` variable pointing at the
-backend (e.g. `https://<backend>.up.railway.app/api`).
+backend on Render (e.g. `https://<backend>.onrender.com/api`). The Content-Security-Policy in
+`vercel.json` only lets the app call its own domain and `*.onrender.com`: a backend elsewhere
+needs its domain added to `connect-src`.
