@@ -1,10 +1,12 @@
 import { Fragment } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import {
+  isPair,
   participantBib,
   participantDelegation,
   participantName,
   type CategoryView,
+  type Participant,
   type GroupView,
   type TieDetail,
   type TieStats,
@@ -95,17 +97,67 @@ function medalsTitle({ modality, division }: CategoryView): string {
     : division;
 }
 
+/**
+ * The tables of medals and of final positions: all the same width (two across the 190mm
+ * printable, 8mm apart) and the same columns, so they line up from one row of tables to the
+ * next.
+ */
+const SUMMARY_TABLE_MM = 91;
+const SUMMARY_GAP_MM = 8;
+/** `position`: "33 a 64" on one line (tight padding). */
+const COLUMNS_MM = { place: 12, position: 14, bib: 11, league: 27 };
+const mm = (value: number) => `${String(value)}mm`;
+const summaryTable =
+  'table-fixed border-collapse break-words [&_td]:px-1.5 [&_th]:px-1.5 [&_td]:align-middle';
+
+/**
+ * Who it is: the player (or team) and their league. A pair, one player per line, and its
+ * league once ("AMAGÁ"; both only when they are of different leagues, "AMAGÁ / JERICÓ").
+ */
+function WhoCells({ participant, bib = false }: { participant: Participant; bib?: boolean }) {
+  const pair = isPair(participant) ? participant.members : null;
+  return (
+    <>
+      {bib && (
+        <td className={`${cell} text-center`}>
+          {pair
+            ? pair.map((member) => <div key={member.id}>{member.bib}</div>)
+            : participantBib(participant)}
+        </td>
+      )}
+      <td className={cell}>
+        {pair
+          ? pair.map((member) => <div key={member.id}>{member.name}</div>)
+          : participantName(participant)}
+      </td>
+      <td className={`${cell} text-center`}>{leagueOf(participant)}</td>
+    </>
+  );
+}
+
+/** The title row of a summary table ("FEMENINO", "DOBLES MIXTOS"…). */
+function SummaryTitle({ competition, columns }: { competition: CategoryView; columns: number }) {
+  return (
+    <tr>
+      <th colSpan={columns} className={`${head} text-center uppercase italic`}>
+        {medalsTitle(competition)}
+      </th>
+    </tr>
+  );
+}
+
 /** Medals of one competition (a division, or doubles), as in "MEDALLERÍA". */
 function Medals({ competition }: { competition: CategoryView }) {
   const medals = podium(competition.ranking);
   return (
-    <table className={`${fitTable} text-[11px]`}>
+    <table className={`${summaryTable} text-[11px]`} style={{ width: mm(SUMMARY_TABLE_MM) }}>
+      <colgroup>
+        <col style={{ width: mm(COLUMNS_MM.place) }} />
+        <col />
+        <col style={{ width: mm(COLUMNS_MM.league) }} />
+      </colgroup>
       <thead>
-        <tr>
-          <th colSpan={3} className={`${head} text-center uppercase italic`}>
-            {medalsTitle(competition)}
-          </th>
-        </tr>
+        <SummaryTitle competition={competition} columns={3} />
       </thead>
       <tbody>
         {medals.length === 0 ? (
@@ -117,11 +169,10 @@ function Medals({ competition }: { competition: CategoryView }) {
         ) : (
           medals.map((entry) => (
             <tr key={entry.player.id} className={entry.position === 1 ? 'font-bold' : ''}>
-              <td className={`${cell} italic`}>
+              <td className={`${cell} text-center italic`}>
                 {medalLabel(entry.position, competition.division)}
               </td>
-              <td className={cell}>{participantName(entry.player)}</td>
-              <td className={`${cell} text-center`}>{leagueOf(entry.player)}</td>
+              <WhoCells participant={entry.player} />
             </tr>
           ))
         )}
@@ -134,44 +185,107 @@ function Medals({ competition }: { competition: CategoryView }) {
 function Positions({ competition }: { competition: CategoryView }) {
   const labels = positionLabels(competition);
   return (
-    <div className="flex flex-col items-center">
-      <h3 className="mb-1 text-center text-[11px] font-bold uppercase">
-        {competitionTitle(competition)} · posiciones finales
-      </h3>
-      {competition.ranking ? (
-        <table className={`${fitTable} text-[10px]`}>
-          <thead>
-            <tr>
-              <th className={head}>Pos.</th>
-              <th className={head}>Nr.</th>
-              <th className={`${head} text-left`}>Nombre</th>
-              <th className={head}>Liga</th>
+    <table className={`${summaryTable} text-[10px]`} style={{ width: mm(SUMMARY_TABLE_MM) }}>
+      <colgroup>
+        <col style={{ width: mm(COLUMNS_MM.position) }} />
+        <col style={{ width: mm(COLUMNS_MM.bib) }} />
+        <col />
+        <col style={{ width: mm(COLUMNS_MM.league) }} />
+      </colgroup>
+      <thead>
+        <SummaryTitle competition={competition} columns={4} />
+        <tr>
+          <th className={head}>Pos.</th>
+          <th className={head}>Nr.</th>
+          <th className={`${head} text-left`}>Nombre</th>
+          <th className={head}>Liga</th>
+        </tr>
+      </thead>
+      <tbody>
+        {competition.ranking ? (
+          competition.ranking.map((entry) => (
+            <tr key={entry.player.id}>
+              <td className={`${cell} text-center whitespace-nowrap px-0.5!`}>
+                {labels.get(entry.player.id)}
+              </td>
+              <WhoCells participant={entry.player} bib />
             </tr>
-          </thead>
-          <tbody>
-            {competition.ranking.map((entry) => (
-              <tr key={entry.player.id}>
-                <td className={`${cell} text-center`}>{labels.get(entry.player.id)}</td>
-                <td className={`${cell} text-center`}>{participantBib(entry.player)}</td>
-                <td className={cell}>{participantName(entry.player)}</td>
-                <td className={`${cell} text-center`}>{leagueOf(entry.player)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : (
-        <p className="border border-black px-3 py-2 text-center text-neutral-600">
-          La clasificación aparece al terminar la competencia.
-        </p>
-      )}
+          ))
+        ) : (
+          <tr>
+            <td colSpan={4} className={`${cell} py-2 text-center text-neutral-600`}>
+              La clasificación aparece al terminar la competencia.
+            </td>
+          </tr>
+        )}
+      </tbody>
+    </table>
+  );
+}
+
+/** Lines a table's entries take: a pair, two (one per player). */
+function entryLines(entries: { player: Participant }[]): number {
+  return Math.max(
+    1,
+    entries.reduce((sum, entry) => sum + (isPair(entry.player) ? 2 : 1), 0),
+  );
+}
+
+/** About how tall a table is, in lines: its title (and header) and its entries. */
+const medalLines = (competition: CategoryView) => 1 + entryLines(podium(competition.ranking));
+const positionLines = (competition: CategoryView) => 2 + entryLines(competition.ranking ?? []);
+/** The space between two tables of a column, in lines. */
+const GAP_LINES = 1.5;
+
+/**
+ * The competitions in two columns that fill the page evenly: in the report's order
+ * (Individual, Dobles, Equipos, women first; Dobles mixtos last), each table goes under the
+ * column that is shorter so far (the left one when even). A long men's list leaves the next
+ * tables on the left, under the women's. A single table is centered.
+ */
+function summaryColumns(
+  competitions: CategoryView[],
+  lines: (competition: CategoryView) => number,
+): CategoryView[][] {
+  const mixedDoublesLast = (competition: CategoryView) =>
+    competition.modality === 'Dobles mixtos' ? 1 : 0;
+  const ordered = competitions.toSorted((a, b) => mixedDoublesLast(a) - mixedDoublesLast(b));
+  const columns: CategoryView[][] = [[], []];
+  const heights = [0, 0];
+  for (const competition of ordered) {
+    const shorter = (heights[1] ?? 0) < (heights[0] ?? 0) ? 1 : 0;
+    columns[shorter]?.push(competition);
+    heights[shorter] = (heights[shorter] ?? 0) + lines(competition) + GAP_LINES;
+  }
+  return columns.filter((column) => column.length > 0);
+}
+
+/** The competitions' tables in two balanced columns, every table the same width. */
+function SummaryRows({
+  competitions,
+  table: Table,
+  lines,
+}: {
+  competitions: CategoryView[];
+  table: (props: { competition: CategoryView }) => React.ReactNode;
+  lines: (competition: CategoryView) => number;
+}) {
+  return (
+    <div className="flex items-start justify-center" style={{ gap: mm(SUMMARY_GAP_MM) }}>
+      {summaryColumns(competitions, lines).map((column) => (
+        <div key={column[0]?.name} className="flex flex-col gap-5">
+          {column.map((competition) => (
+            <Table key={competition.name} competition={competition} />
+          ))}
+        </div>
+      ))}
     </div>
   );
 }
 
 /**
- * One category: a page with its medals (every competition, doubles and mixed included) and
- * another with its final positions (with groups only: doubles, mixed doubles and 1–2 teams show
- * theirs in their brackets, not as a list), one column per competition on each.
+ * One category: a page with its medals and another with its final positions, of every
+ * competition (doubles, mixed doubles and teams included), in two balanced columns on each.
  */
 function CategorySummary({
   category,
@@ -180,10 +294,6 @@ function CategorySummary({
   category: string;
   competitions: CategoryView[];
 }) {
-  const individual = competitions.filter((competition) => !competition.direct);
-  // Divisions side by side, each table as wide as its content; one under the other if they
-  // don't fit across the page.
-  const columns = 'flex flex-wrap items-start justify-center';
   return (
     <>
       <Sheet>
@@ -191,25 +301,15 @@ function CategorySummary({
         <h3 className="mb-3 border border-black py-0.5 text-center text-sm font-bold">
           MEDALLERÍA
         </h3>
-        <div className={`gap-x-10 gap-y-6 ${columns}`}>
-          {competitions.map((competition) => (
-            <Medals key={competition.name} competition={competition} />
-          ))}
-        </div>
+        <SummaryRows competitions={competitions} table={Medals} lines={medalLines} />
       </Sheet>
-      {individual.length > 0 && (
-        <Sheet>
-          <h2 className="mb-1 text-center text-2xl font-bold uppercase">{category}</h2>
-          <h3 className="mb-3 border border-black py-0.5 text-center text-sm font-bold">
-            POSICIONES FINALES
-          </h3>
-          <div className={`gap-x-10 gap-y-6 ${columns}`}>
-            {individual.map((competition) => (
-              <Positions key={competition.name} competition={competition} />
-            ))}
-          </div>
-        </Sheet>
-      )}
+      <Sheet>
+        <h2 className="mb-1 text-center text-2xl font-bold uppercase">{category}</h2>
+        <h3 className="mb-3 border border-black py-0.5 text-center text-sm font-bold">
+          POSICIONES FINALES
+        </h3>
+        <SummaryRows competitions={competitions} table={Positions} lines={positionLines} />
+      </Sheet>
     </>
   );
 }
