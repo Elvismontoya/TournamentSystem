@@ -165,7 +165,7 @@ export function SportsGallery({ sports, photos }: { sports: Sport[]; photos: str
 
       {/* The index, the timer bar and the pause button. */}
       <div className="absolute inset-x-4 bottom-6 z-30 sm:inset-x-auto sm:right-8 sm:bottom-12 sm:w-56">
-        <ol className="mb-4 hidden flex-col gap-0.5 text-sm sm:flex">
+        <ol className="mb-4 hidden flex-col gap-0.5 text-sm text-on-photo sm:flex">
           {sports.map(({ name }, index) => (
             <li key={name}>
               <button
@@ -175,7 +175,7 @@ export function SportsGallery({ sports, photos }: { sports: Sport[]; photos: str
                 }}
                 aria-current={index === turn.active ? 'true' : undefined}
                 className={`flex w-full items-center gap-3 rounded-md py-0.5 text-left transition-colors duration-300 hover:text-white ${
-                  index === turn.active ? 'font-semibold text-white' : 'text-neutral-500'
+                  index === turn.active ? 'font-semibold text-white' : 'text-neutral-400'
                 }`}
               >
                 <span className="font-mono text-xs font-normal tabular-nums">
@@ -266,13 +266,15 @@ function SportSlide({ sport, photos, big }: { sport: Sport; photos: string; big:
           {available ? 'Disponible' : 'Próximamente'}
         </span>
         <h3
-          className={`mt-6 font-poster leading-[0.95] tracking-tight text-white uppercase ${
+          className={`mt-6 font-poster leading-[0.95] tracking-tight text-white uppercase text-on-photo ${
             big ? 'text-[clamp(3.5rem,12vw,11rem)]' : 'text-4xl'
           }`}
         >
           {name}
         </h3>
-        <p className={`mt-3 text-neutral-300 ${big ? 'max-w-md sm:text-lg' : 'text-sm'}`}>
+        <p
+          className={`mt-3 text-neutral-200 text-on-photo ${big ? 'max-w-md sm:text-lg' : 'text-sm'}`}
+        >
           {detail}
         </p>
       </div>

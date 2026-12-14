@@ -65,7 +65,7 @@ export function KnockoutMatchesPage({ tournament }: { tournament: Tournament }) 
   // A lone pair (or team): no matches, it is the champion.
   if (!knockout && direct && view.champion) {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="page-stack">
         {header}
         <EmptyState
           icon={Trophy}
@@ -86,7 +86,7 @@ export function KnockoutMatchesPage({ tournament }: { tournament: Tournament }) 
 
   if (!knockout) {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="page-stack">
         {header}
         <EmptyState
           icon={Network}
@@ -114,7 +114,7 @@ export function KnockoutMatchesPage({ tournament }: { tournament: Tournament }) 
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="page-stack">
       {header}
       <PageToolbar
         start={

@@ -894,7 +894,7 @@ export function EncounterCard({
                 return (
                   <li
                     key={game.index}
-                    className="rounded-3xl border border-dashed border-white/10 px-4 py-3 text-sm"
+                    className="rounded-2xl border border-dashed border-white/10 px-4 py-3 text-sm"
                   >
                     <p className="font-display font-semibold text-neutral-300">{title}</p>
                     <p className="mt-1 text-xs text-neutral-500">

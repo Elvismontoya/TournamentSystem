@@ -10,10 +10,8 @@ export function NotFoundPage() {
         <p className="font-poster text-[clamp(5rem,18vw,12rem)] leading-none tracking-tight text-primary-300">
           404
         </p>
-        <h1 className="mt-2 font-poster text-4xl tracking-tight text-white uppercase sm:text-5xl">
-          Fuera de la mesa
-        </h1>
-        <p className="mt-3 text-neutral-300">La página que buscas no existe.</p>
+        <h1 className="mt-2 title-page">Fuera de la mesa</h1>
+        <p className="mt-4 text-neutral-200 sm:text-lg">La página que buscas no existe.</p>
         <Link to="/" className={buttonClass('primary', 'mt-8 h-12 px-6')}>
           Volver al inicio
         </Link>

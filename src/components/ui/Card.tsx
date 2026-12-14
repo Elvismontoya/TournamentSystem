@@ -1,9 +1,12 @@
 import type { HTMLAttributes } from 'react';
+import { surfacePadding, surfaceClass } from './cardStyles.ts';
+import { withDefaults } from './classes.ts';
 
+/** A surface (cardStyles.ts), with room inside unless it is given its own padding. */
 export function Card({ className = '', ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={`rounded-3xl border border-white/10 bg-neutral-900/45 p-5 backdrop-blur-sm ${className}`}
+      className={`${surfaceClass} ${withDefaults(className, [[/^p[xytrbl]?-/, surfacePadding]])}`}
       {...props}
     />
   );

@@ -125,13 +125,12 @@ export function RemoveParticipantModal({
         <Button variant="outlined" disabled={removing} onClick={onClose}>
           Cancelar
         </Button>
-        <button
-          type="button"
+        <Button
+          variant="danger"
           disabled={removing}
           onClick={() => {
             void confirm();
           }}
-          className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 font-display text-sm font-medium text-white hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {removing ? (
             <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
@@ -139,7 +138,7 @@ export function RemoveParticipantModal({
             <Trash2 className="size-4" aria-hidden="true" />
           )}
           Eliminar
-        </button>
+        </Button>
       </div>
     </Modal>
   );

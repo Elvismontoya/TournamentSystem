@@ -482,7 +482,7 @@ export function ParticipantsPage() {
   const withoutGroup = groupStage?.withoutGroup ?? [];
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="page-stack">
       <SectionHeader
         title="Participantes"
         text={

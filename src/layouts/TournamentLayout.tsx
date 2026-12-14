@@ -198,22 +198,20 @@ function TournamentPages() {
           aria-label="Ruta de navegación"
           className="flex items-center gap-1 text-[11px] font-semibold tracking-[0.18em] uppercase"
         >
-          <Link to="/mis-torneos" className="text-neutral-400 hover:text-white">
+          <Link to="/mis-torneos" className="text-neutral-300 hover:text-white">
             Mis torneos
           </Link>
-          <ChevronRight className="size-3.5 text-neutral-600" aria-hidden="true" />
+          <ChevronRight className="size-3.5 text-neutral-400" aria-hidden="true" />
           <span aria-current="page" className="truncate text-neutral-200">
             {name}
           </span>
         </nav>
         {/* One slim row: the name and its state, then the details (they wrap when narrow). */}
-        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <h1 className="font-poster text-[clamp(1.75rem,3.5vw,2.75rem)] leading-none tracking-tight text-white uppercase">
-            {name}
-          </h1>
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <h1 className="title-page">{name}</h1>
           <Badge tone={STATUS_TONE[status]}>{STATUS_LABEL[status]}</Badge>
         </div>
-        <div className="mt-3 flex flex-wrap gap-1.5 text-xs text-neutral-200">
+        <div className="mt-4 flex flex-wrap gap-1.5 text-xs text-neutral-100">
           {details.map(
             ([icon, text]) =>
               text && (
@@ -225,12 +223,12 @@ function TournamentPages() {
         </div>
       </PhotoBanner>
 
-      <div className="page-container pb-6 sm:pb-8">
+      <div className="page-container pb-16 sm:pb-24">
         {/* Each category and division plays its own competition: every section shows the chosen
           one (but the summary, which is the whole tournament's). */}
         {!onSummary && <CompetitionPicker tournament={tournament} />}
 
-        <div className="mt-6 flex flex-col gap-6 lg:flex-row lg:gap-8 2xl:gap-12">
+        <div className="mt-8 flex flex-col gap-8 sm:mt-10 lg:flex-row lg:gap-10 2xl:gap-14">
           <nav
             aria-label="Secciones del torneo"
             ref={sectionsRef}

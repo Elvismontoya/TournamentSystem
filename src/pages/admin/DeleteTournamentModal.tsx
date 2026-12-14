@@ -78,18 +78,14 @@ export function DeleteTournamentModal({
           <Button variant="outlined" disabled={deleting} onClick={onClose}>
             Cancelar
           </Button>
-          <button
-            type="submit"
-            disabled={!matches || deleting}
-            className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 font-display text-sm font-medium text-white transition-colors hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50"
-          >
+          <Button variant="danger" type="submit" disabled={!matches || deleting}>
             {deleting ? (
               <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
             ) : (
               <Trash2 className="size-4" aria-hidden="true" />
             )}
             Eliminar torneo
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

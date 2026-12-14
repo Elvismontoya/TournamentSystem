@@ -40,8 +40,8 @@ function SettingsCard({
   return (
     <Card className="grid gap-6 md:grid-cols-[14rem_1fr]">
       <div>
-        <h3 className="font-semibold">{title}</h3>
-        <p className="mt-1 text-sm text-neutral-400">{text}</p>
+        <h3 className="title-card">{title}</h3>
+        <p className="mt-1.5 text-sm leading-relaxed text-neutral-400">{text}</p>
       </div>
       <div className="flex flex-col gap-5">{children}</div>
     </Card>
@@ -73,21 +73,20 @@ function DeleteTournament({ name, onDelete }: { name: string; onDelete: () => Pr
   return (
     <Card className="flex flex-wrap items-center justify-between gap-4 border-red-500/30">
       <div>
-        <h3 className="font-semibold text-red-300">Eliminar torneo</h3>
-        <p className="mt-1 text-sm text-neutral-400">
+        <h3 className="title-card text-red-300">Eliminar torneo</h3>
+        <p className="mt-1.5 text-sm text-neutral-400">
           Se borrarán jugadores, partidos y resultados. No se puede deshacer.
         </p>
       </div>
-      <button
-        type="button"
+      <Button
+        variant="danger-outlined"
         onClick={() => {
           setOpen(true);
         }}
-        className="inline-flex items-center gap-2 rounded-full border border-red-500/40 px-5 py-2.5 font-display text-xs font-semibold tracking-wider text-red-300 uppercase hover:bg-red-500/10"
       >
         <Trash2 className="size-4" aria-hidden="true" />
         Eliminar torneo
-      </button>
+      </Button>
 
       <Modal
         open={open}
@@ -112,13 +111,12 @@ function DeleteTournament({ name, onDelete }: { name: string; onDelete: () => Pr
           >
             Cancelar
           </Button>
-          <button
-            type="button"
+          <Button
+            variant="danger"
             disabled={deleting}
             onClick={() => {
               void confirm();
             }}
-            className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 font-display text-sm font-medium text-white hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {deleting ? (
               <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
@@ -126,7 +124,7 @@ function DeleteTournament({ name, onDelete }: { name: string; onDelete: () => Pr
               <Trash2 className="size-4" aria-hidden="true" />
             )}
             Eliminar definitivamente
-          </button>
+          </Button>
         </div>
       </Modal>
     </Card>
@@ -138,7 +136,7 @@ export function SettingsPage() {
   const { canEdit } = useOutletContext<Tournament>();
   if (canEdit) return <SettingsForm />;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="page-stack">
       <SectionHeader title="Configuración" text="Datos generales, formato y reglas del torneo." />
       <EmptyState
         icon={Lock}
@@ -199,14 +197,14 @@ function SettingsForm() {
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="page-stack">
       <form
         ref={formRef}
         onSubmit={(event) => {
           event.preventDefault();
           void submit();
         }}
-        className="flex flex-col gap-6"
+        className="page-stack"
         noValidate
       >
         {/* Fixed under the top bar (h-16 + its border) while scrolling: «Guardar cambios»

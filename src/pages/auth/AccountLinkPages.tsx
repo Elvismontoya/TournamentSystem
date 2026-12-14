@@ -17,9 +17,9 @@ import type { AppLayoutContext } from '../../layouts/AppLayout.tsx';
 
 function Frame({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="page-container flex justify-center py-16">
-      <Card className="flex w-full max-w-md flex-col gap-5">
-        <h1 className="font-poster text-3xl tracking-tight text-white uppercase">{title}</h1>
+    <div className="page-container flex justify-center py-16 sm:py-24">
+      <Card className="flex w-full max-w-md flex-col gap-5 p-6 sm:p-8">
+        <h1 className="title-section">{title}</h1>
         {children}
       </Card>
     </div>

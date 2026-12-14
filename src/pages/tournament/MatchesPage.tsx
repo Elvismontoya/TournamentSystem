@@ -244,7 +244,7 @@ function GroupMatchesPage({ tournament }: { tournament: Tournament }) {
 
   if (!groups) {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="page-stack">
         <SectionHeader title="Partidos" text="Carga los resultados de cada partido, set por set." />
         <EmptyState
           icon={Shuffle}
@@ -306,7 +306,7 @@ function GroupMatchesPage({ tournament }: { tournament: Tournament }) {
       : undefined;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="page-stack">
       <SectionHeader
         title="Partidos"
         text={

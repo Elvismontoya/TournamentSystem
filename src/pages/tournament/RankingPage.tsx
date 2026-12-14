@@ -57,7 +57,7 @@ export function RankingPage() {
   );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="page-stack">
       <SectionHeader
         title="Clasificación final"
         text={

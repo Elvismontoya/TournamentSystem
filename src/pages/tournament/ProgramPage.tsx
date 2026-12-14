@@ -10,7 +10,7 @@ import {
 } from '../../api/types.ts';
 import { Modal } from '../../components/Modal.tsx';
 import { Button } from '../../components/ui/Button.tsx';
-import { toolButtonClass } from '../../components/ui/buttonStyles.ts';
+import { toolButtonClass, toolPrimaryClass } from '../../components/ui/buttonStyles.ts';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
 import { Card } from '../../components/ui/Card.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
@@ -119,7 +119,7 @@ function Durations({
   return (
     <Card className="flex flex-col gap-4">
       <div>
-        <h3 className="font-semibold">Duración de cada ronda</h3>
+        <h3 className="title-card">Duración de cada ronda</h3>
         <p className="text-sm text-neutral-400">
           Solo escribes la hora de inicio de cada día: cada ronda empieza cuando termina la
           anterior.
@@ -436,7 +436,7 @@ export function ProgramPage() {
   // nothing to place.
   if (!event || programmable.length === 0) {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="page-stack">
         <SectionHeader title="Programación" text={text} />
         <EmptyState
           icon={CalendarPlus}
@@ -452,7 +452,7 @@ export function ProgramPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="page-stack">
       {/* Stays under the top bar while the grid scrolls (as in Configuración): print and add a
           day are always at hand. On a phone it scrolls away, as the bar of Grupos. */}
       <div className="z-10 -mx-3 -my-3 sm:sticky sm:top-[65px] rounded-2xl bg-canvas/60 px-3 py-3 backdrop-blur-xl">
@@ -485,7 +485,7 @@ export function ProgramPage() {
                   });
                 }}
                 // Blue: it is the page's main action.
-                className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-primary-600 px-4 font-display text-xs font-semibold tracking-wider whitespace-nowrap text-white uppercase shadow-md shadow-primary-600/25 transition-colors hover:bg-primary-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-400"
+                className={toolPrimaryClass}
               >
                 <CalendarPlus className="size-4" aria-hidden="true" />
                 Agregar día
@@ -531,9 +531,7 @@ export function ProgramPage() {
       {days.map((day) => (
         <section key={day.id} aria-label={dayTitle(day.date)} className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-3">
-            <h3 className="font-poster text-2xl tracking-tight text-white uppercase">
-              {dayTitle(day.date)}
-            </h3>
+            <h3 className="title-sub">{dayTitle(day.date)}</h3>
             {canEdit && (
               <>
                 <input
@@ -663,8 +661,8 @@ export function ProgramPage() {
                 <Button variant="outlined" onClick={close}>
                   Cancelar
                 </Button>
-                <button
-                  type="button"
+                <Button
+                  variant="danger"
                   onClick={() => {
                     if (confirming.kind === 'clear') {
                       changeRow(confirming.dayId, { ...confirming.row, cells: {} });
@@ -679,7 +677,6 @@ export function ProgramPage() {
                     }
                     close();
                   }}
-                  className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 font-display text-sm font-medium text-white hover:bg-red-500"
                 >
                   {clearing ? (
                     <Eraser className="size-4" aria-hidden="true" />
@@ -687,7 +684,7 @@ export function ProgramPage() {
                     <Trash2 className="size-4" aria-hidden="true" />
                   )}
                   {action}
-                </button>
+                </Button>
               </div>
             </Modal>
           );

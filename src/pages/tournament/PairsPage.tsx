@@ -117,13 +117,12 @@ function RemovePairModal({
         <Button variant="outlined" disabled={removing} onClick={onClose}>
           Cancelar
         </Button>
-        <button
-          type="button"
+        <Button
+          variant="danger"
           disabled={removing}
           onClick={() => {
             void confirm();
           }}
-          className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 font-display text-sm font-medium text-white hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {removing ? (
             <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
@@ -131,7 +130,7 @@ function RemovePairModal({
             <Trash2 className="size-4" aria-hidden="true" />
           )}
           Separar
-        </button>
+        </Button>
       </div>
     </Modal>
   );
@@ -308,7 +307,7 @@ export function PairsPage({ tournament }: { tournament: Tournament }) {
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="page-stack">
       <SectionHeader
         title="Parejas"
         text={`${modality}: ${String(total)} ${total === 1 ? 'pareja' : 'parejas'} en ${String(withPairs)} de ${String(cards.length)} categorías. Cada categoría${modality === 'Dobles' ? ' y rama' : ''} sortea su propia llave.`}
@@ -386,10 +385,10 @@ export function PairsPage({ tournament }: { tournament: Tournament }) {
           <section
             key={category}
             aria-label={`${modality} ${category}`}
-            className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-neutral-900/40 p-4"
+            className="flex flex-col gap-4 rounded-3xl border border-white/10 bg-neutral-900/45 p-5 backdrop-blur-sm sm:p-6"
           >
             <header>
-              <h3 className="font-display text-lg font-semibold text-white">{category}</h3>
+              <h3 className="title-card">{category}</h3>
               <p className="text-xs text-neutral-500">
                 {count === 0
                   ? 'Sin parejas'

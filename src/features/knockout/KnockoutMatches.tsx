@@ -109,9 +109,9 @@ export function KnockoutMatches({
   const [opened, setOpened] = useState<Partial<Record<string, boolean>>>({});
 
   return (
-    <section aria-labelledby="knockout-matches" className="flex flex-col gap-4">
+    <section aria-labelledby="knockout-matches" className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h3 id="knockout-matches" className="text-lg font-semibold">
+        <h3 id="knockout-matches" className="title-sub">
           Partidos de llaves
         </h3>
         <span className="text-sm text-neutral-400 tabular-nums">
@@ -131,7 +131,7 @@ export function KnockoutMatches({
         return (
           <div key={round.name} className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-3">
-              <h4 className="flex items-center gap-2 font-display font-semibold text-neutral-200">
+              <h4 className="flex items-center gap-2 title-card text-neutral-100">
                 {round.name}
                 {round.complete && (
                   <span className="rounded-md bg-secondary-500/15 px-2 py-0.5 text-xs font-medium text-secondary-300">

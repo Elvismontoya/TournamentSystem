@@ -446,7 +446,7 @@ function CompareSports() {
         className="absolute inset-0 size-full object-cover object-[35%_40%]"
       />
       {/* Which sport is which (and whether it is available yet). */}
-      <span className="absolute top-4 left-4 rounded-full bg-neutral-950/70 px-3 py-1.5 text-xs font-semibold tracking-wide text-neutral-300 uppercase backdrop-blur-md">
+      <span className="absolute top-4 left-4 rounded-full bg-neutral-950/70 px-3 py-1.5 text-xs font-semibold tracking-wide text-neutral-200 uppercase backdrop-blur-md">
         Baloncesto<span className="hidden sm:inline"> · pronto</span>
       </span>
       <span className="absolute top-4 right-4 flex items-center gap-2 rounded-full bg-neutral-950/70 px-3 py-1.5 text-xs font-semibold tracking-wide text-white uppercase backdrop-blur-md">
@@ -528,7 +528,7 @@ export function HomePage() {
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgb(15_20_48/0.55),rgb(15_20_48/0.92)_75%)]"
+            className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgb(15_20_48/0.65),rgb(15_20_48/0.92)_75%)]"
           />
           {/* Behind the top bar: its logo and links stay readable. */}
           <div
@@ -577,7 +577,7 @@ export function HomePage() {
               </h1>
               <p
                 style={delay(200)}
-                className="mt-6 animate-enter font-display text-sm font-semibold tracking-[0.35em] text-neutral-300 uppercase italic sm:text-base"
+                className="mt-6 animate-enter font-display text-sm font-semibold tracking-[0.35em] text-neutral-200 uppercase italic text-on-photo sm:text-base"
               >
                 Grupos · Llaves · Resultados en vivo
               </p>
@@ -625,7 +625,7 @@ export function HomePage() {
             href="#producto"
             aria-label="Ver más"
             inert={!heroStill && heroHintGone}
-            className={`absolute bottom-6 left-1/2 -translate-x-1/2 text-neutral-400 hover:text-white ${
+            className={`absolute bottom-6 left-1/2 -translate-x-1/2 text-neutral-300 hover:text-white ${
               heroStill ? '' : 'hero-fade'
             }`}
           >
@@ -740,15 +740,15 @@ export function HomePage() {
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-linear-to-r from-canvas via-canvas/85 to-canvas/30"
+          className="absolute inset-0 -z-10 bg-canvas/50 bg-linear-to-r from-canvas via-canvas/85 to-canvas/30 sm:bg-transparent"
         />
-        <div className="page-container py-24 lg:py-36">
+        <div className="page-container py-24 text-on-photo lg:py-36">
           <Reveal variant="left" className="max-w-2xl">
             <Eyebrow>Funciones</Eyebrow>
             <h2 className="mt-3 text-4xl leading-[1.05] font-medium sm:text-5xl 2xl:text-6xl">
               Tu torneo, en vivo para todos
             </h2>
-            <p className="mt-5 max-w-lg text-lg text-neutral-300">
+            <p className="mt-5 max-w-lg text-lg text-neutral-200">
               Olvídate de las planillas sueltas: la plataforma calcula grupos, desempates y cruces
               por ti, y todos lo siguen desde su celular.
             </p>
@@ -761,7 +761,7 @@ export function HomePage() {
                 </span>
                 <div>
                   <h3 className="font-semibold text-white">{title}</h3>
-                  <p className="mt-1 text-sm text-neutral-300">{text}</p>
+                  <p className="mt-1 text-sm text-neutral-200">{text}</p>
                 </div>
               </Reveal>
             ))}
@@ -909,7 +909,7 @@ export function HomePage() {
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-linear-to-b from-canvas via-canvas/40 to-canvas"
+          className="absolute inset-0 -z-10 bg-linear-to-b from-canvas via-canvas/60 to-canvas"
         />
         <Reveal
           variant="static"
@@ -921,7 +921,10 @@ export function HomePage() {
             <MaskLine>Enciende las luces</MaskLine>
             <MaskLine step={2}>de tu torneo</MaskLine>
           </h2>
-          <p className="reveal-child mt-6 max-w-md text-neutral-300" style={revealTiming({ i: 5 })}>
+          <p
+            className="reveal-child mt-6 max-w-md text-neutral-200 text-on-photo"
+            style={revealTiming({ i: 5 })}
+          >
             Crea el torneo en minutos. Gratis mientras estamos en construcción.
           </p>
           <div className="reveal-child mt-10" style={revealTiming({ i: 7 })}>

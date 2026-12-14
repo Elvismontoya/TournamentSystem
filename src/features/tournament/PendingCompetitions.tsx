@@ -102,9 +102,9 @@ export function PendingCompetitions({
   if (pending.length === 0) return null;
 
   return (
-    <section aria-labelledby="pending-heading" className="flex flex-col gap-3">
+    <section aria-labelledby="pending-heading" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 id="pending-heading" className="text-lg font-semibold">
+        <h2 id="pending-heading" className="title-sub">
           Categorías por completar
         </h2>
         <p className="font-display text-sm text-neutral-300">

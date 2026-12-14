@@ -135,15 +135,13 @@ export function OverviewPage() {
   const played = playedCompetitions(data);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="page-stack">
       {/* Progress of the whole tournament: from registration to every champion. */}
       <Card className="@container flex flex-col gap-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold">
-              {finished ? 'Torneo terminado' : 'Avance del torneo'}
-            </h2>
-            <p className="text-sm text-neutral-400">
+            <h2 className="title-sub">{finished ? 'Torneo terminado' : 'Avance del torneo'}</h2>
+            <p className="mt-2 text-sm text-neutral-400">
               {finished
                 ? 'Todas las categorías tienen campeón.'
                 : 'De las inscripciones a los campeones, sumando todas las categorías. El paso resaltado es el siguiente.'}
@@ -176,7 +174,7 @@ export function OverviewPage() {
           {steps.map((step, index) => (
             <li
               key={step.title}
-              className={`flex gap-4 rounded-xl border p-4 ${
+              className={`flex gap-4 rounded-2xl border p-4 ${
                 step.state === 'current'
                   ? 'border-primary-500/50 bg-primary-500/5'
                   : 'border-white/10'
@@ -206,15 +204,18 @@ export function OverviewPage() {
       {/* Key figures */}
       <section aria-label="Cifras del torneo" className="grid gap-3 sm:grid-cols-3">
         {stats.map(({ label, value, detail, icon: Icon }) => (
-          <Card key={label} className="flex flex-col gap-1 px-4 py-3">
+          <Card key={label} className="flex flex-col gap-1.5 px-5 py-4">
             <div className="flex items-center justify-between gap-2">
               <p className="font-display text-[11px] font-semibold tracking-wider text-neutral-400 uppercase">
                 {label}
               </p>
-              <Icon className="size-3.5 text-neutral-500" aria-hidden="true" />
+              <Icon className="size-4 text-neutral-500" aria-hidden="true" />
             </div>
-            <p className="font-display text-xl font-bold text-white">{value}</p>
-            <p className="truncate text-xs text-neutral-500">{detail}</p>
+            {/* The figure leads the card; label and detail stay quiet around it. */}
+            <p className="font-display text-3xl leading-tight font-semibold text-white tabular-nums">
+              {value}
+            </p>
+            <p className="truncate text-xs text-neutral-400">{detail}</p>
           </Card>
         ))}
       </section>
@@ -228,9 +229,9 @@ export function OverviewPage() {
         {/* Medals by league of every finished category (once one is over): first, the wider. */}
         {medals.length > 0 && <GeneralPodium competitions={played} />}
 
-        <section aria-labelledby="details-heading" className="flex flex-col gap-3">
+        <section aria-labelledby="details-heading" className="flex flex-col gap-4">
           <div className="flex items-center justify-between">
-            <h2 id="details-heading" className="text-lg font-semibold">
+            <h2 id="details-heading" className="title-sub">
               Detalles del torneo
             </h2>
             {canEdit && (

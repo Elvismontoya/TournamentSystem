@@ -132,7 +132,7 @@ function DrawSetup({
   const current = preview?.groupSize === groupSize ? preview : null;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="page-stack">
       <SectionHeader
         title={onCancel ? 'Volver a sortear grupos' : 'Grupos'}
         text={
@@ -146,7 +146,7 @@ function DrawSetup({
 
       <Card className="flex flex-col gap-6">
         <div>
-          <h3 className="font-semibold">{teams ? 'Equipos' : 'Jugadores'} por grupo</h3>
+          <h3 className="title-card">{teams ? 'Equipos' : 'Jugadores'} por grupo</h3>
           <p className="mt-1 text-sm text-neutral-400">
             Ningún grupo pasa de este tamaño: si no da exacto, algunos quedan con uno menos (y solo
             si eso dejara grupos de menos de {minGroupSize}, alguno queda con uno más).
@@ -182,7 +182,10 @@ function DrawSetup({
             ['Grupos', current ? describeSizes(current.sizes) : '…'],
             ['Clasifican', `${String(byRounds ? 2 : qualifiersPerGroup)} por grupo`],
           ].map(([label, value]) => (
-            <div key={label} className="rounded-2xl border border-white/5 bg-white/5 px-5 py-4">
+            <div
+              key={label}
+              className="rounded-2xl border border-white/10 bg-neutral-950/30 px-5 py-4"
+            >
               <p className="font-display text-xs font-semibold tracking-[0.18em] text-neutral-500 uppercase">
                 {label}
               </p>
@@ -194,7 +197,7 @@ function DrawSetup({
         </div>
 
         <div>
-          <h3 className="font-semibold">Cabezas de serie</h3>
+          <h3 className="title-card">Cabezas de serie</h3>
           <p className="mt-1 text-sm text-neutral-400">
             {seeded && teams ? (
               <>
@@ -757,7 +760,7 @@ function RoundsBar({
       {canEdit && last && !last.final && (
         <Card className="flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-0">
-            <h3 className="font-semibold">
+            <h3 className="title-card">
               {next ? (next.final ? 'Grupo final' : next.name) : 'Siguiente ronda'}
             </h3>
             <p className="mt-1 text-sm text-neutral-400">
@@ -870,7 +873,7 @@ export function GroupsPage() {
   // the champion).
   if (view.direct) {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="page-stack">
         <SectionHeader title="Grupos" text="Fase de grupos del torneo." />
         <EmptyState
           icon={ListOrdered}
@@ -900,7 +903,7 @@ export function GroupsPage() {
         onDrawn={startReveal}
       />
     ) : (
-      <div className="flex flex-col gap-6">
+      <div className="page-stack">
         <SectionHeader title="Grupos" text="Fase de grupos del torneo." />
         <EmptyState
           icon={ListOrdered}
@@ -968,7 +971,7 @@ export function GroupsPage() {
     canEdit && !knockoutStarted && view.knockout === null && (rounds?.rounds.length ?? 1) === 1;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="page-stack">
       <SectionHeader
         title="Grupos"
         text={
@@ -1182,7 +1185,7 @@ export function GroupsPage() {
           className="overflow-hidden rounded-3xl border border-primary-500/40 bg-neutral-900/45"
         >
           <header className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
-            <h3 id="new-group" className="font-poster text-2xl tracking-tight text-white uppercase">
+            <h3 id="new-group" className="title-sub">
               Grupo {groups.length + 1}
             </h3>
             <Badge tone="primary">Nuevo</Badge>
@@ -1272,7 +1275,7 @@ export function GroupsPage() {
           aria-labelledby="without-group"
           className="rounded-3xl border border-tertiary-500/40 bg-tertiary-500/10 px-5 py-4"
         >
-          <h3 id="without-group" className="font-semibold text-tertiary-200">
+          <h3 id="without-group" className="title-card text-tertiary-200">
             Sin grupo ({withoutGroup.length})
           </h3>
           <p className="mt-1 text-sm text-neutral-400">

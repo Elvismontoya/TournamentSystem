@@ -28,10 +28,11 @@ export function PhotoBanner({
         fetchPriority="high"
         className="hero-zoom absolute inset-0 -z-20 size-full object-cover"
       />
-      {/* Darker on the left, where the text is. */}
+      {/* Darker on the left, where the text is. On a phone the text spans the whole width, so
+          the photo is dimmed evenly under the gradient (its background colour). */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-linear-to-r from-neutral-950/90 via-neutral-950/65 to-neutral-950/25"
+        className="absolute inset-0 -z-10 bg-neutral-950/45 bg-linear-to-r from-neutral-950/90 via-neutral-950/65 to-neutral-950/25 sm:bg-transparent"
       />
       {/* Behind the top bar: its logo and links stay readable. */}
       <div
@@ -43,8 +44,9 @@ export function PhotoBanner({
         aria-hidden="true"
         className="absolute inset-x-0 bottom-0 -z-10 h-2/3 bg-linear-to-t from-canvas via-canvas/70 to-transparent"
       />
+      {/* text-on-photo: a soft shadow under every line, readable on any part of the photo. */}
       <div
-        className={`page-container relative ${compact ? 'pt-6 pb-8 sm:pt-8 sm:pb-10' : 'pt-10 pb-14 sm:pt-14 sm:pb-20'}`}
+        className={`page-container relative text-on-photo ${compact ? 'pt-8 pb-10 sm:pt-10 sm:pb-12' : 'pt-12 pb-16 sm:pt-16 sm:pb-24'}`}
       >
         {children}
       </div>

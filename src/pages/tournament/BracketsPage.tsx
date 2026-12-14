@@ -114,7 +114,7 @@ function PairList({
   const drawn = slots.length > 0;
   return (
     <section className="overflow-hidden rounded-3xl border border-white/10 bg-neutral-900/45">
-      <h3 className="border-b border-white/10 px-5 py-3 font-semibold">
+      <h3 className="border-b border-white/10 px-5 py-4 title-card">
         {title} <span className="text-sm font-normal text-neutral-400">({pairs.length})</span>
       </h3>
       <ul className="divide-y divide-neutral-800/60">
@@ -186,7 +186,7 @@ function QualifierList({
 }) {
   return (
     <section className="overflow-hidden rounded-3xl border border-white/10 bg-neutral-900/45">
-      <h3 className="border-b border-white/10 px-5 py-3 font-semibold">{title}</h3>
+      <h3 className="border-b border-white/10 px-5 py-4 title-card">{title}</h3>
       <ul className="divide-y divide-neutral-800/60">
         {qualifiers.map((places, groupIndex) => {
           const player = places[place - 1] ?? null;
@@ -302,7 +302,7 @@ export function BracketsPage() {
   // A lone pair (team) has nobody to play: it is the champion (the server decides it).
   if (direct && !knockout && view.champion) {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="page-stack">
         <SectionHeader title="Sortear llaves" text="Cuadro principal de eliminación directa." />
         <EmptyState
           icon={Trophy}
@@ -326,7 +326,7 @@ export function BracketsPage() {
 
   if (direct && !knockout && entries.length === 0) {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="page-stack">
         <SectionHeader title="Sortear llaves" text="Cuadro principal de eliminación directa." />
         <EmptyState
           icon={Network}
@@ -348,7 +348,7 @@ export function BracketsPage() {
   // «Grupos sucesivos»: Individual has no bracket, rounds of groups lead to the final group.
   if (!direct && playsGroupRounds(settings.format, view.competition)) {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="page-stack">
         <SectionHeader title="Sortear llaves" text="Cuadro principal de eliminación directa." />
         <EmptyState
           icon={Network}
@@ -365,7 +365,7 @@ export function BracketsPage() {
 
   if (!direct && !groups) {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="page-stack">
         <SectionHeader title="Sortear llaves" text="Cuadro principal de eliminación directa." />
         <EmptyState
           icon={Network}
@@ -387,7 +387,7 @@ export function BracketsPage() {
   // A single group has no knockout: its table is the final result.
   if (!direct && view.singleGroup) {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="page-stack">
         <SectionHeader title="Sortear llaves" text="Cuadro principal de eliminación directa." />
         <EmptyState
           icon={Network}
@@ -517,7 +517,7 @@ export function BracketsPage() {
       );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="page-stack">
       <SectionHeader
         title="Sortear llaves"
         text={`Cuadro de ${String(size)} · ${roundName(size).toLowerCase()} · ${entrantsText}.`}
@@ -652,11 +652,11 @@ export function BracketsPage() {
       {knockout && !editing ? (
         <section
           aria-labelledby="bracket-section"
-          className="flex flex-col gap-4 rounded-3xl border border-white/10 bg-neutral-900/30 p-4"
+          className="flex flex-col gap-5 rounded-3xl border border-white/10 bg-neutral-900/45 p-5 backdrop-blur-sm sm:p-6"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 id="bracket-section" className="font-semibold">
+              <h3 id="bracket-section" className="title-card">
                 Cuadro de {knockout.size}
               </h3>
               <p className="text-sm text-neutral-400">
@@ -686,7 +686,7 @@ export function BracketsPage() {
 
           {!hidden.section && (
             <>
-              <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-neutral-900/40 p-3">
+              <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-neutral-950/30 p-4">
                 <div className="flex items-center justify-between gap-3 px-1">
                   <h4 className="font-display text-sm font-semibold text-neutral-200">
                     {direct ? noun.title : 'Clasificados'}
@@ -856,7 +856,7 @@ export function BracketsPage() {
         </>
       ) : (
         <Card className="flex flex-col gap-4">
-          <h3 className="font-semibold">Cómo se sortean las llaves</h3>
+          <h3 className="title-card">Cómo se sortean las llaves</h3>
           <ul className="flex flex-col gap-2 text-sm text-neutral-300">
             {rules.map((rule) => (
               <li key={rule} className="flex items-start gap-2">

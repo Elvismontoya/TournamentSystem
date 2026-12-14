@@ -800,6 +800,86 @@ dialog[open]::backdrop {
   }
 }
 
+/*
+ * Hierarchy: four title levels, each clearly below the one above, used on every page.
+ *   title-page    the page's name (tournament, profile): the poster face, biggest.
+ *   title-section a section's name (Participantes, Grupos…): poster, a step down.
+ *   title-sub     a block inside a section (a day of the program, a new group): poster, small.
+ *   title-card    a card's or panel's name: the text face, semibold.
+ * text-lead is the paragraph under a title: lighter grey than body notes, readable measure.
+ * In the components layer: a utility on the same element (text-red-300, text-xl) always wins.
+ */
+@layer components {
+  .title-page {
+    font-family: var(--font-poster);
+    font-size: clamp(2.25rem, 4.5vw, 3.5rem);
+    line-height: 0.95;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+    color: white;
+  }
+  .title-section {
+    font-family: var(--font-poster);
+    font-size: 1.875rem;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+    color: white;
+
+    @media (width >= 40rem) {
+      font-size: 2.25rem;
+    }
+  }
+  .title-sub {
+    font-family: var(--font-poster);
+    font-size: 1.375rem;
+    line-height: 1.05;
+    letter-spacing: -0.005em;
+    text-transform: uppercase;
+    color: white;
+
+    @media (width >= 40rem) {
+      font-size: 1.625rem;
+    }
+  }
+  .title-card {
+    font-family: var(--font-display);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    color: white;
+  }
+  .text-lead {
+    max-width: 42rem;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--color-neutral-300);
+    text-wrap: pretty;
+  }
+}
+
+/* Rhythm: the room between a page's sections, generous and the same everywhere. */
+@utility page-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+
+  @variant sm {
+    gap: 2.5rem;
+  }
+  @variant lg {
+    gap: 3rem;
+  }
+}
+
+/* Text over a photo: a soft shadow keeps it readable on any part of the picture. */
+@utility text-on-photo {
+  text-shadow:
+    0 1px 2px rgb(0 0 0 / 0.55),
+    0 2px 20px rgb(0 0 0 / 0.45);
+}
+
 /* Page container: uses most of the screen, with gutters that grow with it. */
 @utility page-container {
   width: 100%;

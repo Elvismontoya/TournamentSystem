@@ -77,7 +77,7 @@ function TournamentCard({
         )}
       </div>
       {/* Not positioned: the link's ::after must stretch over the whole card (photo too). */}
-      <div className="px-5 pt-4">
+      <div className="px-5 pt-5">
         <Link
           to={`/torneos/${encodeURIComponent(id)}`}
           className="font-poster text-3xl leading-none tracking-tight text-white uppercase after:absolute after:inset-0 after:rounded-3xl"
@@ -165,7 +165,7 @@ export function TournamentsPage() {
   }
   if (!user) {
     return (
-      <div className="page-container py-6 sm:py-8">
+      <div className="page-container py-10 sm:py-16">
         <EmptyState
           icon={LogIn}
           title="Inicia sesión"
@@ -213,18 +213,18 @@ function TournamentList() {
   return (
     <>
       <PhotoBanner src={photo('estadio-noche.jpg')}>
-        <p className="font-display text-xs font-semibold tracking-[0.2em] text-neutral-300 uppercase">
+        <p className="font-display text-xs font-semibold tracking-[0.2em] text-neutral-200 uppercase">
           Panel del organizador
         </p>
-        <h1 className="mt-2 font-poster text-[clamp(2.5rem,6vw,4.5rem)] leading-[0.95] tracking-tight text-white uppercase">
+        <h1 className="mt-3 font-poster text-[clamp(2.5rem,6vw,4.5rem)] leading-[0.95] tracking-tight text-white uppercase">
           Mis torneos
         </h1>
-        <p className="mt-2 max-w-md text-sm text-neutral-300">
+        <p className="mt-4 max-w-md text-sm leading-relaxed text-neutral-200 sm:text-base">
           Administra tus torneos desde aquí: inscritos, grupos, llaves y resultados.
         </p>
       </PhotoBanner>
 
-      <div className="page-container flex flex-col gap-8 pb-6 sm:pb-8">
+      <div className="page-container page-stack pb-16 sm:pb-24">
         {state.status === 'loading' && <Loader label="Cargando torneos…" className="py-10" />}
         {state.status === 'error' && (
           <p role="alert" className="text-sm text-red-300">
@@ -232,7 +232,7 @@ function TournamentList() {
           </p>
         )}
 
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6 2xl:grid-cols-4">
           {state.status === 'ready' &&
             state.tournaments.map((tournament) => (
               <li key={tournament.id}>

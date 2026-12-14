@@ -55,8 +55,8 @@ function Problem({ children }: { children: ReactNode }) {
 function CardTitle({ title, text }: { title: string; text: string }) {
   return (
     <div>
-      <h2 className="font-display text-base font-semibold text-white">{title}</h2>
-      <p className="mt-1 text-sm text-neutral-400">{text}</p>
+      <h2 className="title-card">{title}</h2>
+      <p className="mt-1.5 text-sm leading-relaxed text-neutral-400">{text}</p>
     </div>
   );
 }
@@ -79,16 +79,16 @@ function Summary({ summary }: { summary: ProfileSummary }) {
     },
   ];
   return (
-    <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
       {stats.map((stat) => (
         <li
           key={stat.label}
-          className="rounded-2xl border border-white/10 bg-neutral-900/45 px-4 py-3 backdrop-blur-sm"
+          className="rounded-3xl border border-white/10 bg-neutral-900/45 px-5 py-4 backdrop-blur-sm"
         >
           <p className="font-poster text-3xl leading-none tracking-tight text-white tabular-nums">
             {stat.value.toLocaleString('es')}
           </p>
-          <p className="mt-1 text-xs text-neutral-400">{stat.label}</p>
+          <p className="mt-2 text-xs text-neutral-400">{stat.label}</p>
         </li>
       ))}
     </ul>
@@ -401,13 +401,11 @@ function ProfileContent() {
             {initials(name)}
           </span>
           <div className="min-w-0">
-            <p className="font-display text-xs font-semibold tracking-[0.2em] text-neutral-300 uppercase">
+            <p className="font-display text-xs font-semibold tracking-[0.2em] text-neutral-200 uppercase">
               Mi perfil
             </p>
-            <h1 className="truncate font-poster text-[clamp(1.75rem,4vw,2.75rem)] leading-tight tracking-tight text-white uppercase">
-              {name}
-            </h1>
-            <p className="flex items-center gap-1.5 truncate text-sm text-neutral-300">
+            <h1 className="mt-1 truncate title-page leading-tight">{name}</h1>
+            <p className="mt-1 flex items-center gap-1.5 truncate text-sm text-neutral-200">
               <CheckCircle2 className="size-4 shrink-0 text-secondary-400" aria-hidden="true" />
               {user?.email}
             </p>
@@ -415,12 +413,12 @@ function ProfileContent() {
         </div>
       </PhotoBanner>
 
-      <div className="page-container flex flex-col gap-6 pb-6 sm:pb-8">
+      <div className="page-container page-stack pb-16 sm:pb-24">
         {state.status === 'loading' && <Loader label="Cargando tu perfil…" className="py-10" />}
         {state.status === 'error' && <Problem>{state.message}</Problem>}
         {state.status === 'ready' && (
           <>
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-3">
               <Summary summary={state.profile.summary} />
               <Link
                 to="/mis-torneos"
@@ -429,7 +427,7 @@ function ProfileContent() {
                 Ver mis torneos →
               </Link>
             </div>
-            <div className="grid items-start gap-6 lg:grid-cols-2">
+            <div className="grid items-start gap-6 lg:grid-cols-2 lg:gap-8">
               <AccountCard profile={state.profile} />
               <PasswordCard onChanged={reload} />
             </div>
@@ -451,7 +449,7 @@ export function ProfilePage() {
   }
   if (!user) {
     return (
-      <div className="page-container py-6 sm:py-8">
+      <div className="page-container py-10 sm:py-16">
         <EmptyState
           icon={LogIn}
           title="Inicia sesión"

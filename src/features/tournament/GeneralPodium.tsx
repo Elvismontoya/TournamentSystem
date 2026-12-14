@@ -121,10 +121,10 @@ export function GeneralPodium({ competitions }: { competitions: CategoryView[] }
   const steps = [1, 0, 2].flatMap((index) => table.slice(index, index + 1));
 
   return (
-    <section aria-labelledby="podium-heading" className="flex flex-col gap-3">
+    <section aria-labelledby="podium-heading" className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 id="podium-heading" className="flex items-center gap-2 text-lg font-semibold">
-          <Medal className="size-4 text-amber-400" aria-hidden="true" />
+        <h2 id="podium-heading" className="flex items-center gap-2.5 title-sub">
+          <Medal className="size-5 text-amber-400" aria-hidden="true" />
           Podio general
         </h2>
         <p className="text-xs text-neutral-400">
