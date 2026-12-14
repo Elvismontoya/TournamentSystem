@@ -42,13 +42,18 @@ export function matchSheetsPath(keys: string[]): string {
 
 const FRAME_ID = 'print-frame';
 
+/** The app's own title: a print page may change the tab's (the PDF's file name) while printing. */
+const APP_TITLE = document.title;
+
 /**
  * Prints a print page without leaving the current one (no new tab): it loads in a hidden
  * frame, which opens the browser's print dialog by itself once its data is in (see
- * PrintLayout). The frame is removed after printing (or replaced by the next one).
+ * PrintLayout). The frame is removed after printing (or replaced by the next one), and the
+ * tab gets its own title back.
  */
 export function printInPage(url: string): void {
   document.getElementById(FRAME_ID)?.remove();
+  document.title = APP_TITLE;
   const frame = document.createElement('iframe');
   frame.id = FRAME_ID;
   frame.title = 'Impresión';
@@ -64,6 +69,7 @@ export function printInPage(url: string): void {
   });
   frame.addEventListener('load', () => {
     frame.contentWindow?.addEventListener('afterprint', () => {
+      document.title = APP_TITLE;
       // Removed a moment later: some browsers still use it right after the dialog closes.
       setTimeout(() => {
         frame.remove();

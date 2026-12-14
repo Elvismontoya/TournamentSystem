@@ -592,12 +592,18 @@ export function ReportPage() {
   const { data } = useOutletContext<Tournament>();
   const categories = reportCategories(data);
   // "Guardar como PDF" names the file after the tab's title: libro-resultados-<tournament>
-  // (without the characters a file name can't have).
+  // (without the characters a file name can't have). Printed from the hidden frame
+  // (printInPage), the tab is the page holding it: its title changes too, and printInPage
+  // gives it back after printing.
   useEffect(() => {
-    const previous = document.title;
-    document.title = `libro-resultados-${data.name.replace(/[\\/:*?"<>|]+/g, ' ').trim()}`;
+    const title = `libro-resultados-${data.name.replace(/[\\/:*?"<>|]+/g, ' ').trim()}`;
+    const documents = window.parent === window ? [document] : [document, window.parent.document];
+    const previous = documents.map((page) => page.title);
+    for (const page of documents) page.title = title;
     return () => {
-      document.title = previous;
+      documents.forEach((page, index) => {
+        page.title = previous[index] ?? page.title;
+      });
     };
   }, [data.name]);
   return (
