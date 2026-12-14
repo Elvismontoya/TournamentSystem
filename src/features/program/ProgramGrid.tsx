@@ -1,4 +1,4 @@
-import { Trash2 } from 'lucide-react';
+import { Eraser, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { ProgramDay, ProgramRow } from '../../api/types.ts';
 import { SHEET_FILL } from '../print/sheetStyles.ts';
@@ -28,6 +28,9 @@ export interface GridEditing {
   /** A cell dragged onto another one (empty: it moves; of the same category: they swap). */
   onMove: (from: CellPlace, to: CellPlace) => void;
   onRowChange: (row: ProgramRow) => void;
+  /** Empties a row's tables (it keeps its time). */
+  onRowClear: (row: ProgramRow) => void;
+  /** Takes out a row with nothing in it (an empty time or a pause). */
   onRowDelete: (row: ProgramRow) => void;
 }
 
@@ -273,17 +276,33 @@ export function ProgramGrid({
             )}
             {editing && (
               <td className="px-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    editing.onRowDelete(row);
-                  }}
-                  aria-label={`Quitar la fila de las ${row.start}`}
-                  title={`Quitar la fila de las ${row.start}`}
-                  className="grid size-7 place-items-center rounded-full text-neutral-400 hover:bg-red-100 hover:text-red-600"
-                >
-                  <Trash2 className="size-3.5" aria-hidden="true" />
-                </button>
+                {/* A row with cells is emptied (it keeps its time); an empty one or a pause,
+                    with nothing to lose, can go. */}
+                {Object.keys(row.cells).length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      editing.onRowClear(row);
+                    }}
+                    aria-label={`Vaciar la fila de las ${row.start}`}
+                    title={`Vaciar la fila de las ${row.start}`}
+                    className="grid size-7 place-items-center rounded-full text-neutral-400 hover:bg-amber-100 hover:text-amber-700"
+                  >
+                    <Eraser className="size-3.5" aria-hidden="true" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      editing.onRowDelete(row);
+                    }}
+                    aria-label={`Quitar la fila de las ${row.start} (está vacía)`}
+                    title={`Quitar la fila de las ${row.start} (está vacía)`}
+                    className="grid size-7 place-items-center rounded-full text-neutral-400 hover:bg-red-100 hover:text-red-600"
+                  >
+                    <Trash2 className="size-3.5" aria-hidden="true" />
+                  </button>
+                )}
               </td>
             )}
           </tr>

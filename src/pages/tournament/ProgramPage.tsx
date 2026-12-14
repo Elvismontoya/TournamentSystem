@@ -1,4 +1,4 @@
-import { CalendarPlus, Clock, Coffee, Printer, Trash2, TriangleAlert } from 'lucide-react';
+import { CalendarPlus, Clock, Coffee, Eraser, Printer, Trash2, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { useOutletContext, useParams } from 'react-router-dom';
 import {
@@ -8,6 +8,7 @@ import {
   type ProgramItem,
   type ProgramRow,
 } from '../../api/types.ts';
+import { Modal } from '../../components/Modal.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { toolButtonClass } from '../../components/ui/buttonStyles.ts';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
@@ -22,6 +23,7 @@ import { programClashes, type ClashEntry } from '../../features/program/clashes.
 import {
   dayTitle,
   isProgrammable,
+  itemLabel,
   minutesOf,
   placeItems,
   placeTurns,
@@ -249,6 +251,10 @@ export function ProgramPage() {
   const { slug = '' } = useParams();
   const toast = useToast();
   const [editing, setEditing] = useState<EditingCell | null>(null);
+  // Emptying a row or deleting a day with something in it asks first.
+  const [confirming, setConfirming] = useState<
+    { kind: 'row'; dayId: string; row: ProgramRow } | { kind: 'day'; day: ProgramDay } | null
+  >(null);
   const { settings } = data;
   // One grid for the whole event (a row can have several categories): any cell can take any
   // category with its groups drawn (the chosen one above comes first).
@@ -316,6 +322,27 @@ export function ProgramPage() {
       ...day,
       rows: day.rows.map((candidate) => (candidate.id === row.id ? row : candidate)),
     }));
+  };
+  const removeDay = (dayId: string) => {
+    save({ days: program.days.filter((candidate) => candidate.id !== dayId) });
+  };
+  // The codes of some cells ("IM GR1, IF R16"), the first few and how many more.
+  const cellsText = (rows: ProgramRow[]) => {
+    const labels = rows.flatMap((row) =>
+      Object.values(row.cells).flatMap((item) =>
+        item
+          ? [
+              itemLabel(
+                item,
+                allEvents.find((entry) => entry.key === item.competition),
+              ),
+            ]
+          : [],
+      ),
+    );
+    const shown = labels.slice(0, 6).join(', ');
+    const more = labels.length - 6;
+    return { count: labels.length, text: more > 0 ? `${shown} y ${String(more)} más` : shown };
   };
 
   // Each category plays in order: its groups before the knockout, and each round after the
@@ -550,7 +577,9 @@ export function ProgramPage() {
                     aria-label={`Quitar ${dayTitle(day.date)}`}
                     title={`Quitar ${dayTitle(day.date)}`}
                     onClick={() => {
-                      save({ days: program.days.filter((candidate) => candidate.id !== day.id) });
+                      // A day without rows goes at once: nothing is lost.
+                      if (day.rows.length === 0) removeDay(day.id);
+                      else setConfirming({ kind: 'day', day });
                     }}
                   >
                     <Trash2 className="size-4" aria-hidden="true" />
@@ -575,6 +604,9 @@ export function ProgramPage() {
                       onRowChange: (row) => {
                         changeRow(day.id, row);
                       },
+                      onRowClear: (row) => {
+                        setConfirming({ kind: 'row', dayId: day.id, row });
+                      },
                       onRowDelete: (row) => {
                         changeDay(day.id, (current) => ({
                           ...current,
@@ -588,6 +620,56 @@ export function ProgramPage() {
           </div>
         </section>
       ))}
+
+      {confirming &&
+        (() => {
+          const close = () => {
+            setConfirming(null);
+          };
+          const isRow = confirming.kind === 'row';
+          const cells = cellsText(isRow ? [confirming.row] : confirming.day.rows);
+          const what = `${String(cells.count)} ${cells.count === 1 ? 'celda' : 'celdas'}`;
+          let title: string;
+          let description: string;
+          if (isRow) {
+            title = `¿Vaciar la fila de las ${confirming.row.start}?`;
+            description = `Se quitan sus ${what} (${cells.text}). La fila queda con su horario.`;
+          } else {
+            const rows = confirming.day.rows.length;
+            title = `¿Eliminar el ${dayTitle(confirming.day.date).toLocaleLowerCase('es')}?`;
+            description = `Se borran sus ${String(rows)} ${rows === 1 ? 'fila' : 'filas'}${
+              cells.count > 0 ? ` y todo lo programado en ellas: ${what} (${cells.text})` : ''
+            }.`;
+          }
+          return (
+            <Modal open onClose={close} title={title} description={description}>
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button variant="outlined" onClick={close}>
+                  Cancelar
+                </Button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (confirming.kind === 'row') {
+                      changeRow(confirming.dayId, { ...confirming.row, cells: {} });
+                    } else {
+                      removeDay(confirming.day.id);
+                    }
+                    close();
+                  }}
+                  className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 font-display text-sm font-medium text-white hover:bg-red-500"
+                >
+                  {isRow ? (
+                    <Eraser className="size-4" aria-hidden="true" />
+                  ) : (
+                    <Trash2 className="size-4" aria-hidden="true" />
+                  )}
+                  {isRow ? 'Vaciar fila' : 'Eliminar día'}
+                </button>
+              </div>
+            </Modal>
+          );
+        })()}
 
       {editing && editingDay && editingRow && (
         <CellModal
