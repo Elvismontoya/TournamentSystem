@@ -79,6 +79,10 @@
   --animate-pop: pop 200ms var(--ease-out-soft) backwards;
   --animate-slide-in: slide-in 260ms var(--ease-out-soft) backwards;
   --animate-unfold: unfold 220ms var(--ease-out-soft) backwards;
+  /* A field that turns invalid shakes once (no fill: it leaves no transform behind). */
+  --animate-shake: shake 360ms ease-in-out;
+  /* A check mark that appears pops in. */
+  --animate-check: check 260ms var(--ease-out-soft) backwards;
 
   @keyframes enter {
     from {
@@ -104,6 +108,26 @@
       transform: translateY(-4px);
     }
   }
+  @keyframes shake {
+    20%,
+    60% {
+      transform: translateX(-4px);
+    }
+    40%,
+    80% {
+      transform: translateX(4px);
+    }
+  }
+  @keyframes check {
+    from {
+      opacity: 0;
+      transform: scale(0.3);
+    }
+    60% {
+      opacity: 1;
+      transform: scale(1.2);
+    }
+  }
 }
 
 /* Under reduced motion everything appears at once. */
@@ -111,8 +135,95 @@
   .animate-enter,
   .animate-pop,
   .animate-slide-in,
-  .animate-unfold {
+  .animate-unfold,
+  .animate-shake,
+  .animate-check {
     animation: none;
+  }
+}
+
+/* ---------- Controls ---------- */
+
+/* In the components layer: a utility given to one button (absolute, a transform…) still wins. */
+@layer components {
+  /* The main button: on hover a streak of light crosses it once, on the slant. */
+  .shine {
+    position: relative;
+    overflow: hidden;
+  }
+  .shine::after {
+    content: '';
+    position: absolute;
+    top: -50%;
+    bottom: -50%;
+    left: -60%;
+    width: 40%;
+    background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.35), transparent);
+    opacity: 0;
+    transform: skewX(-20deg);
+    pointer-events: none;
+  }
+  .shine:not(:disabled):hover::after {
+    animation: shine 750ms var(--ease-out-soft);
+  }
+
+  /* A button's icons answer the hover: a + turns, arrows step their way, the rest grow a bit. */
+  .icon-motion svg {
+    transition: transform 200ms var(--ease-out-soft);
+  }
+  .icon-motion:not(:disabled):hover svg:not(.animate-spin) {
+    transform: scale(1.12);
+  }
+  .icon-motion:not(:disabled):hover svg.lucide-plus {
+    transform: rotate(90deg);
+  }
+  .icon-motion:not(:disabled):hover svg:is(.lucide-arrow-right, .lucide-chevron-right) {
+    transform: translateX(2px);
+  }
+  .icon-motion:not(:disabled):hover svg:is(.lucide-arrow-left, .lucide-chevron-left) {
+    transform: translateX(-2px);
+  }
+  .icon-motion:not(:disabled):hover svg.lucide-download {
+    transform: translateY(2px);
+  }
+  .icon-motion:not(:disabled):hover svg.lucide-printer {
+    transform: translateY(-1px) rotate(-8deg);
+  }
+
+  /* A toast's time left: the line under it empties until it closes by itself. */
+  .toast-timer {
+    transform-origin: left;
+    animation: toast-timer var(--toast-duration, 5s) linear forwards;
+  }
+}
+
+@keyframes shine {
+  from {
+    opacity: 1;
+    transform: translateX(0) skewX(-20deg);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(450%) skewX(-20deg);
+  }
+}
+@keyframes toast-timer {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shine:not(:disabled):hover::after {
+    animation: none;
+  }
+  .icon-motion svg {
+    transition: none;
+    transform: none !important;
+  }
+  .toast-timer {
+    animation: none;
+    display: none;
   }
 }
 
@@ -413,11 +524,13 @@
  */
 
 /* Hero: the headline fades and rises, the wordmark comes up from below, the balls step to the
- * centre, and in the last stretch the frame closes into a rounded card. */
+ * centre, and in the last stretch the frame closes into a rounded card. The frame starts behind
+ * the top bar: the card's top edge closes below it (4rem, the bar's height). */
 .hero-frame {
   --close: clamp(0, calc((var(--progress, 0) - 0.55) / 0.45), 1);
   clip-path: inset(
-    calc(var(--close) * 3%) calc(var(--close) * 2.5%) round calc(var(--close) * 32px)
+    calc(var(--close) * (4rem + 3%)) calc(var(--close) * 2.5%) calc(var(--close) * 3%) round
+      calc(var(--close) * 32px)
   );
 }
 .hero-copy {

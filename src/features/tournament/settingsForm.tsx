@@ -287,11 +287,13 @@ function CheckboxGroup({
                     checked ? `${tone.dot} text-white` : tone.ring
                   }`}
                 >
-                  {checked && <Check className="size-3" />}
+                  {checked && <Check className="size-3 animate-check" />}
                 </span>
               )}
               {item.name}
-              {Icon && checked && <Check className={`size-3.5 ${tone.text}`} aria-hidden="true" />}
+              {Icon && checked && (
+                <Check className={`size-3.5 animate-check ${tone.text}`} aria-hidden="true" />
+              )}
               {!item.available && <Lock className="size-3" aria-label="Próximamente" />}
             </label>
           );

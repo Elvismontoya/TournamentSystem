@@ -52,7 +52,7 @@ function CategoryPill({
           checked ? `${tone.dot} text-white` : tone.ring
         }`}
       >
-        {checked && <Check className="size-3" />}
+        {checked && <Check className={`size-3 ${fixed ? '' : 'animate-check'}`} />}
       </span>
       {name}
       {fixed && <span className="text-xs text-neutral-300/80">(la suya)</span>}

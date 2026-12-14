@@ -5,8 +5,9 @@ import type {
   TextareaHTMLAttributes,
 } from 'react';
 
+// The border and the blue halo come in softly on focus; a field that turns invalid shakes once.
 const controlClass =
-  'mt-1 block w-full rounded-xl border border-white/10 bg-neutral-950/60 px-3.5 py-2.5 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/30 focus:outline-none aria-invalid:border-red-500 aria-invalid:focus:ring-red-500/30';
+  'mt-1 block w-full rounded-xl border border-white/10 bg-neutral-950/60 px-3.5 py-2.5 text-sm text-neutral-100 transition-[border-color,box-shadow,background-color] duration-200 ease-out placeholder:text-neutral-500 hover:border-white/20 focus:border-primary-500 focus:bg-neutral-950/80 focus:ring-2 focus:ring-primary-500/30 focus:outline-none aria-invalid:animate-shake aria-invalid:border-red-500 aria-invalid:focus:ring-red-500/30';
 
 /** Red asterisk after the label of a required field. */
 export function RequiredMark() {
@@ -41,7 +42,7 @@ export function Field({ id, label, required, hint, error, children }: FieldProps
       </label>
       {children}
       {error ? (
-        <p id={`${id}-error`} className="mt-1 text-xs font-medium text-red-300">
+        <p id={`${id}-error`} className="mt-1 animate-unfold text-xs font-medium text-red-300">
           {error}
         </p>
       ) : (

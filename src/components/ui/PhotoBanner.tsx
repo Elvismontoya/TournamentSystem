@@ -1,8 +1,11 @@
 import type { ReactNode } from 'react';
 
 /**
- * A page's header on a dark photo with film grain, as on the home page: the content sits on the
- * lower left, over a gradient that keeps it readable.
+ * A page's header on a dark photo with film grain, as on the home page. Edge to edge and up
+ * behind the top bar (which is see-through at the top of the page), so both read as one; the
+ * photo melts into the page's background at the bottom. The content sits on the lower left,
+ * lined up with the page's, over gradients that keep it (and the bar) readable. Goes outside
+ * the page's container, first thing on the page.
  */
 export function PhotoBanner({
   src,
@@ -17,25 +20,31 @@ export function PhotoBanner({
   compact?: boolean;
 }) {
   return (
-    <header
-      className={`grain relative isolate overflow-hidden rounded-3xl border border-white/10 ${className}`}
-    >
+    // -mt-16: up behind the top bar (h-16); pt-16 gives that room back to the content.
+    <header className={`grain relative isolate -mt-16 overflow-hidden pt-16 ${className}`}>
       <img
         src={src}
         alt=""
         fetchPriority="high"
         className="hero-zoom absolute inset-0 -z-20 size-full object-cover"
       />
+      {/* Darker on the left, where the text is. */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-linear-to-r from-neutral-950/95 via-neutral-950/75 to-neutral-950/30"
+        className="absolute inset-0 -z-10 bg-linear-to-r from-neutral-950/90 via-neutral-950/65 to-neutral-950/25"
       />
+      {/* Behind the top bar: its logo and links stay readable. */}
       <div
         aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-linear-to-t from-neutral-950/80 to-transparent"
+        className="absolute inset-x-0 top-0 -z-10 h-32 bg-linear-to-b from-canvas/80 to-transparent"
+      />
+      {/* Into the page's background: no edge between the photo and what follows. */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 -z-10 h-2/3 bg-linear-to-t from-canvas via-canvas/70 to-transparent"
       />
       <div
-        className={`relative ${compact ? 'px-5 py-4 sm:px-7 sm:py-5' : 'px-6 py-7 sm:px-10 sm:py-9'}`}
+        className={`page-container relative ${compact ? 'pt-6 pb-8 sm:pt-8 sm:pb-10' : 'pt-10 pb-14 sm:pt-14 sm:pb-20'}`}
       >
         {children}
       </div>

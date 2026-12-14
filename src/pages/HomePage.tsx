@@ -290,7 +290,7 @@ const DEMO_LEG_MS = 850;
 // Pill buttons (as links), uppercase like the headlines.
 const pill =
   'inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 font-display text-sm font-semibold tracking-wide uppercase transition duration-200 hover:-translate-y-px active:scale-[0.98] motion-reduce:transform-none';
-const pillPrimary = `${pill} bg-primary-600 text-white shadow-lg shadow-primary-600/30 hover:bg-primary-500`;
+const pillPrimary = `${pill} shine icon-motion bg-primary-600 text-white shadow-lg shadow-primary-600/30 hover:bg-primary-500`;
 const pillOutline = (tone: 'primary' | 'secondary') =>
   `${pill} h-11 border bg-neutral-950/30 text-white backdrop-blur-sm ${
     tone === 'primary'
@@ -511,13 +511,13 @@ export function HomePage() {
     <>
       {/* Hero: a full-bleed photo that slowly breathes, the poster headline and the calls. It is
           taller than the screen and its frame stays put while it scrolls: the headline leaves,
-          the wordmark rises, and the frame closes into a card (see .hero-* in index.css). */}
-      <section ref={heroRef} className={heroStill ? '' : 'h-[175svh]'}>
+          the wordmark rises, and the frame closes into a card (see .hero-* in index.css). It goes
+          up behind the top bar (-mt-16, see-through at the top) so both read as one; pt-16 keeps
+          the content clear of the bar. */}
+      <section ref={heroRef} className={`-mt-16 ${heroStill ? '' : 'h-[175svh]'}`}>
         <div
-          className={`grain isolate flex items-center overflow-hidden ${
-            heroStill
-              ? 'relative min-h-[calc(100svh-4rem)]'
-              : 'hero-frame sticky top-16 h-[calc(100svh-4rem)]'
+          className={`grain isolate flex items-center overflow-hidden pt-16 ${
+            heroStill ? 'relative min-h-svh' : 'hero-frame sticky top-0 h-svh'
           }`}
         >
           <img
@@ -529,6 +529,11 @@ export function HomePage() {
           <div
             aria-hidden="true"
             className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgb(15_20_48/0.55),rgb(15_20_48/0.92)_75%)]"
+          />
+          {/* Behind the top bar: its logo and links stay readable. */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 top-0 -z-10 h-32 bg-linear-to-b from-canvas/70 to-transparent"
           />
           <div
             aria-hidden="true"

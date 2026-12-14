@@ -147,7 +147,7 @@ export function TopBar({ onLogin, onCreate, onLogout }: Readonly<TopBarProps>) {
                 type="button"
                 onClick={onCreate}
                 aria-label="Crear torneo"
-                className={`${pill} bg-primary-600 px-2.5 text-white shadow-lg shadow-primary-600/30 hover:bg-primary-500 sm:px-4`}
+                className={`${pill} shine icon-motion bg-primary-600 px-2.5 text-white shadow-lg shadow-primary-600/30 hover:bg-primary-500 sm:px-4`}
               >
                 <Plus className="size-4" aria-hidden="true" />
                 <span className="hidden sm:inline">Crear torneo</span>

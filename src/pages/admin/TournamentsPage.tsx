@@ -211,7 +211,7 @@ function TournamentList() {
   }, []);
 
   return (
-    <div className="page-container flex flex-col gap-8 py-6 sm:py-8">
+    <>
       <PhotoBanner src={photo('estadio-noche.jpg')}>
         <p className="font-display text-xs font-semibold tracking-[0.2em] text-neutral-300 uppercase">
           Panel del organizador
@@ -224,56 +224,58 @@ function TournamentList() {
         </p>
       </PhotoBanner>
 
-      {state.status === 'loading' && <Loader label="Cargando torneos…" className="py-10" />}
-      {state.status === 'error' && (
-        <p role="alert" className="text-sm text-red-300">
-          {state.message}
-        </p>
-      )}
+      <div className="page-container flex flex-col gap-8 pb-6 sm:pb-8">
+        {state.status === 'loading' && <Loader label="Cargando torneos…" className="py-10" />}
+        {state.status === 'error' && (
+          <p role="alert" className="text-sm text-red-300">
+            {state.message}
+          </p>
+        )}
 
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-        {state.status === 'ready' &&
-          state.tournaments.map((tournament) => (
-            <li key={tournament.id}>
-              <TournamentCard
-                tournament={tournament}
-                onDelete={() => {
-                  setDeleting(tournament);
-                }}
-              />
-            </li>
-          ))}
-        <li>
-          <button
-            type="button"
-            onClick={openCreateTournament}
-            className="grid h-full min-h-72 w-full place-items-center rounded-3xl border border-dashed border-white/15 p-5 text-neutral-400 transition-colors hover:border-primary-400/60 hover:text-white"
-          >
-            <span className="flex flex-col items-center gap-3 font-display text-xs font-semibold tracking-wider uppercase">
-              <span className="grid size-12 place-items-center rounded-full bg-primary-500/20 text-primary-200 ring-1 ring-primary-400/40">
-                <Plus className="size-6" aria-hidden="true" />
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+          {state.status === 'ready' &&
+            state.tournaments.map((tournament) => (
+              <li key={tournament.id}>
+                <TournamentCard
+                  tournament={tournament}
+                  onDelete={() => {
+                    setDeleting(tournament);
+                  }}
+                />
+              </li>
+            ))}
+          <li>
+            <button
+              type="button"
+              onClick={openCreateTournament}
+              className="grid h-full min-h-72 w-full place-items-center rounded-3xl border border-dashed border-white/15 p-5 text-neutral-400 transition-colors hover:border-primary-400/60 hover:text-white"
+            >
+              <span className="flex flex-col items-center gap-3 font-display text-xs font-semibold tracking-wider uppercase">
+                <span className="grid size-12 place-items-center rounded-full bg-primary-500/20 text-primary-200 ring-1 ring-primary-400/40">
+                  <Plus className="size-6" aria-hidden="true" />
+                </span>
+                Nuevo torneo
               </span>
-              Nuevo torneo
-            </span>
-          </button>
-        </li>
-      </ul>
+            </button>
+          </li>
+        </ul>
 
-      {deleting && (
-        <DeleteTournamentModal
-          tournament={deleting}
-          onClose={() => {
-            setDeleting(null);
-          }}
-          onDeleted={(id) => {
-            setState((current) =>
-              current.status === 'ready'
-                ? { ...current, tournaments: current.tournaments.filter((t) => t.id !== id) }
-                : current,
-            );
-          }}
-        />
-      )}
-    </div>
+        {deleting && (
+          <DeleteTournamentModal
+            tournament={deleting}
+            onClose={() => {
+              setDeleting(null);
+            }}
+            onDeleted={(id) => {
+              setState((current) =>
+                current.status === 'ready'
+                  ? { ...current, tournaments: current.tournaments.filter((t) => t.id !== id) }
+                  : current,
+              );
+            }}
+          />
+        )}
+      </div>
+    </>
   );
 }

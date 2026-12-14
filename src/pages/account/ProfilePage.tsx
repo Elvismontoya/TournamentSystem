@@ -342,7 +342,7 @@ function ProfileContent() {
 
   const name = user?.name ?? '';
   return (
-    <div className="page-container flex flex-col gap-6 py-6 sm:py-8">
+    <>
       <PhotoBanner src={photo('reflectores.jpg')} compact>
         <div className="flex items-center gap-4">
           <span className="grid size-16 shrink-0 place-items-center rounded-full bg-primary-500/25 font-display text-xl font-bold text-primary-100 ring-2 ring-primary-400/50">
@@ -363,27 +363,29 @@ function ProfileContent() {
         </div>
       </PhotoBanner>
 
-      {state.status === 'loading' && <Loader label="Cargando tu perfil…" className="py-10" />}
-      {state.status === 'error' && <Problem>{state.message}</Problem>}
-      {state.status === 'ready' && (
-        <>
-          <div className="flex flex-col gap-2">
-            <Summary summary={state.profile.summary} />
-            <Link
-              to="/mis-torneos"
-              className="self-end text-xs font-medium text-primary-300 hover:text-primary-200"
-            >
-              Ver mis torneos →
-            </Link>
-          </div>
-          <div className="grid items-start gap-6 lg:grid-cols-2">
-            <AccountCard profile={state.profile} />
-            <PasswordCard onChanged={reload} />
-          </div>
-          <SessionsCard sessions={state.profile.summary.sessions} onClosed={reload} />
-        </>
-      )}
-    </div>
+      <div className="page-container flex flex-col gap-6 pb-6 sm:pb-8">
+        {state.status === 'loading' && <Loader label="Cargando tu perfil…" className="py-10" />}
+        {state.status === 'error' && <Problem>{state.message}</Problem>}
+        {state.status === 'ready' && (
+          <>
+            <div className="flex flex-col gap-2">
+              <Summary summary={state.profile.summary} />
+              <Link
+                to="/mis-torneos"
+                className="self-end text-xs font-medium text-primary-300 hover:text-primary-200"
+              >
+                Ver mis torneos →
+              </Link>
+            </div>
+            <div className="grid items-start gap-6 lg:grid-cols-2">
+              <AccountCard profile={state.profile} />
+              <PasswordCard onChanged={reload} />
+            </div>
+            <SessionsCard sessions={state.profile.summary.sessions} onClosed={reload} />
+          </>
+        )}
+      </div>
+    </>
   );
 }
 

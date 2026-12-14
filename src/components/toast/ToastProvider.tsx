@@ -1,5 +1,13 @@
 import { CircleAlert, CircleCheck, Info, X } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { ToastContext, type Toast, type ToastApi, type ToastTone } from './toastContext.ts';
 
 /** Id of the last toast shown (ids only need to be unique). */
@@ -8,18 +16,32 @@ let lastId = 0;
 /** How long each kind stays on screen (errors a bit longer, to read them). */
 const DURATION: Record<ToastTone, number> = { success: 5000, info: 5000, error: 8000 };
 
-const TONE: Record<ToastTone, { icon: typeof Info; style: string; iconStyle: string }> = {
+const TONE: Record<
+  ToastTone,
+  { icon: typeof Info; style: string; iconStyle: string; timer: string }
+> = {
   success: {
     icon: CircleCheck,
     style: 'border-secondary-500/40',
     iconStyle: 'text-secondary-300',
+    timer: 'bg-secondary-400/70',
   },
-  error: { icon: CircleAlert, style: 'border-red-500/50', iconStyle: 'text-red-300' },
-  info: { icon: Info, style: 'border-primary-500/40', iconStyle: 'text-primary-300' },
+  error: {
+    icon: CircleAlert,
+    style: 'border-red-500/50',
+    iconStyle: 'text-red-300',
+    timer: 'bg-red-400/70',
+  },
+  info: {
+    icon: Info,
+    style: 'border-primary-500/40',
+    iconStyle: 'text-primary-300',
+    timer: 'bg-primary-400/70',
+  },
 };
 
 function ToastItem({ toast, onClose }: { toast: Toast; onClose: (id: number) => void }) {
-  const { icon: Icon, style, iconStyle } = TONE[toast.tone];
+  const { icon: Icon, style, iconStyle, timer: timerStyle } = TONE[toast.tone];
   const close = () => {
     onClose(toast.id);
   };
@@ -34,8 +56,14 @@ function ToastItem({ toast, onClose }: { toast: Toast; onClose: (id: number) => 
 
   return (
     <li
-      className={`flex animate-slide-in items-start gap-3 rounded-xl border bg-neutral-900 px-4 py-3 text-sm shadow-2xl shadow-black/50 ${style}`}
+      className={`relative flex animate-slide-in items-start gap-3 overflow-hidden rounded-xl border bg-neutral-900 px-4 py-3 text-sm shadow-2xl shadow-black/50 ${style}`}
     >
+      {/* The time left: the line empties until the toast closes by itself (index.css). */}
+      <span
+        aria-hidden="true"
+        style={{ '--toast-duration': `${String(DURATION[toast.tone])}ms` } as CSSProperties}
+        className={`toast-timer absolute inset-x-0 bottom-0 h-0.5 ${timerStyle}`}
+      />
       <Icon className={`mt-0.5 size-5 shrink-0 ${iconStyle}`} aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <p className="font-display font-semibold text-white">{toast.title}</p>
