@@ -102,6 +102,13 @@ export const PILL_TONES: Partial<Record<string, PillTone>> = {
     dot: 'border-primary-400 bg-primary-600',
     chosen: 'border-primary-400 bg-primary-600/25 shadow-primary-600/30',
   },
+  // Libre (integrado): men and women together, warm as the mixed branch.
+  Libre: {
+    text: 'text-orange-300',
+    ring: 'border-orange-400/50',
+    dot: 'border-orange-400 bg-orange-500',
+    chosen: 'border-orange-400 bg-orange-500/15 shadow-orange-500/20',
+  },
 };
 
 /** A branch's tag (the creation wizard's preview). */

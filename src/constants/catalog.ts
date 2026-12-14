@@ -57,4 +57,16 @@ export const CATEGORIES: CatalogItem[] = [
   { id: 'sub-19', name: 'U19', available: true },
   { id: 'sub-21', name: 'U21', available: true },
   { id: 'mayores', name: 'Mayores', available: true },
+  { id: 'libre', name: 'Libre', available: true },
 ];
+
+/**
+ * «Libre» (libre integrado): the adults' category where men and women play together, whatever
+ * the tournament's branches (Mayores keeps them apart). Individual only; it counts as old as
+ * Mayores, so anyone younger may sign up for it (playing up).
+ */
+export const FREE_CATEGORY = 'Libre';
+
+/** The categories pairs and teams can play: all but Libre (Individual only). */
+export const groupedCategories = (categories: string[]): string[] =>
+  categories.filter((category) => category !== FREE_CATEGORY);

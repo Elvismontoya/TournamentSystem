@@ -375,7 +375,7 @@ export function GeneralFields({
         onChange={(selected) => {
           set('categories', selected);
         }}
-        hint="Marca todas las que juega el torneo: cada una juega aparte."
+        hint="Marca todas las que juega el torneo: cada una juega aparte. Libre (integrado) es solo individual, con hombres y mujeres juntos, sea cual sea la rama."
       />
       <CheckboxGroup
         legend="Rama"

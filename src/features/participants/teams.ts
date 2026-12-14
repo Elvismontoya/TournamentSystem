@@ -3,7 +3,7 @@
 
 import type { Player, Team, TeamSystem, TournamentData } from '../../api/types.ts';
 import { teamSize, TEAM_SYSTEM_NAME } from '../../api/types.ts';
-import { categoryAge } from './pairs.ts';
+import { categoryAge, groupedCategoryOf } from './pairs.ts';
 
 /** "Equipos femenino · U13". */
 export function teamCompetitionName(
@@ -21,9 +21,8 @@ export function lowestTeamCategory(players: Player[]): string | null {
   let oldest: string | null = null;
   for (const player of players) {
     if (player.category === null) return null;
-    if (oldest === null || categoryAge(player.category) > categoryAge(oldest)) {
-      oldest = player.category;
-    }
+    const own = groupedCategoryOf(player.category);
+    if (oldest === null || categoryAge(own) > categoryAge(oldest)) oldest = own;
   }
   return oldest;
 }

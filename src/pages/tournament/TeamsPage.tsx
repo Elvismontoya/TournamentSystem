@@ -26,9 +26,11 @@ import { useToast } from '../../components/toast/toastContext.ts';
 import { Button } from '../../components/ui/Button.tsx';
 import { DivisionMark } from '../../components/ui/DivisionMark.tsx';
 import { SectionHeader } from '../../components/ui/SectionHeader.tsx';
+import { groupedCategories } from '../../constants/catalog.ts';
 import { DIVISION_TONE } from '../../constants/colors.ts';
 import { PlayerBib } from '../../features/groupStage/PlayerBadges.tsx';
 import { delegationCodeOf } from '../../features/participants/delegations.ts';
+import { groupedCategoryOf } from '../../features/participants/pairs.ts';
 import {
   teamCompetitionName,
   teamlessCodes,
@@ -250,7 +252,7 @@ export function TeamsPage() {
     (participantRanking(b, positions) ?? -1) - (participantRanking(a, positions) ?? -1) ||
     a.name.localeCompare(b.name, 'es');
 
-  const cards = view.settings.categories.map((category) => {
+  const cards = groupedCategories(view.settings.categories).map((category) => {
     const lists = divisions.map((division) => ({
       division,
       key: `Equipos · ${category} · ${division}`,
@@ -265,7 +267,8 @@ export function TeamsPage() {
         (player) =>
           player.modalities.team !== null &&
           !inTeam.has(player.id) &&
-          player.category === category &&
+          player.category !== null &&
+          groupedCategoryOf(player.category) === category &&
           divisionOf(player.gender) === division,
       ),
     }));
@@ -474,7 +477,7 @@ export function TeamsPage() {
       {open?.kind === 'add' && (
         <TeamFormModal
           system={system}
-          categories={view.settings.categories}
+          categories={groupedCategories(view.settings.categories)}
           defaultCategory={open.category}
           players={data.players}
           teams={data.teams}
@@ -488,7 +491,7 @@ export function TeamsPage() {
         <TeamFormModal
           team={open.team}
           system={system}
-          categories={view.settings.categories}
+          categories={groupedCategories(view.settings.categories)}
           defaultCategory={open.team.category}
           locked={open.locked}
           players={data.players}

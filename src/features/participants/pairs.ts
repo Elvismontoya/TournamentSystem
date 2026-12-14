@@ -1,7 +1,7 @@
 // Pairs of doubles and mixed doubles: how they are named and where they are.
 
 import type { Pair, PairModality, Player, TournamentData } from '../../api/types.ts';
-import { CATEGORIES } from '../../constants/catalog.ts';
+import { CATEGORIES, FREE_CATEGORY } from '../../constants/catalog.ts';
 
 /** "Dobles femenino · U13", "Dobles mixtos · U15". */
 export function pairCompetitionName(
@@ -12,11 +12,19 @@ export function pairCompetitionName(
   return `Dobles ${branch} · ${pair.category}`;
 }
 
-/** How old a category is, by the catalog's order (U11 = 0 … Mayores); unknown: oldest. */
+/**
+ * How old a category is, by the catalog's order (U11 = 0 … Mayores); unknown: oldest. Libre
+ * counts as Mayores (both are the adults').
+ */
 export function categoryAge(category: string): number {
-  const index = CATEGORIES.findIndex((item) => item.name === category);
+  const name = category === FREE_CATEGORY ? 'Mayores' : category;
+  const index = CATEGORIES.findIndex((item) => item.name === name);
   return index === -1 ? CATEGORIES.length : index;
 }
+
+/** A player's own category for a pair or team: Libre (Individual only) pairs up in Mayores. */
+export const groupedCategoryOf = (category: string): string =>
+  category === FREE_CATEGORY ? 'Mayores' : category;
 
 /**
  * The youngest category two players can play together: the older of their own ones (nobody
@@ -24,7 +32,8 @@ export function categoryAge(category: string): number {
  */
 export function lowestPairCategory(a: Player, b: Player): string | null {
   if (a.category === null || b.category === null) return null;
-  return categoryAge(b.category) > categoryAge(a.category) ? b.category : a.category;
+  const [first, second] = [groupedCategoryOf(a.category), groupedCategoryOf(b.category)];
+  return categoryAge(second) > categoryAge(first) ? second : first;
 }
 
 /** Ids of the pairs in a drawn bracket (they can't be separated). */

@@ -19,6 +19,7 @@ import { categoriesOf, isDirectKnockout, isTeamCompetition, type Player } from '
 import { Button } from '../../components/ui/Button.tsx';
 import { Pagination } from '../../components/ui/Pagination.tsx';
 import { SectionHeader } from '../../components/ui/SectionHeader.tsx';
+import { FREE_CATEGORY } from '../../constants/catalog.ts';
 import { GENDER_BADGE } from '../../constants/colors.ts';
 import { matchesPlayer } from '../../features/groupStage/display.ts';
 import { PlayerBib } from '../../features/groupStage/PlayerBadges.tsx';
@@ -411,7 +412,12 @@ export function ParticipantsPage() {
   // (one seed list per branch, as each branch is its own competition).
   const showSeed = !showAll || categoryFilter !== ALL;
   const seeds = showAll
-    ? categorySeeds(view.allPlayers, categoryFilter, settings.divisions.includes('Mixto'))
+    ? categorySeeds(
+        view.allPlayers,
+        categoryFilter,
+        // Libre is always mixed: men and women in a single seeding.
+        settings.divisions.includes('Mixto') || categoryFilter === FREE_CATEGORY,
+      )
     : seedNumbers(players);
   const closeModal = () => {
     setOpenModal(null);
@@ -940,6 +946,7 @@ export function ParticipantsPage() {
           open
           onClose={closeModal}
           categories={settings.categories}
+          players={view.allPlayers}
           onPreview={previewImport}
           onImport={importPlayers}
         />

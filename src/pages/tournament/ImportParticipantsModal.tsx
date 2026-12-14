@@ -14,9 +14,11 @@ import {
   type CodeMap,
   type ImportPreview,
   type LeagueMap,
+  type Player,
 } from '../../api/types.ts';
 import { Modal } from '../../components/Modal.tsx';
 import { Button } from '../../components/ui/Button.tsx';
+import { downloadTemplate, templateLeagues } from '../../features/participants/importTemplate.ts';
 import { PLAYER_FILE_ACCEPT, readPlayerFile } from '../../features/participants/readPlayerFile.ts';
 import { ImportLeagues } from './ImportLeagues.tsx';
 
@@ -25,6 +27,8 @@ interface ImportParticipantsModalProps {
   onClose: () => void;
   /** The tournament's categories: where each category of the file can go. */
   categories: string[];
+  /** The tournament's players: their leagues go in the template's list of leagues. */
+  players: Player[];
   /** Asks the server how it reads the rows (without importing). */
   onPreview: (
     rows: string[][],
@@ -44,13 +48,6 @@ interface ImportParticipantsModalProps {
 /** Longest league code (as the server checks it). */
 const MAX_CODE_LENGTH = 20;
 
-/** Columns of the federation's spreadsheet (the template). */
-const TEMPLATE_ROWS = [
-  ['NUMBER', 'NOMBRE', 'LIGA', 'CÓDIGO', 'GÉNERO', 'RK_POINTS', 'IND', 'DB', 'DX', 'TEAM', 'CATEG'],
-  ['1', 'Vanesa Mazo Cardona', 'AMAGÁ', 'AMAGÁ', 'F', '', 'X', '', 'DX1', '', 'U19'],
-  ['2', 'Martín Puerta Cortes', 'AMAGÁ', 'AMAGÁ', 'M', '1500', 'X', '', 'DX1', '', 'U19'],
-];
-
 /** "+ U19, individual, DB DM1, DX DX2, TEAM 101": what the file adds to a registered player. */
 function updateText(update: ImportPreview['updates'][number]): string {
   return [
@@ -62,15 +59,6 @@ function updateText(update: ImportPreview['updates'][number]): string {
   ]
     .filter(Boolean)
     .join(', ');
-}
-
-/** Downloads an Excel template with the expected columns. */
-async function downloadTemplate() {
-  const XLSX = await import('xlsx');
-  const sheet = XLSX.utils.aoa_to_sheet(TEMPLATE_ROWS);
-  const book = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(book, sheet, 'Jugadores');
-  XLSX.writeFile(book, 'plantilla-jugadores.xlsx');
 }
 
 /**
@@ -115,9 +103,11 @@ export function ImportParticipantsModal({
   open,
   onClose,
   categories,
+  players: registered,
   onPreview,
   onImport,
 }: ImportParticipantsModalProps) {
+  const [downloading, setDownloading] = useState(false);
   const [rows, setRows] = useState<string[][] | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [categoryMap, setCategoryMap] = useState<CategoryMap>({});
@@ -296,16 +286,27 @@ export function ImportParticipantsModal({
             <strong className="text-neutral-200">RK_POINTS</strong> (ranking) ·{' '}
             <strong className="text-neutral-200">CATEG</strong> (JUVENIL = U15, PREJUVENIL = U13) ·{' '}
             <strong className="text-neutral-200">IND</strong> (X) ·{' '}
-            <strong className="text-neutral-200">SUB 11 … SUB 21 (o U11 … U21), Libre</strong> (X:
-            también juega esa categoría; Libre = Mayores).
+            <strong className="text-neutral-200">DB</strong> (pareja de dobles: DM1, DF1…) ·{' '}
+            <strong className="text-neutral-200">DX</strong> (pareja de mixtos: DX1…) ·{' '}
+            <strong className="text-neutral-200">TEAM</strong> (código del equipo) ·{' '}
+            <strong className="text-neutral-200">
+              SUB 11 … SUB 21 (o U11 … U21), Mayores, Libre
+            </strong>{' '}
+            (X: también juega esa categoría). Libre (integrado) no es Mayores: hombres y mujeres
+            juegan juntos, solo en individual.
           </p>
           <p className="mt-1">
-            Por ahora solo se importa individual: las filas sin X en IND se omiten y las columnas
-            DB, DX y TEAM no se tienen en cuenta.
+            Los que llevan la misma etiqueta en DB o DX forman pareja, y los del mismo código TEAM,
+            equipo. Una fila sin X en IND se importa solo para lo que tenga en DB, DX o TEAM; si no
+            juega nada, se omite.
           </p>
           <p className="mt-1">
             Se añaden a los ya inscritos (no se borra a nadie): los que ya están no se repiten, y si
             un Nr. ya está ocupado o falta, se usa el siguiente después del último.
+          </p>
+          <p className="mt-1">
+            En la plantilla, la LIGA se elige de una lista (hoja «Ligas», donde puedes agregar las
+            que falten) y el CÓDIGO se llena solo.
           </p>
         </div>
 
@@ -613,12 +614,25 @@ export function ImportParticipantsModal({
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
           <button
             type="button"
+            disabled={downloading}
             onClick={() => {
-              void downloadTemplate();
+              setDownloading(true);
+              setImportError(null);
+              downloadTemplate(templateLeagues(registered), categories)
+                .catch(() => {
+                  setImportError('No se pudo descargar la plantilla.');
+                })
+                .finally(() => {
+                  setDownloading(false);
+                });
             }}
-            className="inline-flex items-center gap-2 text-sm font-medium text-primary-300 hover:underline"
+            className="inline-flex items-center gap-2 text-sm font-medium text-primary-300 hover:underline disabled:opacity-60"
           >
-            <Download className="size-4" aria-hidden="true" />
+            {downloading ? (
+              <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Download className="size-4" aria-hidden="true" />
+            )}
             Descargar plantilla (Excel)
           </button>
           <div className="flex gap-3">

@@ -25,10 +25,12 @@ import { useToast } from '../../components/toast/toastContext.ts';
 import { Button } from '../../components/ui/Button.tsx';
 import { DivisionMark } from '../../components/ui/DivisionMark.tsx';
 import { SectionHeader } from '../../components/ui/SectionHeader.tsx';
+import { groupedCategories } from '../../constants/catalog.ts';
 import { DIVISION_TONE } from '../../constants/colors.ts';
 import { PlayerBib } from '../../features/groupStage/PlayerBadges.tsx';
 import { delegationCodeOf } from '../../features/participants/delegations.ts';
 import {
+  groupedCategoryOf,
   pairCompetitionName,
   pairsInBracket,
   unpairedLabels,
@@ -262,7 +264,7 @@ export function PairsPage({ tournament }: { tournament: Tournament }) {
   const divisions: Division[] =
     modality === 'Dobles mixtos' ? ['Mixto'] : ['Femenino', 'Masculino'];
 
-  const cards = view.settings.categories.map((category) => {
+  const cards = groupedCategories(view.settings.categories).map((category) => {
     const lists: PairList[] = divisions.map((division) => ({
       division,
       key: competitionKey(modality, category, division),
@@ -276,7 +278,8 @@ export function PairsPage({ tournament }: { tournament: Tournament }) {
         (player) =>
           labelOf(player, modality) !== null &&
           !paired.has(player.id) &&
-          player.category === category &&
+          player.category !== null &&
+          groupedCategoryOf(player.category) === category &&
           divisionOf(modality, player.gender) === division,
       ),
     }));
@@ -483,7 +486,7 @@ export function PairsPage({ tournament }: { tournament: Tournament }) {
       {open?.kind === 'add' && (
         <PairFormModal
           modality={modality}
-          categories={view.settings.categories}
+          categories={groupedCategories(view.settings.categories)}
           defaultCategory={open.category}
           players={data.players}
           pairs={data.pairs}
@@ -497,7 +500,7 @@ export function PairsPage({ tournament }: { tournament: Tournament }) {
         <PairFormModal
           pair={open.pair}
           modality={modality}
-          categories={view.settings.categories}
+          categories={groupedCategories(view.settings.categories)}
           defaultCategory={open.pair.category}
           locked={open.locked}
           players={data.players}
