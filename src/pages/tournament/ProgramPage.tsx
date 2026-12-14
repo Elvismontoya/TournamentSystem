@@ -251,9 +251,12 @@ export function ProgramPage() {
   const { slug = '' } = useParams();
   const toast = useToast();
   const [editing, setEditing] = useState<EditingCell | null>(null);
-  // Emptying a row or deleting a day with something in it asks first.
+  // Emptying a row, taking one out or deleting a day with something in it asks first.
   const [confirming, setConfirming] = useState<
-    { kind: 'row'; dayId: string; row: ProgramRow } | { kind: 'day'; day: ProgramDay } | null
+    | { kind: 'clear'; dayId: string; row: ProgramRow }
+    | { kind: 'remove'; dayId: string; row: ProgramRow }
+    | { kind: 'day'; day: ProgramDay }
+    | null
   >(null);
   const { settings } = data;
   // One grid for the whole event (a row can have several categories): any cell can take any
@@ -605,13 +608,10 @@ export function ProgramPage() {
                         changeRow(day.id, row);
                       },
                       onRowClear: (row) => {
-                        setConfirming({ kind: 'row', dayId: day.id, row });
+                        setConfirming({ kind: 'clear', dayId: day.id, row });
                       },
                       onRowDelete: (row) => {
-                        changeDay(day.id, (current) => ({
-                          ...current,
-                          rows: current.rows.filter((candidate) => candidate.id !== row.id),
-                        }));
+                        setConfirming({ kind: 'remove', dayId: day.id, row });
                       },
                     }
                   : undefined
@@ -626,15 +626,31 @@ export function ProgramPage() {
           const close = () => {
             setConfirming(null);
           };
-          const isRow = confirming.kind === 'row';
-          const cells = cellsText(isRow ? [confirming.row] : confirming.day.rows);
+          const clearing = confirming.kind === 'clear';
+          const cells = cellsText(
+            confirming.kind === 'day' ? confirming.day.rows : [confirming.row],
+          );
           const what = `${String(cells.count)} ${cells.count === 1 ? 'celda' : 'celdas'}`;
           let title: string;
           let description: string;
-          if (isRow) {
+          let action: string;
+          if (confirming.kind === 'clear') {
             title = `¿Vaciar la fila de las ${confirming.row.start}?`;
             description = `Se quitan sus ${what} (${cells.text}). La fila queda con su horario.`;
+            action = 'Vaciar fila';
+          } else if (confirming.kind === 'remove') {
+            const { pause, start } = confirming.row;
+            title =
+              pause === null
+                ? `¿Eliminar la fila de las ${start}?`
+                : `¿Eliminar la pausa de las ${start}?`;
+            description =
+              pause === null
+                ? 'La fila está vacía: se quita del día sin perder nada programado.'
+                : `Se quita la pausa «${pause}» del día.`;
+            action = pause === null ? 'Eliminar fila' : 'Eliminar pausa';
           } else {
+            action = 'Eliminar día';
             const rows = confirming.day.rows.length;
             title = `¿Eliminar el ${dayTitle(confirming.day.date).toLocaleLowerCase('es')}?`;
             description = `Se borran sus ${String(rows)} ${rows === 1 ? 'fila' : 'filas'}${
@@ -650,8 +666,14 @@ export function ProgramPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    if (confirming.kind === 'row') {
+                    if (confirming.kind === 'clear') {
                       changeRow(confirming.dayId, { ...confirming.row, cells: {} });
+                    } else if (confirming.kind === 'remove') {
+                      const { row } = confirming;
+                      changeDay(confirming.dayId, (current) => ({
+                        ...current,
+                        rows: current.rows.filter((candidate) => candidate.id !== row.id),
+                      }));
                     } else {
                       removeDay(confirming.day.id);
                     }
@@ -659,12 +681,12 @@ export function ProgramPage() {
                   }}
                   className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 font-display text-sm font-medium text-white hover:bg-red-500"
                 >
-                  {isRow ? (
+                  {clearing ? (
                     <Eraser className="size-4" aria-hidden="true" />
                   ) : (
                     <Trash2 className="size-4" aria-hidden="true" />
                   )}
-                  {isRow ? 'Vaciar fila' : 'Eliminar día'}
+                  {action}
                 </button>
               </div>
             </Modal>
