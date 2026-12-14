@@ -63,7 +63,7 @@ export const DEFAULT_LEAGUES: League[] = [
 ];
 
 /** Columns of the federation's spreadsheet, in the template's order. */
-const HEADERS = [
+export const HEADERS = [
   'NUMBER',
   'NOMBRE',
   'LIGA',
@@ -77,7 +77,19 @@ const HEADERS = [
   // The player's own category (the import also reads it as CATEG); the others take an X.
   'CATEGORÍA PROPIA DEL JUGADOR',
 ] as const;
-const WIDTHS = [10, 34, 34, 16, 10, 12, 7, 9, 9, 9, 32];
+/** Widths (in characters), narrow: the headers wrap ("CATEGORÍA PROPIA / DEL JUGADOR"). */
+const WIDTHS = [10, 30, 17, 11, 9, 12, 5, 6, 6, 7, 17];
+/** Columns centered (short values: F/M, X, DF1, 101, U15). */
+const CENTERED: readonly string[] = [
+  'CÓDIGO',
+  'GÉNERO',
+  'RK_POINTS',
+  'IND',
+  'DB',
+  'DX',
+  'TEAM',
+  'CATEGORÍA PROPIA DEL JUGADOR',
+];
 /** What each header explains (a note on its cell). */
 const NOTES: Partial<Record<(typeof HEADERS)[number], string>> = {
   NUMBER: 'Nr. del jugador en el torneo (opcional: si falta, se pone el siguiente).',
@@ -96,7 +108,8 @@ const NOTES: Partial<Record<(typeof HEADERS)[number], string>> = {
 /** What a category column (an X: also plays it) explains. */
 const SIGN_UP_NOTE =
   'X si también juega esta categoría (en individual), además de la suya (categoría propia). Solo una categoría igual o mayor que la suya.';
-const SIGN_UP_WIDTH = 10;
+/** A category column, as wide as its title ("U11", "MAYORES"): it only holds an X. */
+const signUpWidth = (header: string) => Math.max(6, header.length + 3);
 
 /** Category columns of the example: the X signs them up for that category too. */
 const EXAMPLE_SIGN_UPS = ['U21', 'MAYORES', 'LIBRE'];
@@ -180,8 +193,21 @@ const LIGHT_BLUE = 'FFBDD7EE';
 const OWN_CATEGORY_BLUE = 'FF9BC2E6';
 const BORDER_GRAY = 'FF9DB3C8';
 
-/** Marks the own category's header (a stronger blue). */
-function markOwnCategory(sheet: ExcelJS.Worksheet) {
+/**
+ * A sheet of players (the template's, the example's, the downloaded list's) with `signUps`
+ * category columns after the template's: narrow columns, the short ones centered, the
+ * header wrapped in two lines and the own category's in a stronger blue. Call it once its
+ * rows are added (the cells already there are centered too).
+ */
+export function stylePlayerSheet(sheet: ExcelJS.Worksheet, signUps: string[]) {
+  const centered = [
+    ...HEADERS.flatMap((header, index) => (CENTERED.includes(header) ? [index + 1] : [])),
+    ...signUps.map((_, index) => HEADERS.length + index + 1),
+  ];
+  for (const column of centered) {
+    sheet.getColumn(column).alignment = { vertical: 'middle', horizontal: 'center' };
+  }
+  styleHeader(sheet, [...WIDTHS, ...signUps.map(signUpWidth)], 32);
   sheet.getCell(1, HEADERS.length).fill = {
     type: 'pattern',
     pattern: 'solid',
@@ -214,18 +240,21 @@ export function templateLeagues(
   );
 }
 
-/** Light-blue, bold header row, frozen, with the columns' widths. */
-function styleHeader(sheet: ExcelJS.Worksheet, widths: number[]) {
+/**
+ * Light-blue, bold header row, frozen, with the columns' widths; a long title wraps (`height`:
+ * the row's, in points: 32 fits two lines).
+ */
+function styleHeader(sheet: ExcelJS.Worksheet, widths: number[], height = 20) {
   sheet.views = [{ state: 'frozen', ySplit: 1 }];
   widths.forEach((width, index) => {
     sheet.getColumn(index + 1).width = width;
   });
   const header = sheet.getRow(1);
-  header.height = 20;
+  header.height = height;
   header.eachCell((cell) => {
     cell.font = { bold: true, color: { argb: 'FF1F3864' } };
     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: LIGHT_BLUE } };
-    cell.alignment = { vertical: 'middle', horizontal: 'center' };
+    cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
     cell.border = {
       top: { style: 'thin', color: { argb: BORDER_GRAY } },
       bottom: { style: 'thin', color: { argb: BORDER_GRAY } },
@@ -248,11 +277,33 @@ function listValidation(formula: string, error: string, strict = true): ExcelJS.
   };
 }
 
-/** Downloads the template, with the given leagues and every category. */
-export async function downloadTemplate(leagues: League[]) {
+/** A new workbook (ExcelJS is loaded only now: it is a large library). */
+export async function newWorkbook(): Promise<ExcelJS.Workbook> {
   const mod: typeof ExcelJS & { default?: typeof ExcelJS } = await import('exceljs');
   const { Workbook } = mod.default ?? mod;
-  const book = new Workbook();
+  return new Workbook();
+}
+
+/** Downloads a workbook as an .xlsx file. */
+export async function saveWorkbook(book: ExcelJS.Workbook, fileName: string) {
+  const buffer = await book.xlsx.writeBuffer();
+  const url = URL.createObjectURL(
+    new Blob([buffer], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    }),
+  );
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 1000);
+}
+
+/** Downloads the template, with the given leagues and every category. */
+export async function downloadTemplate(leagues: League[]) {
+  const book = await newWorkbook();
   // Excel computes CÓDIGO (the formulas) when the file is opened.
   book.calcProperties.fullCalcOnLoad = true;
 
@@ -263,8 +314,6 @@ export async function downloadTemplate(leagues: League[]) {
   const signUps = categories.map((name) => name.toLocaleUpperCase('es'));
   const players = book.addWorksheet('Jugadores');
   players.addRow([...HEADERS, ...signUps]);
-  styleHeader(players, [...WIDTHS, ...signUps.map(() => SIGN_UP_WIDTH)]);
-  markOwnCategory(players);
   HEADERS.forEach((header, index) => {
     const note = NOTES[header];
     if (note) players.getCell(1, index + 1).note = note;
@@ -302,6 +351,8 @@ export async function downloadTemplate(leagues: League[]) {
       players.getCell(row, HEADERS.length + index + 1).dataValidation = signUp;
     });
   }
+  // Once its cells exist: the short columns centered.
+  stylePlayerSheet(players, signUps);
 
   const leagueSheet = book.addWorksheet('Ligas');
   leagueSheet.addRow(['LIGA', 'CÓDIGO']);
@@ -317,20 +368,7 @@ export async function downloadTemplate(leagues: League[]) {
   for (const row of EXAMPLE_ROWS) {
     example.addRow(row.map((value) => (/^\d+$/.test(value) ? Number(value) : value)));
   }
-  styleHeader(example, [...WIDTHS, ...EXAMPLE_SIGN_UPS.map(() => SIGN_UP_WIDTH)]);
-  markOwnCategory(example);
+  stylePlayerSheet(example, EXAMPLE_SIGN_UPS);
 
-  const buffer = await book.xlsx.writeBuffer();
-  const url = URL.createObjectURL(
-    new Blob([buffer], {
-      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    }),
-  );
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'plantilla-jugadores.xlsx';
-  link.click();
-  setTimeout(() => {
-    URL.revokeObjectURL(url);
-  }, 1000);
+  await saveWorkbook(book, 'plantilla-inscripciones.xlsx');
 }

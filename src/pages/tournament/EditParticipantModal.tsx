@@ -1,13 +1,15 @@
 import { LoaderCircle } from 'lucide-react';
 import { useState } from 'react';
 import { ApiError } from '../../api/client.ts';
-import type { Player, PlayerUpdate } from '../../api/types.ts';
+import { categoriesOf, type Player, type PlayerUpdate } from '../../api/types.ts';
 import { Modal } from '../../components/Modal.tsx';
 import { useToast } from '../../components/toast/toastContext.ts';
 import { Button } from '../../components/ui/Button.tsx';
 import { Field, Input, Select } from '../../components/ui/form.tsx';
 import { GENDERS } from '../../constants/catalog.ts';
+import { CategoryChecks } from '../../features/participants/CategoryChecks.tsx';
 import { codeOf, codeProblem, MAX_CODE_LENGTH } from '../../features/participants/delegations.ts';
+import { playedCategories } from '../../features/participants/pairs.ts';
 
 interface EditParticipantModalProps {
   player: Player;
@@ -75,12 +77,18 @@ export function EditParticipantModal({
     category: player.category ?? '',
   }));
   const [form, setForm] = useState<FormValues>(initial);
+  // The other categories played (checked); the own one always is.
+  const [others, setOthers] = useState(() =>
+    categoriesOf(player).filter((name) => name !== player.category),
+  );
   const [errors, setErrors] = useState<FormErrors>({});
   const [saving, setSaving] = useState(false);
   const categoryOptions =
     player.category && !categories.includes(player.category)
       ? [...categories, player.category]
       : categories;
+  // Only the allowed ones count: a younger category signed up for before is dropped on saving.
+  const played = form.category === '' ? [] : playedCategories(categories, form.category, others);
 
   const set = (field: FormField) => (event: { target: { value: string } }) => {
     setForm((current) => ({ ...current, [field]: event.target.value }));
@@ -99,9 +107,10 @@ export function EditParticipantModal({
       toast.error('Revisa los datos', 'Hay campos con errores (marcados en rojo).');
       return;
     }
-    const unchanged = (Object.keys(form) as FormField[]).every(
-      (field) => form[field].trim() === initial[field].trim(),
-    );
+    const unchanged =
+      (Object.keys(form) as FormField[]).every(
+        (field) => form[field].trim() === initial[field].trim(),
+      ) && played.toSorted().join('|') === categoriesOf(player).toSorted().join('|');
     if (unchanged) {
       toast.info('Sin cambios', 'No modificaste ningún dato del jugador.');
       onClose();
@@ -119,6 +128,7 @@ export function EditParticipantModal({
         ranking: form.ranking.trim() === '' ? null : Number(form.ranking),
         gender,
         category: form.category,
+        categories: played,
       });
       toast.success('Jugador actualizado', `Se guardaron los cambios de ${form.name.trim()}.`);
       onClose();
@@ -242,6 +252,15 @@ export function EditParticipantModal({
             />
           </Field>
         </div>
+
+        <CategoryChecks
+          id="edit-participant-categories"
+          categories={categories}
+          own={form.category}
+          chosen={others}
+          onChange={setOthers}
+          disabled={saving}
+        />
 
         <div className="flex flex-wrap justify-end gap-3 pt-2">
           <Button variant="ghost" onClick={onClose} disabled={saving}>

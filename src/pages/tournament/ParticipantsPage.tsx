@@ -2,8 +2,10 @@ import {
   ArrowDown,
   ArrowUp,
   ChevronDown,
+  Download,
   Filter,
   Info,
+  LoaderCircle,
   Pencil,
   Search,
   Trash2,
@@ -24,6 +26,7 @@ import { GENDER_BADGE } from '../../constants/colors.ts';
 import { matchesPlayer } from '../../features/groupStage/display.ts';
 import { PlayerBib } from '../../features/groupStage/PlayerBadges.tsx';
 import { seedNumbers } from '../../features/participants/delegations.ts';
+import { downloadPlayers } from '../../features/participants/exportPlayers.ts';
 import { pairsInBracket } from '../../features/participants/pairs.ts';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
 import { AddParticipantModal } from './AddParticipantModal.tsx';
@@ -422,6 +425,25 @@ export function ParticipantsPage() {
   const closeModal = () => {
     setOpenModal(null);
   };
+  // Downloading every player as Excel ("Todos" and a sheet per category).
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+  const download = () => {
+    setDownloading(true);
+    setDownloadError(null);
+    downloadPlayers(
+      view.allPlayers,
+      settings.categories,
+      settings.divisions.includes('Mixto'),
+      `participantes-${view.id}.xlsx`,
+    )
+      .catch(() => {
+        setDownloadError('No se pudo descargar la lista de participantes.');
+      })
+      .finally(() => {
+        setDownloading(false);
+      });
+  };
 
   /** Name of the group a player is in, or null (not drawn yet, or "sin grupo"). */
   const groupNameOf = (player: Player) =>
@@ -469,6 +491,19 @@ export function ParticipantsPage() {
             : `${category} · individual · ${String(registered)} ${registered === 1 ? 'jugador inscrito' : 'jugadores inscritos'}, por ranking.`
         }
       >
+        {/* Anyone who sees the list may download it. */}
+        <Button
+          variant="outlined"
+          disabled={view.allPlayers.length === 0 || downloading}
+          onClick={download}
+        >
+          {downloading ? (
+            <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <Download className="size-4" aria-hidden="true" />
+          )}
+          Descargar listado
+        </Button>
         {/* Registering and removing players: only the organizer. */}
         {canEdit && (
           <>
@@ -503,6 +538,12 @@ export function ParticipantsPage() {
           </>
         )}
       </SectionHeader>
+
+      {downloadError && (
+        <p role="alert" className="text-sm text-red-300">
+          {downloadError}
+        </p>
+      )}
 
       {canEdit && withoutGroup.length > 0 && (
         <p className="flex items-start gap-2 rounded-xl border border-tertiary-500/40 bg-tertiary-500/10 px-4 py-3 text-sm text-tertiary-200">

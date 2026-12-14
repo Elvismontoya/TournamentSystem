@@ -163,6 +163,8 @@ export interface NewPlayer {
   gender: Gender | null;
   /** One of the tournament's categories. */
   category: string;
+  /** Every category played (own first; the others older). Left out: only the own one. */
+  categories?: string[];
   /** Plays the individual event. */
   individual: boolean;
 }
@@ -190,6 +192,8 @@ export interface PlayerUpdate {
   bib: number;
   gender: Gender | null;
   category: string | null;
+  /** Every category played (own first). Left out: the server keeps the others still allowed. */
+  categories?: string[];
 }
 /** Points of one set: [first player, second player]; null = not entered yet. */
 export type SetScore = [number | null, number | null];

@@ -7,12 +7,14 @@ import { useToast } from '../../components/toast/toastContext.ts';
 import { Button } from '../../components/ui/Button.tsx';
 import { Field, Input, Select } from '../../components/ui/form.tsx';
 import { GENDERS } from '../../constants/catalog.ts';
+import { CategoryChecks } from '../../features/participants/CategoryChecks.tsx';
 import {
   codeOf,
   codeProblem,
   knownCode,
   MAX_CODE_LENGTH,
 } from '../../features/participants/delegations.ts';
+import { playedCategories } from '../../features/participants/pairs.ts';
 
 interface AddParticipantModalProps {
   open: boolean;
@@ -74,6 +76,8 @@ export function AddParticipantModal({
     category: defaultCategory,
   };
   const [form, setForm] = useState(empty);
+  // The older categories also played (checked); the own one always is.
+  const [others, setOthers] = useState<string[]>([]);
   const [errors, setErrors] = useState<FormErrors>({});
   const [saving, setSaving] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -117,6 +121,7 @@ export function AddParticipantModal({
       return;
     }
     setSaving(true);
+    const played = playedCategories(categories, form.category, others);
     let added: Player;
     try {
       added = await onAdd({
@@ -126,6 +131,7 @@ export function AddParticipantModal({
         ranking: form.ranking.trim() === '' ? null : Number(form.ranking),
         gender: GENDERS.find((option) => option.label === form.gender)?.value ?? null,
         category: form.category,
+        categories: played,
         individual: true,
       });
     } catch (failure) {
@@ -139,14 +145,15 @@ export function AddParticipantModal({
     }
     toast.success(
       'Jugador inscrito',
-      `${added.name} quedó inscrito con el Nr. ${String(added.bib)} (${form.category}).`,
+      `${added.name} quedó inscrito con el Nr. ${String(added.bib)} (${played.join(', ')}).`,
     );
     if (another) {
-      // Keep league, gender and category: the next player is often from the same list.
+      // Keep league, gender and categories: the next player is often from the same list.
       setForm((current) => ({ ...current, name: '', ranking: '' }));
       nameRef.current?.focus();
     } else {
       setForm(empty);
+      setOthers([]);
       onClose();
     }
   };
@@ -156,7 +163,7 @@ export function AddParticipantModal({
       open={open}
       onClose={close}
       title="Añadir jugador"
-      description="Individual. Los campos con * son obligatorios; el Nr. se asigna solo."
+      description="Individual. Los campos con * son obligatorios; el Nr. se asigna solo. Puede jugar su categoría y las mayores que marques."
     >
       <form
         onSubmit={(event) => {
@@ -259,6 +266,15 @@ export function AddParticipantModal({
             />
           </Field>
         </div>
+
+        <CategoryChecks
+          id="participant-categories"
+          categories={categories}
+          own={form.category}
+          chosen={others}
+          onChange={setOthers}
+          disabled={saving}
+        />
 
         <div className="flex flex-wrap justify-end gap-3 pt-2">
           <Button variant="ghost" onClick={close} disabled={saving}>

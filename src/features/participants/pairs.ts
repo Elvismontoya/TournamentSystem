@@ -22,6 +22,22 @@ export function categoryAge(category: string): number {
   return index === -1 ? CATEGORIES.length : index;
 }
 
+/**
+ * The other categories a player of `own` may sign up for: the tournament's not younger than
+ * theirs (nobody plays down), in the tournament's order.
+ */
+export const olderCategories = (categories: string[], own: string): string[] =>
+  categories.filter((category) => category !== own && categoryAge(category) >= categoryAge(own));
+
+/**
+ * The categories sent to the server for a player: the own one first, then the others chosen
+ * that are still allowed (in the tournament's order).
+ */
+export const playedCategories = (categories: string[], own: string, chosen: string[]): string[] => [
+  own,
+  ...olderCategories(categories, own).filter((name) => chosen.includes(name)),
+];
+
 /** A player's own category for a pair or team: Libre (Individual only) pairs up in Mayores. */
 export const groupedCategoryOf = (category: string): string =>
   category === FREE_CATEGORY ? 'Mayores' : category;

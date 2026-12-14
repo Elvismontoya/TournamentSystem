@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useEffect } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import {
   isPair,
@@ -591,6 +591,15 @@ function Groups({ competition, qualifiers }: { competition: CategoryView; qualif
 export function ReportPage() {
   const { data } = useOutletContext<Tournament>();
   const categories = reportCategories(data);
+  // "Guardar como PDF" names the file after the tab's title: libro-resultados-<tournament>
+  // (without the characters a file name can't have).
+  useEffect(() => {
+    const previous = document.title;
+    document.title = `libro-resultados-${data.name.replace(/[\\/:*?"<>|]+/g, ' ').trim()}`;
+    return () => {
+      document.title = previous;
+    };
+  }, [data.name]);
   return (
     <>
       <Cover data={data} />
