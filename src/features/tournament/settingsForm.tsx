@@ -24,6 +24,7 @@ import { FormatDiagram } from './FormatDiagram.tsx';
 import {
   MAX_TABLES,
   type FormLimits,
+  type FormProblem,
   type SetValue,
   type SettingsFormValues,
 } from './settingsFormValues.ts';
@@ -38,6 +39,33 @@ interface SectionProps {
   values: SettingsFormValues;
   set: SetValue;
   limits: FormLimits;
+  /** What is wrong and where (useFormProblem): that field shows it. */
+  problem?: FormProblem | null;
+}
+
+/** The message for `field` when it's the one in trouble. */
+const errorFor = (problem: FormProblem | null | undefined, field: FormProblem['field']) =>
+  problem?.field === field ? problem.message : undefined;
+
+/** A control in trouble: red and shaking (form.tsx), described by its message. */
+const invalidProps = (error: string | undefined, id: string) =>
+  error ? { 'aria-invalid': true as const, 'aria-describedby': `${id}-error` } : {};
+
+/**
+ * A group of options in trouble (cards, pills): it shakes and shows the message under it
+ * instead of its hint; `data-invalid` lets useFormProblem find it.
+ */
+function groupError(error: string | undefined, id: string) {
+  return {
+    fieldset: error
+      ? { 'data-invalid': true, 'aria-describedby': `${id}-error`, className: 'animate-shake' }
+      : { className: '' },
+    message: error ? (
+      <p id={`${id}-error`} className="mt-1.5 animate-unfold text-xs font-medium text-red-300">
+        {error}
+      </p>
+    ) : null,
+  };
 }
 
 /** value + onChange for a text input bound to `key`. */
@@ -81,6 +109,7 @@ function ChoiceCards({
   onChange,
   disabled = false,
   hint,
+  error,
   picture,
   text,
 }: {
@@ -92,12 +121,15 @@ function ChoiceCards({
   onChange: (value: string) => void;
   disabled?: boolean;
   hint?: string;
+  /** What is wrong (none chosen): shown under the cards instead of the hint. */
+  error?: string;
   picture: (item: CatalogItem, state: { checked: boolean; locked: boolean }) => ReactNode;
   /** A short line under the name. */
   text?: (item: CatalogItem) => string | undefined;
 }) {
+  const invalid = groupError(error, name);
   return (
-    <fieldset>
+    <fieldset {...invalid.fieldset}>
       <legend className="font-display text-sm font-medium text-neutral-300">
         {legend}
         <RequiredMark />
@@ -151,7 +183,7 @@ function ChoiceCards({
                 )}
               </span>
               {checked && (
-                <span className="absolute top-2 right-2 grid size-6 place-items-center rounded-full bg-primary-500 text-white shadow-md shadow-primary-500/40">
+                <span className="absolute top-2 right-2 grid size-6 animate-check place-items-center rounded-full bg-primary-500 text-white shadow-md shadow-primary-500/40">
                   <Check className="size-3.5" aria-hidden="true" />
                 </span>
               )}
@@ -159,7 +191,7 @@ function ChoiceCards({
           );
         })}
       </div>
-      {hint && <p className="mt-1.5 text-xs text-neutral-500">{hint}</p>}
+      {invalid.message ?? (hint && <p className="mt-1.5 text-xs text-neutral-500">{hint}</p>)}
     </fieldset>
   );
 }
@@ -205,21 +237,28 @@ function formatPicture(
  * branches, a dot for categories. Items not available yet are shown locked.
  */
 function CheckboxGroup({
+  id,
   legend,
   items,
   selected,
   onChange,
   hint,
+  error,
   allowAll = true,
 }: {
+  /** For the error message's id. */
+  id: string;
   legend: string;
   items: CatalogItem[];
   selected: string[];
   onChange: (selected: string[]) => void;
   hint?: string;
+  /** What is wrong (none chosen): shown under the pills instead of the hint. */
+  error?: string;
   /** Offer "Marcar todas" (when more than two can be chosen). */
   allowAll?: boolean;
 }) {
+  const invalid = groupError(error, id);
   // Keep the catalog order whatever the click order.
   const toggle = (name: string, checked: boolean) => {
     const next = new Set(selected);
@@ -231,7 +270,7 @@ function CheckboxGroup({
   const everyChosen = allAvailable.every((name) => selected.includes(name));
 
   return (
-    <fieldset>
+    <fieldset {...invalid.fieldset}>
       <div className="flex items-center justify-between gap-3">
         <legend className="font-display text-sm font-medium text-neutral-300">
           {legend}
@@ -299,10 +338,39 @@ function CheckboxGroup({
           );
         })}
       </div>
-      {hint && <p className="mt-1.5 text-xs text-neutral-500">{hint}</p>}
+      {invalid.message ?? (hint && <p className="mt-1.5 text-xs text-neutral-500">{hint}</p>)}
     </fieldset>
   );
 }
+
+/**
+ * The round mark of a yes/no option or of one choice among several, as the app's pills: a ring
+ * that fills blue when chosen, with a check that pops in (a dot for one choice among several).
+ * The native input stays, hidden (sr-only), next to it in the same label.
+ */
+function RoundMark({ checked, radio = false }: Readonly<{ checked: boolean; radio?: boolean }>) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`grid size-5 shrink-0 place-items-center rounded-full border transition-colors ${
+        checked
+          ? 'border-primary-400 bg-primary-500 text-white shadow-md shadow-primary-500/30'
+          : 'border-white/25 bg-neutral-950/40'
+      }`}
+    >
+      {checked &&
+        (radio ? (
+          <span className="size-2 animate-check rounded-full bg-white" />
+        ) : (
+          <Check className="size-3 animate-check" />
+        ))}
+    </span>
+  );
+}
+
+/** The label of a yes/no option with its round mark: a ring around it when focused by keyboard. */
+const roundOptionClass =
+  'flex w-fit items-center gap-3 rounded-full text-sm text-neutral-300 has-focus-visible:ring-2 has-focus-visible:ring-primary-400 has-focus-visible:ring-offset-4 has-focus-visible:ring-offset-neutral-900';
 
 /**
  * Step 1 / Configuración "General": name, sport, format, modalities, categories, dates, place.
@@ -315,8 +383,10 @@ export function GeneralFields({
   set,
   copiedFrom,
   formatLocked = false,
+  problem,
 }: Omit<SectionProps, 'limits'> & { copiedFrom?: string; formatLocked?: boolean }) {
   const id = (name: string) => `${idPrefix}-${name}`;
+  const error = (field: FormProblem['field']) => errorFor(problem, field);
   const copiedHint = copiedFrom ? `Copiado de «${copiedFrom}».` : undefined;
   const formatHint =
     copiedHint ??
@@ -327,13 +397,14 @@ export function GeneralFields({
         : undefined);
   return (
     <div className="flex flex-col gap-5">
-      <Field id={id('name')} label="Nombre del torneo" required>
+      <Field id={id('name')} label="Nombre del torneo" required error={error('name')}>
         <Input
           id={id('name')}
           type="text"
           maxLength={100}
           placeholder="Open Nacional de Tenis de Mesa 2026"
           {...textProps(values, set, 'name')}
+          {...invalidProps(error('name'), id('name'))}
         />
       </Field>
       <ChoiceCards
@@ -346,6 +417,7 @@ export function GeneralFields({
         }}
         disabled={copiedFrom !== undefined}
         hint={copiedHint}
+        error={error('sport')}
         picture={sportPicture}
       />
       <ChoiceCards
@@ -358,10 +430,12 @@ export function GeneralFields({
         }}
         disabled={copiedFrom !== undefined || formatLocked}
         hint={formatHint}
+        error={error('format')}
         picture={formatPicture}
         text={(item) => FORMAT_TEXT[item.name]}
       />
       <CheckboxGroup
+        id={id('modalities')}
         legend="Modalidad"
         items={MODALITIES}
         selected={values.modalities}
@@ -369,8 +443,10 @@ export function GeneralFields({
           set('modalities', selected);
         }}
         hint="Dobles y dobles mixtos se juegan por llave directa (sin grupos); equipos, por grupos y llaves, encuentro por encuentro."
+        error={error('modalities')}
       />
       <CheckboxGroup
+        id={id('categories')}
         legend="Categorías"
         items={CATEGORIES}
         selected={values.categories}
@@ -378,8 +454,11 @@ export function GeneralFields({
           set('categories', selected);
         }}
         hint="Marca todas las que juega el torneo: cada una juega aparte. Libre (integrado) es solo individual, con hombres y mujeres juntos, sea cual sea la rama."
+        error={error('categories')}
       />
       <CheckboxGroup
+        id={id('divisions')}
+        error={error('divisions')}
         legend="Rama"
         items={DIVISIONS.map((division) => ({
           id: division.value,
@@ -399,15 +478,21 @@ export function GeneralFields({
         hint="Masculino y femenino juegan aparte; en mixto juegan hombres y mujeres juntos."
       />
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field id={id('start')} label="Fecha de inicio" required>
-          <Input id={id('start')} type="date" {...textProps(values, set, 'startDate')} />
+        <Field id={id('start')} label="Fecha de inicio" required error={error('startDate')}>
+          <Input
+            id={id('start')}
+            type="date"
+            {...textProps(values, set, 'startDate')}
+            {...invalidProps(error('startDate'), id('start'))}
+          />
         </Field>
-        <Field id={id('end')} label="Fecha de fin">
+        <Field id={id('end')} label="Fecha de fin" error={error('endDate')}>
           <Input
             id={id('end')}
             type="date"
             min={values.startDate || undefined}
             {...textProps(values, set, 'endDate')}
+            {...invalidProps(error('endDate'), id('end'))}
           />
         </Field>
       </div>
@@ -426,6 +511,7 @@ export function GeneralFields({
           label="Cantidad de mesas"
           required
           hint="Mesas disponibles para jugar a la vez."
+          error={error('tables')}
         >
           <Input
             id={id('tables')}
@@ -435,6 +521,7 @@ export function GeneralFields({
             placeholder="8"
             aria-describedby={`${id('tables')}-hint`}
             {...textProps(values, set, 'tables')}
+            {...invalidProps(error('tables'), id('tables'))}
           />
         </Field>
       </div>
@@ -452,8 +539,9 @@ export function FormSubheading({ children }: { children: ReactNode }) {
 }
 
 /** Format: group size, qualifiers, seeds and the match for 3rd place (no limit of places). */
-export function FormatFields({ idPrefix, values, set, limits }: SectionProps) {
+export function FormatFields({ idPrefix, values, set, limits, problem }: SectionProps) {
   const id = (name: string) => `${idPrefix}-${name}`;
+  const sizeError = errorFor(problem, 'defaultGroupSize');
   return (
     <div className="flex flex-col gap-5">
       <div className="grid gap-5 sm:grid-cols-2">
@@ -462,6 +550,7 @@ export function FormatFields({ idPrefix, values, set, limits }: SectionProps) {
           label="Participantes por grupo"
           required
           hint={`De ${String(limits.minGroupSize)} a ${String(limits.maxGroupSize)}; tamaño sugerido al sortear.`}
+          error={sizeError}
         >
           <Input
             id={id('group-size')}
@@ -470,6 +559,7 @@ export function FormatFields({ idPrefix, values, set, limits }: SectionProps) {
             max={limits.maxGroupSize}
             aria-describedby={`${id('group-size')}-hint`}
             {...textProps(values, set, 'defaultGroupSize')}
+            {...invalidProps(sizeError, id('group-size'))}
           />
         </Field>
         <Field
@@ -491,19 +581,24 @@ export function FormatFields({ idPrefix, values, set, limits }: SectionProps) {
           />
         </Field>
       </div>
-      <label className="flex items-center gap-3 text-sm text-neutral-300">
+      <label className={`${roundOptionClass} cursor-pointer`}>
         <input
           type="checkbox"
           checked={values.seeded}
           onChange={(event) => {
             set('seeded', event.target.checked);
           }}
-          className="size-4 accent-primary-500"
+          className="sr-only"
         />
+        <RoundMark checked={values.seeded} />
         Usar el ranking para ubicar cabezas de serie en el sorteo
       </label>
       <div className="flex flex-col gap-1">
-        <label className="flex items-center gap-3 text-sm text-neutral-300">
+        <label
+          className={`${roundOptionClass} ${
+            limits.thirdPlaceLocked ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
+          }`}
+        >
           <input
             type="checkbox"
             checked={values.thirdPlaceMatch}
@@ -511,11 +606,12 @@ export function FormatFields({ idPrefix, values, set, limits }: SectionProps) {
             onChange={(event) => {
               set('thirdPlaceMatch', event.target.checked);
             }}
-            className="size-4 accent-primary-500"
+            className="sr-only"
           />
+          <RoundMark checked={values.thirdPlaceMatch} />
           Jugar partido por el 3.er puesto
         </label>
-        <p className="pl-7 text-xs text-neutral-500">
+        <p className="pl-8 text-xs text-neutral-500">
           {limits.thirdPlaceLocked
             ? 'Ya tiene resultados: bórralos en Partidos › Llaves para poder quitarlo.'
             : 'Lo juegan los perdedores de semifinal. Si no se juega, los dos comparten el 3.er puesto.'}
@@ -553,7 +649,7 @@ function TeamSystemField({ idPrefix, values, set, limits }: SectionProps) {
           return (
             <label
               key={system}
-              className={`flex gap-3 rounded-xl border p-3 text-sm transition-colors ${
+              className={`flex gap-3 rounded-xl border p-3 text-sm transition-colors has-focus-visible:ring-2 has-focus-visible:ring-primary-400 ${
                 checked ? 'border-primary-500/60 bg-primary-500/10' : 'border-neutral-700'
               } ${locked ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:border-neutral-500'}`}
             >
@@ -567,8 +663,9 @@ function TeamSystemField({ idPrefix, values, set, limits }: SectionProps) {
                 onChange={() => {
                   set('teamSystem', system);
                 }}
-                className="mt-0.5 size-4 accent-primary-500"
+                className="sr-only"
               />
+              <RoundMark checked={checked} radio />
               <span>
                 <span className="block font-medium text-white">{TEAM_SYSTEM_NAME[system]}</span>
                 <span id={id(`team-system-${system}`)} className="text-xs text-neutral-400">
@@ -631,7 +728,7 @@ export function MatchRulesFields({ idPrefix, values, set, limits }: SectionProps
             return (
               <label
                 key={option.value}
-                className={`flex gap-3 rounded-xl border p-3 text-sm transition-colors ${
+                className={`flex gap-3 rounded-xl border p-3 text-sm transition-colors has-focus-visible:ring-2 has-focus-visible:ring-primary-400 ${
                   checked ? 'border-primary-500/60 bg-primary-500/10' : 'border-neutral-700'
                 } ${locked ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:border-neutral-500'}`}
               >
@@ -645,8 +742,9 @@ export function MatchRulesFields({ idPrefix, values, set, limits }: SectionProps
                   onChange={() => {
                     set('scoring', option.value);
                   }}
-                  className="mt-0.5 size-4 accent-primary-500"
+                  className="sr-only"
                 />
+                <RoundMark checked={checked} radio />
                 <span>
                   <span className="block font-medium text-white">{option.title}</span>
                   <span id={id(`scoring-${option.value}`)} className="text-xs text-neutral-400">
@@ -687,24 +785,34 @@ export function MatchRulesFields({ idPrefix, values, set, limits }: SectionProps
 }
 
 /** Group table points per result. */
-export function GroupScoringFields({ idPrefix, values, set }: Omit<SectionProps, 'limits'>) {
+export function GroupScoringFields({
+  idPrefix,
+  values,
+  set,
+  problem,
+}: Omit<SectionProps, 'limits'>) {
   const id = (name: string) => `${idPrefix}-${name}`;
+  const fields = [
+    ['win', 'Victoria', 'pointsWin'],
+    ['loss', 'Derrota', 'pointsLoss'],
+    ['walkover', 'No presentado (W.O.)', 'pointsWalkover'],
+  ] as const;
   return (
     <div className="grid gap-5 sm:grid-cols-3">
-      <Field id={id('win')} label="Victoria" required>
-        <Input id={id('win')} type="number" min={0} {...textProps(values, set, 'pointsWin')} />
-      </Field>
-      <Field id={id('loss')} label="Derrota" required>
-        <Input id={id('loss')} type="number" min={0} {...textProps(values, set, 'pointsLoss')} />
-      </Field>
-      <Field id={id('walkover')} label="No presentado (W.O.)" required>
-        <Input
-          id={id('walkover')}
-          type="number"
-          min={0}
-          {...textProps(values, set, 'pointsWalkover')}
-        />
-      </Field>
+      {fields.map(([name, label, key]) => {
+        const error = errorFor(problem, key);
+        return (
+          <Field key={key} id={id(name)} label={label} required error={error}>
+            <Input
+              id={id(name)}
+              type="number"
+              min={0}
+              {...textProps(values, set, key)}
+              {...invalidProps(error, id(name))}
+            />
+          </Field>
+        );
+      })}
     </div>
   );
 }

@@ -161,32 +161,76 @@ export function withCopiedRules(
 /** Most tables a tournament can have (the server checks the same limit). */
 export const MAX_TABLES = 100;
 
+/**
+ * What is wrong in the form and where: the field (shown red, with the message under it) or
+ * `source`, the tournament the format is copied from (creation wizard).
+ */
+export interface FormProblem {
+  field: keyof SettingsFormValues | 'source';
+  message: string;
+}
+
+/** The general data's fields (step 1 of the wizard). */
+export const GENERAL_FIELDS: ReadonlySet<FormProblem['field']> = new Set([
+  'name',
+  'sport',
+  'format',
+  'modalities',
+  'categories',
+  'divisions',
+  'startDate',
+  'endDate',
+  'location',
+  'tables',
+]);
+
 /** First problem with the general data (step 1), or null. The server checks it again. */
-export function generalError(values: SettingsFormValues): string | null {
-  if (values.name.trim() === '') return 'Escribe el nombre del torneo.';
-  if (values.sport === '') return 'Elige el deporte.';
-  if (values.format === '') return 'Elige el formato.';
-  if (values.modalities.length === 0) return 'Elige al menos una modalidad.';
-  if (values.categories.length === 0) return 'Elige al menos una categoría.';
-  if (values.divisions.length === 0) return 'Elige la rama: Masculino, Femenino o Mixto.';
-  if (values.startDate === '') return 'Elige la fecha de inicio.';
+export function generalProblem(values: SettingsFormValues): FormProblem | null {
+  const problem = (field: FormProblem['field'], message: string) => ({ field, message });
+  if (values.name.trim() === '') return problem('name', 'Escribe el nombre del torneo.');
+  if (values.sport === '') return problem('sport', 'Elige el deporte.');
+  if (values.format === '') return problem('format', 'Elige el formato.');
+  if (values.modalities.length === 0) return problem('modalities', 'Elige al menos una modalidad.');
+  if (values.categories.length === 0) {
+    return problem('categories', 'Elige al menos una categoría.');
+  }
+  if (values.divisions.length === 0) {
+    return problem('divisions', 'Elige la rama: Masculino, Femenino o Mixto.');
+  }
+  if (values.startDate === '') return problem('startDate', 'Elige la fecha de inicio.');
   if (values.endDate !== '' && values.endDate < values.startDate) {
-    return 'La fecha de fin no puede ser anterior a la de inicio.';
+    return problem('endDate', 'La fecha de fin no puede ser anterior a la de inicio.');
   }
   const tables = Number(values.tables);
-  if (values.tables.trim() === '') return 'Escribe la cantidad de mesas.';
+  if (values.tables.trim() === '') return problem('tables', 'Escribe la cantidad de mesas.');
   if (!Number.isInteger(tables) || tables < 1 || tables > MAX_TABLES) {
-    return `La cantidad de mesas debe ser un número entero de 1 a ${String(MAX_TABLES)}.`;
+    return problem(
+      'tables',
+      `La cantidad de mesas debe ser un número entero de 1 a ${String(MAX_TABLES)}.`,
+    );
   }
   return null;
 }
 
+/**
+ * The whole numbers of the format and rules (step 2) typed in a field. Points per set and the
+ * margin are fixed (no field): settingsUpdateOf still checks them.
+ */
+const NUMBER_FIELDS = ['defaultGroupSize', 'pointsWin', 'pointsLoss', 'pointsWalkover'] as const;
+
+const isInteger = (value: string) => value.trim() !== '' && Number.isInteger(Number(value));
+
+/** First problem in the whole form (general data, then the numbers), or null. */
+export function settingsProblem(values: SettingsFormValues): FormProblem | null {
+  const general = generalProblem(values);
+  if (general) return general;
+  const wrong = NUMBER_FIELDS.find((field) => !isInteger(values[field]));
+  return wrong ? { field: wrong, message: 'Escribe un número entero.' } : null;
+}
+
 function integer(value: string, label: string): number {
-  const number = Number(value);
-  if (value.trim() === '' || !Number.isInteger(number)) {
-    throw new Error(`${label}: escribe un número entero.`);
-  }
-  return number;
+  if (!isInteger(value)) throw new Error(`${label}: escribe un número entero.`);
+  return Number(value);
 }
 
 /** Form → API body; throws Error with a message for the first number that isn't one. */

@@ -1,5 +1,5 @@
 import { Check, LoaderCircle, Lock, Trash2, TriangleAlert } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import { ApiError } from '../../api/client.ts';
 import type { SettingsUpdate } from '../../api/types.ts';
@@ -17,11 +17,13 @@ import {
 } from '../../features/tournament/settingsForm.tsx';
 import {
   formValuesOf,
-  generalError,
+  settingsProblem,
   settingsUpdateOf,
   type FormLimits,
+  type FormProblem,
   type SetValue,
 } from '../../features/tournament/settingsFormValues.ts';
+import { useFormProblem } from '../../features/tournament/useFormProblem.ts';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
 
 // Configuración: the same fields as the creation wizard (settingsForm), saved with
@@ -158,16 +160,23 @@ function SettingsForm() {
   const dirty = JSON.stringify(values) !== JSON.stringify(saved);
   const limits: FormLimits = settings;
 
+  // A field's problem: that field turns red, shakes and shows it (useFormProblem); the others
+  // (the server's) go in the box under the header.
+  const formRef = useRef<HTMLFormElement>(null);
+  const { problem, show, clear } = useFormProblem<FormProblem>(formRef);
+
   const set: SetValue = (key, value) => {
     setValues((current) => ({ ...current, [key]: value }));
     setSave({ status: 'idle' });
+    clear();
   };
-  const section = { idPrefix: 'settings', values, set, limits };
+  const section = { idPrefix: 'settings', values, set, limits, problem };
 
   const submit = async () => {
-    const missing = generalError(values);
-    if (missing) {
-      setSave({ status: 'error', message: missing });
+    const found = settingsProblem(values);
+    if (found) {
+      setSave({ status: 'idle' });
+      show(found);
       return;
     }
     let update: SettingsUpdate;
@@ -192,6 +201,7 @@ function SettingsForm() {
   return (
     <div className="flex flex-col gap-6">
       <form
+        ref={formRef}
         onSubmit={(event) => {
           event.preventDefault();
           void submit();
@@ -211,6 +221,7 @@ function SettingsForm() {
                   onClick={() => {
                     setValues(saved);
                     setSave({ status: 'idle' });
+                    clear();
                   }}
                 >
                   Descartar
@@ -253,6 +264,7 @@ function SettingsForm() {
             values={values}
             set={set}
             formatLocked={settings.formatLocked}
+            problem={problem}
           />
         </SettingsCard>
 
@@ -271,7 +283,7 @@ function SettingsForm() {
           title="Puntuación del grupo"
           text="Puntos en la tabla según el resultado. Se pueden cambiar en cualquier momento: la tabla se recalcula."
         >
-          <GroupScoringFields idPrefix="settings" values={values} set={set} />
+          <GroupScoringFields idPrefix="settings" values={values} set={set} problem={problem} />
         </SettingsCard>
 
         <SettingsCard

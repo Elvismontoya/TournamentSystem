@@ -10,7 +10,7 @@ import {
   TriangleAlert,
   type LucideIcon,
 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ApiError } from '../../api/client.ts';
 import { tournamentsApi } from '../../api/tournaments.ts';
@@ -30,14 +30,18 @@ import {
   TiebreakList,
 } from '../../features/tournament/settingsForm.tsx';
 import {
-  generalError,
+  GENERAL_FIELDS,
+  generalProblem,
   NEW_TOURNAMENT_LIMITS,
   newTournamentValues,
+  settingsProblem,
   settingsUpdateOf,
   withCopiedRules,
+  type FormProblem,
   type SettingsFormValues,
   type SetValue,
 } from '../../features/tournament/settingsFormValues.ts';
+import { useFormProblem } from '../../features/tournament/useFormProblem.ts';
 import {
   bestOfLabel,
   matchRuleText,
@@ -91,7 +95,7 @@ function Stepper({ step, copying }: { step: number; copying: boolean }) {
                 aria-hidden="true"
               >
                 {done ? (
-                  <Check className="size-4" />
+                  <Check className="size-4 animate-check" />
                 ) : copied ? (
                   <Copy className="size-4" />
                 ) : (
@@ -190,7 +194,7 @@ function ModeChoice({ mode, onChange }: { mode: Mode; onChange: (mode: Mode) => 
               </span>
               {checked && (
                 <Check
-                  className="absolute top-3 right-3 size-4 text-primary-300"
+                  className="absolute top-3 right-3 size-4 animate-check text-primary-300"
                   aria-hidden="true"
                 />
               )}
@@ -241,8 +245,9 @@ function CopiedRulesSummary({ source }: { source: TournamentData }) {
   );
 }
 
+// As the other fields (form.tsx): the border and the blue halo come in softly on focus.
 const selectClass =
-  'mt-1 block w-full rounded-xl border border-white/10 bg-neutral-950/60 px-3.5 py-2.5 text-sm text-neutral-100 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/30 focus:outline-none';
+  'mt-1 block w-full rounded-xl border border-white/10 bg-neutral-950/60 px-3.5 py-2.5 text-sm text-neutral-100 transition-[border-color,box-shadow,background-color] duration-200 ease-out hover:border-white/20 focus:border-primary-500 focus:bg-neutral-950/80 focus:ring-2 focus:ring-primary-500/30 focus:outline-none aria-invalid:animate-shake aria-invalid:border-red-500 aria-invalid:focus:ring-red-500/30';
 
 export function CreateTournamentModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const navigate = useNavigate();
@@ -253,15 +258,20 @@ export function CreateTournamentModal({ open, onClose }: { open: boolean; onClos
   const [sources, setSources] = useState<SourceList>({ status: 'idle' });
   const [source, setSource] = useState<TournamentData | null>(null);
   const [loadingSource, setLoadingSource] = useState(false);
+  // A problem that isn't a field's (a tournament that can't be read…): shown under the form.
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const copying = mode === 'copy';
+  // A field's problem: that field turns red, shakes and shows it (useFormProblem).
+  const formRef = useRef<HTMLFormElement>(null);
+  const { problem, show, clear } = useFormProblem<FormProblem>(formRef);
 
   const set: SetValue = (key, value) => {
     setValues((current) => ({ ...current, [key]: value }));
     setError(null);
+    clear();
   };
-  const section = { idPrefix: 'new', values, set, limits: NEW_TOURNAMENT_LIMITS };
+  const section = { idPrefix: 'new', values, set, limits: NEW_TOURNAMENT_LIMITS, problem };
 
   const close = () => {
     if (creating) return;
@@ -273,11 +283,13 @@ export function CreateTournamentModal({ open, onClose }: { open: boolean; onClos
     setSource(null);
     setSources({ status: 'idle' });
     setError(null);
+    clear();
   };
 
   const chooseMode = (next: Mode) => {
     setMode(next);
     setError(null);
+    clear();
     if (next === 'copy' && sources.status !== 'ready') {
       setSources({ status: 'loading' });
       tournamentsApi.list().then(
@@ -297,6 +309,7 @@ export function CreateTournamentModal({ open, onClose }: { open: boolean; onClos
 
   const chooseSource = (id: string) => {
     setError(null);
+    clear();
     if (id === '') {
       setSource(null);
       return;
@@ -321,24 +334,34 @@ export function CreateTournamentModal({ open, onClose }: { open: boolean; onClos
   };
 
   const next = () => {
-    const missing = generalError(values);
-    if (missing) {
-      setError(missing);
+    const found = generalProblem(values);
+    if (found) {
+      show(found);
       return;
     }
     setError(null);
+    clear();
     setStep(1);
   };
 
   const create = async () => {
     if (copying && !source) {
-      setError('Elige el torneo del que se copia el formato.');
+      show({ field: 'source', message: 'Elige el torneo del que se copia el formato.' });
       return;
     }
     const final = copying && source ? withCopiedRules(values, source) : values;
-    const missing = generalError(final);
-    if (missing) {
-      setError(missing);
+    const found = settingsProblem(final);
+    if (found) {
+      if (GENERAL_FIELDS.has(found.field)) {
+        // Shown on step 1, where that field is.
+        setStep(0);
+        show(found);
+      } else if (copying) {
+        // Copied rules aren't on screen: said under the form.
+        setError(found.message);
+      } else {
+        show(found);
+      }
       return;
     }
     let update;
@@ -388,6 +411,7 @@ export function CreateTournamentModal({ open, onClose }: { open: boolean; onClos
       }
     >
       <form
+        ref={formRef}
         onSubmit={(event) => {
           event.preventDefault();
           if (lastStep) void create();
@@ -435,6 +459,9 @@ export function CreateTournamentModal({ open, onClose }: { open: boolean; onClos
                           onChange={(event) => {
                             chooseSource(event.target.value);
                           }}
+                          {...(problem?.field === 'source'
+                            ? { 'aria-invalid': true, 'aria-describedby': 'copy-source-error' }
+                            : {})}
                           className={selectClass}
                         >
                           <option value="">Selecciona…</option>
@@ -446,6 +473,14 @@ export function CreateTournamentModal({ open, onClose }: { open: boolean; onClos
                           ))}
                         </select>
                       ))}
+                    {problem?.field === 'source' && (
+                      <p
+                        id="copy-source-error"
+                        className="mt-1 animate-unfold text-xs font-medium text-red-300"
+                      >
+                        {problem.message}
+                      </p>
+                    )}
                     {loadingSource && (
                       <p className="mt-2 flex items-center gap-2 text-sm text-neutral-400">
                         <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
@@ -468,6 +503,7 @@ export function CreateTournamentModal({ open, onClose }: { open: boolean; onClos
                   values={values}
                   set={set}
                   copiedFrom={copying && source ? source.name : undefined}
+                  problem={problem}
                 />
               </>
             ) : (
@@ -479,7 +515,7 @@ export function CreateTournamentModal({ open, onClose }: { open: boolean; onClos
                   <MatchRulesFields {...section} />
                 </StepSection>
                 <StepSection title="Puntuación del grupo">
-                  <GroupScoringFields idPrefix="new" values={values} set={set} />
+                  <GroupScoringFields idPrefix="new" values={values} set={set} problem={problem} />
                 </StepSection>
                 <StepSection title="Desempate">
                   <TiebreakList scoring={values.scoring} />
@@ -515,6 +551,7 @@ export function CreateTournamentModal({ open, onClose }: { open: boolean; onClos
               disabled={creating}
               onClick={() => {
                 setError(null);
+                clear();
                 setStep(0);
               }}
             >

@@ -7,7 +7,7 @@ import {
   Save,
   TriangleAlert,
 } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { profileApi, type Profile, type ProfileSummary } from '../../api/auth.ts';
 import { ApiError } from '../../api/client.ts';
@@ -21,6 +21,7 @@ import { PhotoBanner } from '../../components/ui/PhotoBanner.tsx';
 import { photo } from '../../components/ui/photos.ts';
 import { useAuth } from '../../features/auth/authContext.ts';
 import { initials } from '../../features/auth/initials.ts';
+import { useFormProblem } from '../../features/tournament/useFormProblem.ts';
 import type { AppLayoutContext } from '../../layouts/AppLayout.tsx';
 
 // Mi perfil: the logged-in organizer's own account. A summary of its tournaments, its name, its
@@ -28,6 +29,10 @@ import type { AppLayoutContext } from '../../layouts/AppLayout.tsx';
 
 const failureText = (failure: unknown, fallback: string) =>
   failure instanceof ApiError ? failure.message : fallback;
+
+/** A field in trouble: red and shaking (form.tsx), described by its message. */
+const invalid = (wrong: boolean, id: string) =>
+  wrong ? { 'aria-invalid': true as const, 'aria-describedby': `${id}-error` } : {};
 
 /** "1 torneo" / "3 torneos". */
 const plural = (count: number, one: string, many: string) =>
@@ -98,14 +103,23 @@ function AccountCard({ profile }: { profile: Profile }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const changed = name.trim().replace(/\s+/g, ' ') !== profile.user.name;
+  // A name too short: the field turns red, shakes and says it (useFormProblem).
+  const formRef = useRef<HTMLFormElement>(null);
+  const { problem, show, clear } = useFormProblem<{ field: 'name'; message: string }>(formRef);
 
   return (
     <Card className="flex flex-col gap-5">
       <CardTitle title="Datos de la cuenta" text="Tu nombre aparece en el menú de la cuenta." />
       <form
+        ref={formRef}
+        noValidate
         onSubmit={(event) => {
           event.preventDefault();
           if (saving || !changed) return;
+          if (name.trim().length < 2) {
+            show({ field: 'name', message: 'Escribe tu nombre (de 2 a 80 caracteres).' });
+            return;
+          }
           setSaving(true);
           setError(null);
           profileApi.rename(name).then(
@@ -123,7 +137,13 @@ function AccountCard({ profile }: { profile: Profile }) {
         }}
         className="space-y-5"
       >
-        <Field id="profile-name" label="Nombre" required hint="De 2 a 80 caracteres.">
+        <Field
+          id="profile-name"
+          label="Nombre"
+          required
+          hint="De 2 a 80 caracteres."
+          error={problem?.message}
+        >
           <Input
             id="profile-name"
             required
@@ -133,7 +153,9 @@ function AccountCard({ profile }: { profile: Profile }) {
             value={name}
             onChange={(event) => {
               setName(event.target.value);
+              clear();
             }}
+            {...invalid(problem !== null, 'profile-name')}
           />
         </Field>
         <Field
@@ -162,6 +184,14 @@ function PasswordCard({ onChanged }: { onChanged: () => void }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const mismatch = repeated !== '' && repeated !== password;
+  // A field missing or wrong: it turns red, shakes and says it (useFormProblem).
+  const formRef = useRef<HTMLFormElement>(null);
+  const { problem, show, clear } = useFormProblem<{
+    field: 'current' | 'password' | 'repeat';
+    message: string;
+  }>(formRef);
+  const errorOf = (field: 'current' | 'password' | 'repeat') =>
+    problem?.field === field ? problem.message : undefined;
 
   return (
     <Card className="flex flex-col gap-5">
@@ -170,9 +200,23 @@ function PasswordCard({ onChanged }: { onChanged: () => void }) {
         text="Al cambiarla se cierra la sesión en tus otros dispositivos; en este sigues dentro."
       />
       <form
+        ref={formRef}
+        noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          if (saving || mismatch) return;
+          if (saving) return;
+          if (current === '') {
+            show({ field: 'current', message: 'Escribe tu contraseña actual.' });
+            return;
+          }
+          if (password.length < 8) {
+            show({ field: 'password', message: 'La nueva debe tener 8 caracteres o más.' });
+            return;
+          }
+          if (repeated !== password) {
+            show({ field: 'repeat', message: 'No coincide con la nueva.' });
+            return;
+          }
           setSaving(true);
           setError(null);
           profileApi.changePassword(current, password).then(
@@ -197,7 +241,7 @@ function PasswordCard({ onChanged }: { onChanged: () => void }) {
         }}
         className="space-y-5"
       >
-        <Field id="profile-current" label="Contraseña actual" required>
+        <Field id="profile-current" label="Contraseña actual" required error={errorOf('current')}>
           <Input
             id="profile-current"
             type="password"
@@ -206,7 +250,9 @@ function PasswordCard({ onChanged }: { onChanged: () => void }) {
             value={current}
             onChange={(event) => {
               setCurrent(event.target.value);
+              clear();
             }}
+            {...invalid(errorOf('current') !== undefined, 'profile-current')}
           />
         </Field>
         <Field
@@ -214,6 +260,7 @@ function PasswordCard({ onChanged }: { onChanged: () => void }) {
           label="Contraseña nueva"
           required
           hint="De 8 caracteres o más."
+          error={errorOf('password')}
         >
           <Input
             id="profile-password"
@@ -224,14 +271,17 @@ function PasswordCard({ onChanged }: { onChanged: () => void }) {
             value={password}
             onChange={(event) => {
               setPassword(event.target.value);
+              clear();
             }}
+            {...invalid(errorOf('password') !== undefined, 'profile-password')}
           />
         </Field>
         <Field
           id="profile-repeat"
           label="Repite la contraseña nueva"
           required
-          error={mismatch ? 'No coincide con la nueva.' : undefined}
+          // While typing it only says it (no shake on every key); on saving it's marked too.
+          error={errorOf('repeat') ?? (mismatch ? 'No coincide con la nueva.' : undefined)}
         >
           <Input
             id="profile-repeat"
@@ -241,11 +291,13 @@ function PasswordCard({ onChanged }: { onChanged: () => void }) {
             value={repeated}
             onChange={(event) => {
               setRepeated(event.target.value);
+              clear();
             }}
+            {...invalid(errorOf('repeat') !== undefined, 'profile-repeat')}
           />
         </Field>
         {error && <Problem>{error}</Problem>}
-        <Button type="submit" disabled={saving || mismatch}>
+        <Button type="submit" disabled={saving}>
           <KeyRound className="size-4" aria-hidden="true" />
           {saving ? 'Guardando…' : 'Cambiar contraseña'}
         </Button>
