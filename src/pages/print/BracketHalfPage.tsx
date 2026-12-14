@@ -36,12 +36,22 @@ function toneOf(category: string): string {
   return 'bg-neutral-100';
 }
 
-/** A player (or where they come from) sitting on a line. */
+/** Height of a player's line, in mm. */
+const ROW_MM = 4.2;
+/** In the first column of a half of 64 (32 lines on a sheet): tighter, to fit inside. */
+const DENSE_ROW_MM = 2.8;
+
+/**
+ * A player (or where they come from) on a line: sitting on it or, the top one of a match
+ * (`lineAbove`), hanging under it, so both players of a match are inside its bracket.
+ */
 function PlayerLine({
   entrant,
   from,
   tone,
   position,
+  lineAbove = false,
+  rowMm = ROW_MM,
 }: {
   entrant: Entrant | Participant | null;
   /** Shown while the player isn't known ("1.º G3", "Ganador P5"). */
@@ -49,6 +59,8 @@ function PlayerLine({
   tone: string;
   /** Bracket position (first column only). */
   position?: number;
+  lineAbove?: boolean;
+  rowMm?: number;
 }) {
   const player =
     entrant === null
@@ -60,16 +72,17 @@ function PlayerLine({
         : entrant;
   const bye = entrant !== null && 'kind' in entrant && entrant.kind === 'bye';
   return (
-    <div className="flex items-end">
+    <div className={`flex ${lineAbove ? 'items-start' : 'items-end'}`}>
       {position !== undefined && (
-        <span className="w-[5mm] shrink-0 pr-1 text-right text-[8px] font-bold text-blue-700">
+        <span className="w-[5mm] shrink-0 pr-1 text-right text-[8px] leading-none font-bold text-blue-700">
           {position}
         </span>
       )}
       <div
-        className={`flex h-[4.2mm] min-w-0 flex-1 items-center gap-1 border-b border-black px-1 text-[8px] leading-none ${
-          player ? tone : ''
-        }`}
+        style={{ height: `${String(rowMm)}mm` }}
+        className={`flex min-w-0 flex-1 items-center gap-1 border-black px-1 text-[8px] leading-none ${
+          lineAbove ? 'border-t' : 'border-b'
+        } ${player ? tone : ''}`}
       >
         {player ? (
           <>
@@ -143,30 +156,43 @@ function scheduleNote(match: KnockoutMatchView | null | undefined): string {
 }
 
 /**
- * One match of a column: its two lines joined by the bracket, and its number with its day,
- * time and table in the gap between the lines (so they never overlap, however small the
- * pair: a bracket of 64 has 16 pairs per half).
+ * One match of a column: its two lines joined by the bracket, both players inside it (the
+ * top one under its line, `top` drawn with lineAbove; the bottom one on its line), and its
+ * number with its day, time and table in the middle, between them. `rowMm` is the players'
+ * line height (tighter in a half of 64: 16 matches on a sheet).
  */
 function MatchPair({
   number,
   match,
   top,
   bottom,
+  rowMm = ROW_MM,
 }: {
   number: number;
   match: KnockoutMatchView | null | undefined;
   top: ReactNode;
   bottom: ReactNode;
+  rowMm?: number;
 }) {
+  const dense = rowMm < ROW_MM;
   return (
     <div className="relative flex-1">
-      <div className="absolute inset-x-0 top-1/4 -translate-y-[4.2mm]">{top}</div>
-      <div className="absolute inset-x-0 top-3/4 -translate-y-[4.2mm]">{bottom}</div>
+      <div className="absolute inset-x-0 top-1/4">{top}</div>
+      <div
+        className="absolute inset-x-0 top-3/4"
+        style={{ transform: `translateY(-${String(rowMm)}mm)` }}
+      >
+        {bottom}
+      </div>
       {/* The bracket: from the top line down to the bottom one. */}
       <div className="absolute top-1/4 right-0 bottom-1/4 border-r border-black" />
-      {/* Between the top line (its bottom at 25%) and the bottom one (its top 4.2mm above 75%). */}
-      <div className="absolute top-[calc(50%-2.1mm)] left-[5mm] flex -translate-y-1/2 items-center gap-1 leading-none">
-        <span className="bg-[#ffc000] px-1 text-[7.5px] leading-[1.15] font-bold">{number}</span>
+      {/* In the middle, between the two players. */}
+      <div className="absolute top-1/2 left-[5mm] flex -translate-y-1/2 items-center gap-1 leading-none">
+        <span
+          className={`bg-[#ffc000] px-1 leading-[1.15] font-bold ${dense ? 'text-[6.5px]' : 'text-[7.5px]'}`}
+        >
+          {number}
+        </span>
         <span className="text-[6px] whitespace-nowrap text-red-600">{scheduleNote(match)}</span>
       </div>
     </div>
@@ -240,6 +266,7 @@ function FinalSheet({
                   entrant={final?.entrants[0] ?? null}
                   from={entrantSource(knockout, rounds - 1, 0, 0)}
                   tone={tone}
+                  lineAbove
                 />
               }
               bottom={
@@ -267,7 +294,7 @@ function FinalSheet({
         <div className="mx-auto mt-[20mm] w-[170mm]">
           <PlaceLabel>{third ? 'Tercer puesto:' : 'Terceros:'}</PlaceLabel>
           {third ? (
-            <div className="relative flex h-[22mm] w-[95mm] flex-col">
+            <div className="relative flex h-[28mm] w-[95mm] flex-col">
               <MatchPair
                 number={matchNumber(knockout, rounds - 1, 1)}
                 match={third}
@@ -276,6 +303,7 @@ function FinalSheet({
                     entrant={third.entrants[0]}
                     from={entrantSource(knockout, rounds - 1, 1, 0)}
                     tone={tone}
+                    lineAbove
                   />
                 }
                 bottom={
@@ -347,8 +375,18 @@ function BracketSheet({
   const matchAt = (round: number, index: number): KnockoutMatchView | undefined =>
     knockout.rounds[round]?.[index];
 
-  /** Line in column `column`, slot `slot` (relative to this part). */
-  const line = (column: number, slot: number): { node: ReactNode; note: ReactNode } => {
+  // A half of 64 has 32 lines on the sheet: the first column's are tighter to fit inside.
+  const firstRowMm = span >= 32 ? DENSE_ROW_MM : ROW_MM;
+
+  /**
+   * Line in column `column`, slot `slot` (relative to this part); the top one of a match hangs
+   * under its line (`lineAbove`).
+   */
+  const line = (
+    column: number,
+    slot: number,
+    lineAbove = false,
+  ): { node: ReactNode; note: ReactNode } => {
     if (column === 0) {
       const position = start + slot;
       const match = matchAt(0, Math.floor(position / 2));
@@ -360,6 +398,8 @@ function BracketSheet({
             from={entrantSource(knockout, 0, Math.floor(position / 2), side)}
             tone={tone}
             position={position + 1}
+            lineAbove={lineAbove}
+            rowMm={firstRowMm}
           />
         ),
         note: null,
@@ -374,6 +414,7 @@ function BracketSheet({
           entrant={match?.advances.kind === 'pending' ? null : (match?.advances ?? null)}
           from={`Ganador P${String(number)}`}
           tone={tone}
+          lineAbove={lineAbove}
         />
       ),
       note: match ? <ResultNote text={knockoutResultText(match)} /> : null,
@@ -393,7 +434,7 @@ function BracketSheet({
     <Sheet>
       <TitleBand title={`${view.category}${whole ? '' : ` · parte ${part}`}`} name={view.name} />
 
-      <div className={`mt-3 flex ${third || thirds.length > 0 ? 'h-[225mm]' : 'h-[245mm]'}`}>
+      <div className={`mt-3 flex ${third || thirds.length > 0 ? 'h-[218mm]' : 'h-[245mm]'}`}>
         {columns.map(({ column, pairs, first, name }) => (
           <div
             key={column}
@@ -402,13 +443,14 @@ function BracketSheet({
             <ColumnName>{name}</ColumnName>
             <div className="flex flex-1 flex-col">
               {Array.from({ length: pairs }, (_, pair) => {
-                const top = line(column, pair * 2);
+                const top = line(column, pair * 2, true);
                 const bottom = line(column, pair * 2 + 1);
                 return (
                   <MatchPair
                     key={pair}
                     number={matchNumber(knockout, column, first + pair)}
                     match={matchAt(column, first + pair)}
+                    rowMm={column === 0 ? firstRowMm : ROW_MM}
                     top={
                       <>
                         {top.node}
@@ -445,7 +487,7 @@ function BracketSheet({
         <div className="mt-2 ml-auto w-[70mm]">
           <PlaceLabel>{third ? 'Tercer puesto:' : 'Terceros:'}</PlaceLabel>
           {third ? (
-            <div className="relative flex h-[16mm] flex-col">
+            <div className="relative flex h-[23mm] flex-col">
               <MatchPair
                 number={matchNumber(knockout, rounds - 1, 1)}
                 match={third}
@@ -454,6 +496,7 @@ function BracketSheet({
                     entrant={third.entrants[0]}
                     from={entrantSource(knockout, rounds - 1, 1, 0)}
                     tone={tone}
+                    lineAbove
                   />
                 }
                 bottom={
