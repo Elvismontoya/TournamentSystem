@@ -309,6 +309,7 @@ export function PairsPage({ tournament }: { tournament: Tournament }) {
   return (
     <div className="page-stack">
       <SectionHeader
+        dock
         title="Parejas"
         text={`${modality}: ${String(total)} ${total === 1 ? 'pareja' : 'parejas'} en ${String(withPairs)} de ${String(cards.length)} categorías. Cada categoría${modality === 'Dobles' ? ' y rama' : ''} sortea su propia llave.`}
       >

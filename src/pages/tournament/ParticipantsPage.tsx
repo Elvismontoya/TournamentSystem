@@ -484,6 +484,7 @@ export function ParticipantsPage() {
   return (
     <div className="page-stack">
       <SectionHeader
+        dock
         title="Participantes"
         text={
           showAll

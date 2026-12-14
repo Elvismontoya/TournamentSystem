@@ -1,5 +1,5 @@
 import { Check, LoaderCircle, Lock, Trash2, TriangleAlert } from 'lucide-react';
-import { useRef, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import { ApiError } from '../../api/client.ts';
 import type { SettingsUpdate } from '../../api/types.ts';
@@ -161,6 +161,8 @@ function SettingsForm() {
   // A field's problem: that field turns red, shakes and shows it (useFormProblem); the others
   // (the server's) go in the box under the header.
   const formRef = useRef<HTMLFormElement>(null);
+  // «Guardar cambios» names the form: in the picker's band (scrolling) it is outside it.
+  const formId = useId();
   const { problem, show, clear } = useFormProblem<FormProblem>(formRef);
 
   const set: SetValue = (key, value) => {
@@ -199,6 +201,7 @@ function SettingsForm() {
   return (
     <div className="page-stack">
       <form
+        id={formId}
         ref={formRef}
         onSubmit={(event) => {
           event.preventDefault();
@@ -207,34 +210,33 @@ function SettingsForm() {
         className="page-stack"
         noValidate
       >
-        {/* Fixed under the top bar (h-16 + its border) and the competition picker while
-            scrolling: «Guardar cambios»
-            always at hand. */}
-        {/* Glass, not a solid band: the page's background shows through, blurred. */}
-        <div className="sticky top-[calc(65px+var(--picker-h,0px))] z-10 -mx-3 -my-3 rounded-2xl bg-canvas/60 px-3 py-3 backdrop-blur-xl">
-          <SectionHeader title="Configuración" text="Datos generales, formato y reglas del torneo.">
-            <div className="flex flex-wrap items-center gap-3">
-              {dirty && save.status !== 'saving' && (
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    setValues(saved);
-                    setSave({ status: 'idle' });
-                    clear();
-                  }}
-                >
-                  Descartar
-                </Button>
-              )}
-              <Button type="submit" disabled={!dirty || save.status === 'saving'}>
-                {save.status === 'saving' && (
-                  <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-                )}
-                Guardar cambios
-              </Button>
-            </div>
-          </SectionHeader>
-        </div>
+        {/* «Descartar» and «Guardar cambios» move into the competition picker's band while
+            scrolling, also on a phone: always at hand. In the band they are outside the form:
+            «Guardar» names it (form). */}
+        <SectionHeader
+          dock="always"
+          title="Configuración"
+          text="Datos generales, formato y reglas del torneo."
+        >
+          {dirty && save.status !== 'saving' && (
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setValues(saved);
+                setSave({ status: 'idle' });
+                clear();
+              }}
+            >
+              Descartar
+            </Button>
+          )}
+          <Button type="submit" form={formId} disabled={!dirty || save.status === 'saving'}>
+            {save.status === 'saving' && (
+              <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+            )}
+            Guardar cambios
+          </Button>
+        </SectionHeader>
 
         <div aria-live="polite">
           {save.status === 'error' && (

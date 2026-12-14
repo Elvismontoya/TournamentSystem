@@ -59,6 +59,7 @@ export function RankingPage() {
   return (
     <div className="page-stack">
       <SectionHeader
+        dock
         title="Clasificación final"
         text={
           byRounds

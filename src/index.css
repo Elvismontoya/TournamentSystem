@@ -83,6 +83,10 @@
   --animate-shake: shake 360ms ease-in-out;
   /* A check mark that appears pops in. */
   --animate-check: check 260ms var(--ease-out-soft) backwards;
+  /* A section's buttons rise into the competition picker's band, and sink out of it
+     (Dockable). */
+  --animate-dock-in: dock-in 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  --animate-dock-out: dock-out 220ms cubic-bezier(0.4, 0, 0.7, 0.2) forwards;
 
   @keyframes enter {
     from {
@@ -128,6 +132,20 @@
       transform: scale(1.2);
     }
   }
+  @keyframes dock-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+      filter: blur(2px);
+    }
+  }
+  @keyframes dock-out {
+    to {
+      opacity: 0;
+      transform: translateY(8px);
+      filter: blur(2px);
+    }
+  }
 }
 
 /* Under reduced motion everything appears at once. */
@@ -137,7 +155,9 @@
   .animate-slide-in,
   .animate-unfold,
   .animate-shake,
-  .animate-check {
+  .animate-check,
+  .animate-dock-in,
+  .animate-dock-out {
     animation: none;
   }
 }

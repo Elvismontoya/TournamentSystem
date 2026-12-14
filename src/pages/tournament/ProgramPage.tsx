@@ -453,47 +453,43 @@ export function ProgramPage() {
 
   return (
     <div className="page-stack">
-      {/* Stays under the top bar while the grid scrolls (as in Configuración): print and add a
-          day are always at hand. On a phone it scrolls away, as the bar of Grupos. */}
-      <div className="z-10 -mx-3 -my-3 sm:sticky sm:top-[calc(65px+var(--picker-h,0px))] rounded-2xl bg-canvas/60 px-3 py-3 backdrop-blur-xl">
-        {/* As in Grupos, Partidos and Llaves: icon and label. */}
-        <SectionHeader title="Programación" text="">
-          <div className="flex flex-wrap items-center gap-2">
-            {program.days.length > 0 && (
-              <button
-                type="button"
-                title="Imprimir programación"
-                onClick={() => {
-                  printInPage(printUrl(slug, competition, 'programacion'));
-                }}
-                className={toolButtonClass}
-              >
-                <Printer className="size-4" aria-hidden="true" />
-                Imprimir programación
-              </button>
-            )}
-            {canEdit && (
-              <button
-                type="button"
-                title="Agregar día"
-                onClick={() => {
-                  save({
-                    days: [
-                      ...program.days,
-                      { id: newId(), date: nextDate(program, settings.startDate), rows: [] },
-                    ],
-                  });
-                }}
-                // Blue: it is the page's main action.
-                className={toolPrimaryClass}
-              >
-                <CalendarPlus className="size-4" aria-hidden="true" />
-                Agregar día
-              </button>
-            )}
-          </div>
-        </SectionHeader>
-      </div>
+      {/* Print and add a day move into the competition picker's band while the grid scrolls
+          (dock): always at hand. On a phone they scroll away, as the bar of Grupos. As in
+          Grupos, Partidos and Llaves: icon and label. */}
+      <SectionHeader dock title="Programación" text="">
+        {program.days.length > 0 && (
+          <button
+            type="button"
+            title="Imprimir programación"
+            onClick={() => {
+              printInPage(printUrl(slug, competition, 'programacion'));
+            }}
+            className={toolButtonClass}
+          >
+            <Printer className="size-4" aria-hidden="true" />
+            Imprimir programación
+          </button>
+        )}
+        {canEdit && (
+          <button
+            type="button"
+            title="Agregar día"
+            onClick={() => {
+              save({
+                days: [
+                  ...program.days,
+                  { id: newId(), date: nextDate(program, settings.startDate), rows: [] },
+                ],
+              });
+            }}
+            // Blue: it is the page's main action.
+            className={toolPrimaryClass}
+          >
+            <CalendarPlus className="size-4" aria-hidden="true" />
+            Agregar día
+          </button>
+        )}
+      </SectionHeader>
 
       {canEdit && (
         <EventCode

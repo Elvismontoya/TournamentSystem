@@ -299,6 +299,7 @@ export function TeamsPage() {
   return (
     <div className="page-stack">
       <SectionHeader
+        dock
         title="Equipos"
         text={`${TEAM_SYSTEM_NAME[system]}: ${String(total)} ${total === 1 ? 'equipo' : 'equipos'} en ${String(withTeams)} de ${String(cards.length)} categorías. Cada categoría y rama sortea sus propios grupos.`}
       >

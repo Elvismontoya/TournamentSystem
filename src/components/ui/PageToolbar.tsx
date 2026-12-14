@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Dockable } from './Dockable.tsx';
 
 /** "12 de 40 partidos jugados": goes in the section header of Grupos, Partidos and Llaves. */
 export function PlayedCounter({ played, total }: { played: number; total: number }) {
@@ -12,11 +13,10 @@ export function PlayedCounter({ played, total }: { played: number; total: number
 
 /**
  * The bar under the section header of Grupos, Partidos and Llaves, the same in all three: on
- * the left a filter or a note, on the right the actions and then the search. From sm up it
- * stays under the top bar (h-16 + its border) and the competition picker (--picker-h, set by
- * TournamentLayout) while scrolling; on a phone it scrolls away,
- * since its rows of buttons would cover a good part of the screen. The strip itself is
- * see-through and lets clicks pass, only its contents take them.
+ * the left a filter or a note, on the right the actions and then the search. From sm up, the
+ * actions and the search move into the competition picker's band when the page scrolls them up
+ * to it (Dockable). The strip itself is see-through and lets clicks pass, only its contents
+ * take them.
  */
 export function PageToolbar({
   start,
@@ -28,17 +28,21 @@ export function PageToolbar({
   search?: ReactNode;
 }) {
   return (
-    <div className="pointer-events-none z-10 -my-3 sm:sticky sm:top-[calc(65px+var(--picker-h,0px))] flex flex-wrap items-center justify-between gap-3 py-3 [&_input]:shadow-lg [&_input]:shadow-black/40">
+    <div className="pointer-events-none -my-3 flex flex-wrap items-center justify-between gap-3 py-3">
       <div className="pointer-events-auto">{start}</div>
-      {/* On the right, also when it doesn't fit beside the filter and goes to its own row. */}
-      <div className="ml-auto flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
-        {actions && (
-          <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-2">
-            {actions}
-          </div>
-        )}
-        {search && <div className="pointer-events-auto min-w-0 flex-1 sm:flex-none">{search}</div>}
-      </div>
+      {(actions ?? search) && (
+        // On the right, also when it doesn't fit beside the filter and goes to its own row.
+        <Dockable className="ml-auto flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
+          {actions && (
+            <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-2">
+              {actions}
+            </div>
+          )}
+          {search && (
+            <div className="pointer-events-auto min-w-0 flex-1 sm:flex-none">{search}</div>
+          )}
+        </Dockable>
+      )}
     </div>
   );
 }

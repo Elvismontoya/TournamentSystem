@@ -20,7 +20,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { TEAM_MODALITY, type PlayedModality } from '../api/types.ts';
-import { Fragment, useEffect, useRef } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Link,
   NavLink,
@@ -46,6 +46,7 @@ import { CompetitionPicker } from '../features/tournament/CompetitionPicker.tsx'
 import { STATUS_LABEL, tournamentStatus } from '../features/tournament/progress.ts';
 import { dateRangeText } from '../features/tournament/settingsText.ts';
 import { useTournament } from '../features/tournament/useTournament.ts';
+import { ToolbarDockContext, type ToolbarDock } from './toolbarDock.ts';
 
 // The dashboard works for any sport. Everything comes from the API (TournamentSystem-backend);
 // the header details are the ones saved in Configuración.
@@ -160,8 +161,9 @@ function TournamentPages() {
       behavior: 'smooth',
     });
   }, [pathname, state.status]);
-  // The competition picker stays under the top bar while scrolling; the sections' own sticky
-  // toolbars go under it: its height (it wraps on a phone) is --picker-h on the content.
+  // The competition picker stays under the top bar while scrolling; the sections' menu (lg,
+  // sticky) goes under it: its height (it wraps, and grows with docked buttons) is --picker-h
+  // on the content.
   const contentRef = useRef<HTMLDivElement>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -180,6 +182,12 @@ function TournamentPages() {
       observer.disconnect();
     };
   }, [onSummary, state.status]);
+  // The room on the picker's right, where a section's toolbar docks (see PageToolbar).
+  const [dockSlot, setDockSlot] = useState<HTMLDivElement | null>(null);
+  const dock = useMemo<ToolbarDock | null>(
+    () => (dockSlot ? { band: pickerRef, slot: dockSlot } : null),
+    [dockSlot],
+  );
 
   if (state.status === 'loading') return <TournamentLoading />;
 
@@ -243,131 +251,141 @@ function TournamentPages() {
         </div>
       </PhotoBanner>
 
-      <div ref={contentRef} className="page-container pb-16 sm:pb-24">
-        {/* Each category and division plays its own competition: every section shows the chosen
-          one (but the summary, which is the whole tournament's). It stays under the top bar
-          (h-16 + its border) while scrolling. */}
-        {!onSummary && (
-          <div
-            ref={pickerRef}
-            className="sticky top-[65px] z-[15] -mx-3 mt-3 rounded-2xl bg-canvas/60 px-3 py-3 backdrop-blur-xl"
-          >
+      {/* Each category and division plays its own competition: every section shows the chosen
+          one (but the summary, which is the whole tournament's). A strip from edge to edge, up
+          over the banner's faded bottom, that stays under the top bar (h-16 + its border) while
+          scrolling (until the end of <main>). On its right, once scrolled up to it, the section's
+          toolbar: print, search… (empty and hidden the rest of the time). */}
+      {!onSummary && (
+        <div
+          ref={pickerRef}
+          className="sticky top-[65px] z-[15] -mt-6 bg-canvas/60 py-3 backdrop-blur-xl sm:-mt-8"
+        >
+          <div className="page-container flex flex-wrap items-center gap-x-4 gap-y-2">
             <CompetitionPicker tournament={tournament} />
-          </div>
-        )}
-
-        <div className="mt-8 flex flex-col gap-8 sm:mt-10 lg:flex-row lg:gap-10 2xl:gap-14">
-          <nav
-            aria-label="Secciones del torneo"
-            ref={sectionsRef}
-            className="relative -mx-4 flex shrink-0 gap-1.5 overflow-x-auto border-b border-white/10 px-4 pb-3 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:sticky lg:top-[calc(6rem+var(--picker-h,0px))] lg:mx-0 lg:w-48 lg:flex-col lg:self-start lg:overflow-visible lg:border-0 lg:p-0 [&::-webkit-scrollbar]:hidden"
-          >
-            {/* The section shown: the blue pill slides to it (not to Partidos › Grupos/Llaves). */}
-            <SegmentedIndicator
-              active={pathname}
-              selector=':scope > [aria-current="page"]'
-              className="bg-primary-600 shadow-lg shadow-primary-600/30"
-            />
-            {/* Configuración is only for the organizer. */}
-            {sectionsFor(tournament.view.competition.modality, onSummary)
-              .filter(({ to }) => tournament.canEdit || to !== 'configuracion')
-              .map(({ to, label, icon: Icon }) => (
-                <Fragment key={to}>
-                  <NavLink
-                    to={to}
-                    end={to === '.'}
-                    viewTransition
-                    className={({ isActive }) =>
-                      `relative flex shrink-0 items-center gap-3 rounded-full px-4 py-2.5 font-display text-xs font-semibold tracking-wider uppercase transition-colors ${
-                        isActive
-                          ? 'text-white'
-                          : 'text-neutral-400 hover:bg-white/10 hover:text-white'
-                      }`
-                    }
-                  >
-                    <Icon className="size-4.5 shrink-0" aria-hidden="true" />
-                    {label}
-                  </NavLink>
-                  {/* Partidos › Grupos and Partidos › Llaves (doubles: only Llaves). On a
-                    computer, a tree hanging from Partidos: a guide line under its icon, the
-                    phase shown marked on it. On a phone, small pills, only while in Partidos. */}
-                  {to === 'partidos' && !onSummary && (
-                    <div
-                      role="group"
-                      aria-label="Fases de partidos"
-                      className={`${onMatches ? 'flex' : 'hidden lg:flex'} shrink-0 gap-1 lg:-mt-0.5 lg:mb-1 lg:ml-[25px] lg:flex-col lg:gap-0.5 lg:border-l lg:border-white/10 lg:pl-3`}
-                    >
-                      {matchPhasesOf(tournament.view).map((phase) => (
-                        <NavLink
-                          key={phase}
-                          to={`partidos/${phase}`}
-                          viewTransition
-                          className={({ isActive }) =>
-                            `relative flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 font-display text-[11px] font-semibold tracking-wider uppercase transition-colors lg:rounded-lg lg:before:absolute lg:before:top-1/2 lg:before:-left-[13.5px] lg:before:h-4 lg:before:w-0.5 lg:before:-translate-y-1/2 lg:before:rounded-full lg:before:transition-colors ${
-                              isActive
-                                ? 'bg-primary-500/20 text-primary-200 lg:bg-white/5 lg:text-white lg:before:bg-primary-400'
-                                : 'text-neutral-500 hover:bg-white/10 hover:text-white lg:before:bg-transparent'
-                            }`
-                          }
-                        >
-                          <span
-                            className="size-1.5 rounded-full bg-current lg:hidden"
-                            aria-hidden="true"
-                          />
-                          {MATCH_PHASE_LABEL[phase]}
-                        </NavLink>
-                      ))}
-                    </div>
-                  )}
-                </Fragment>
-              ))}
-          </nav>
-
-          <div className="min-w-0 flex-1">
-            {tournament.actionError && (
-              <p
-                role="alert"
-                className="mb-4 flex items-start gap-2 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200"
-              >
-                <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                <span className="flex-1">{tournament.actionError}</span>
-                <button
-                  type="button"
-                  onClick={tournament.dismissActionError}
-                  aria-label="Cerrar aviso"
-                  className="rounded p-0.5 text-red-300 hover:bg-red-500/20"
-                >
-                  <X className="size-4" aria-hidden="true" />
-                </button>
-              </p>
-            )}
-            {/* The content enters once when the competition changes. A tab change crossfades it
-              with a view transition (its own name, so only it fades); without view
-              transitions it enters again instead. */}
             <div
-              key={
-                VIEW_TRANSITIONS
-                  ? tournament.view.category
-                  : `${pathname}|${tournament.view.category}`
-              }
-              className="animate-enter [view-transition-name:tournament-content]"
-            >
-              <Outlet context={tournament} />
-            </div>
-            {/* Each competition (category + division) celebrates its champion when its final is
-              played, whichever section is open. */}
-            <ChampionCelebrationHost
-              competition={tournament.view.category}
-              label={[
-                tournament.view.competition.modality,
-                tournament.view.competition.category,
-                tournament.view.competition.division,
-              ].join(' · ')}
-              champion={tournament.view.champion}
+              ref={setDockSlot}
+              className="ml-auto flex flex-wrap items-center justify-end gap-2 empty:hidden"
             />
           </div>
         </div>
-      </div>
+      )}
+
+      <ToolbarDockContext value={onSummary ? null : dock}>
+        <div ref={contentRef} className="page-container pb-16 sm:pb-24">
+          <div className="mt-8 flex flex-col gap-8 sm:mt-10 lg:flex-row lg:gap-10 2xl:gap-14">
+            <nav
+              aria-label="Secciones del torneo"
+              ref={sectionsRef}
+              className="relative -mx-4 flex shrink-0 gap-1.5 overflow-x-auto border-b border-white/10 px-4 pb-3 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:sticky lg:top-[calc(6rem+var(--picker-h,0px))] lg:mx-0 lg:w-48 lg:flex-col lg:self-start lg:overflow-visible lg:border-0 lg:p-0 [&::-webkit-scrollbar]:hidden"
+            >
+              {/* The section shown: the blue pill slides to it (not to Partidos › Grupos/Llaves). */}
+              <SegmentedIndicator
+                active={pathname}
+                selector=':scope > [aria-current="page"]'
+                className="bg-primary-600 shadow-lg shadow-primary-600/30"
+              />
+              {/* Configuración is only for the organizer. */}
+              {sectionsFor(tournament.view.competition.modality, onSummary)
+                .filter(({ to }) => tournament.canEdit || to !== 'configuracion')
+                .map(({ to, label, icon: Icon }) => (
+                  <Fragment key={to}>
+                    <NavLink
+                      to={to}
+                      end={to === '.'}
+                      viewTransition
+                      className={({ isActive }) =>
+                        `relative flex shrink-0 items-center gap-3 rounded-full px-4 py-2.5 font-display text-xs font-semibold tracking-wider uppercase transition-colors ${
+                          isActive
+                            ? 'text-white'
+                            : 'text-neutral-400 hover:bg-white/10 hover:text-white'
+                        }`
+                      }
+                    >
+                      <Icon className="size-4.5 shrink-0" aria-hidden="true" />
+                      {label}
+                    </NavLink>
+                    {/* Partidos › Grupos and Partidos › Llaves (doubles: only Llaves). On a
+                    computer, a tree hanging from Partidos: a guide line under its icon, the
+                    phase shown marked on it. On a phone, small pills, only while in Partidos. */}
+                    {to === 'partidos' && !onSummary && (
+                      <div
+                        role="group"
+                        aria-label="Fases de partidos"
+                        className={`${onMatches ? 'flex' : 'hidden lg:flex'} shrink-0 gap-1 lg:-mt-0.5 lg:mb-1 lg:ml-[25px] lg:flex-col lg:gap-0.5 lg:border-l lg:border-white/10 lg:pl-3`}
+                      >
+                        {matchPhasesOf(tournament.view).map((phase) => (
+                          <NavLink
+                            key={phase}
+                            to={`partidos/${phase}`}
+                            viewTransition
+                            className={({ isActive }) =>
+                              `relative flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 font-display text-[11px] font-semibold tracking-wider uppercase transition-colors lg:rounded-lg lg:before:absolute lg:before:top-1/2 lg:before:-left-[13.5px] lg:before:h-4 lg:before:w-0.5 lg:before:-translate-y-1/2 lg:before:rounded-full lg:before:transition-colors ${
+                                isActive
+                                  ? 'bg-primary-500/20 text-primary-200 lg:bg-white/5 lg:text-white lg:before:bg-primary-400'
+                                  : 'text-neutral-500 hover:bg-white/10 hover:text-white lg:before:bg-transparent'
+                              }`
+                            }
+                          >
+                            <span
+                              className="size-1.5 rounded-full bg-current lg:hidden"
+                              aria-hidden="true"
+                            />
+                            {MATCH_PHASE_LABEL[phase]}
+                          </NavLink>
+                        ))}
+                      </div>
+                    )}
+                  </Fragment>
+                ))}
+            </nav>
+
+            <div className="min-w-0 flex-1">
+              {tournament.actionError && (
+                <p
+                  role="alert"
+                  className="mb-4 flex items-start gap-2 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200"
+                >
+                  <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                  <span className="flex-1">{tournament.actionError}</span>
+                  <button
+                    type="button"
+                    onClick={tournament.dismissActionError}
+                    aria-label="Cerrar aviso"
+                    className="rounded p-0.5 text-red-300 hover:bg-red-500/20"
+                  >
+                    <X className="size-4" aria-hidden="true" />
+                  </button>
+                </p>
+              )}
+              {/* The content enters once when the competition changes. A tab change crossfades it
+              with a view transition (its own name, so only it fades); without view
+              transitions it enters again instead. */}
+              <div
+                key={
+                  VIEW_TRANSITIONS
+                    ? tournament.view.category
+                    : `${pathname}|${tournament.view.category}`
+                }
+                className="animate-enter [view-transition-name:tournament-content]"
+              >
+                <Outlet context={tournament} />
+              </div>
+              {/* Each competition (category + division) celebrates its champion when its final is
+              played, whichever section is open. */}
+              <ChampionCelebrationHost
+                competition={tournament.view.category}
+                label={[
+                  tournament.view.competition.modality,
+                  tournament.view.competition.category,
+                  tournament.view.competition.division,
+                ].join(' · ')}
+                champion={tournament.view.champion}
+              />
+            </div>
+          </div>
+        </div>
+      </ToolbarDockContext>
     </>
   );
 }
