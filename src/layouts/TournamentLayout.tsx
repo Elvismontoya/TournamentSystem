@@ -52,8 +52,8 @@ import { useTournament } from '../features/tournament/useTournament.ts';
 
 const SECTIONS: { to: string; label: string; icon: LucideIcon }[] = [
   { to: '.', label: 'Resumen', icon: LayoutDashboard },
-  { to: 'programacion', label: 'Programación', icon: CalendarClock },
   { to: 'participantes', label: 'Participantes', icon: Users },
+  { to: 'programacion', label: 'Programación', icon: CalendarClock },
   { to: 'grupos', label: 'Grupos', icon: ListOrdered },
   { to: 'partidos', label: 'Partidos', icon: CalendarDays },
   { to: 'llaves', label: 'Sortear llaves', icon: Network },
