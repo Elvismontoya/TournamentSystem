@@ -284,7 +284,8 @@ export function ImportParticipantsModal({
             <strong className="text-neutral-200">LIGA</strong> (o CÓDIGO) ·{' '}
             <strong className="text-neutral-200">GÉNERO</strong> (F/M) ·{' '}
             <strong className="text-neutral-200">RK_POINTS</strong> (ranking) ·{' '}
-            <strong className="text-neutral-200">CATEG</strong> (JUVENIL = U15, PREJUVENIL = U13) ·{' '}
+            <strong className="text-neutral-200">CATEG o CATEGORÍA PROPIA DEL JUGADOR</strong> (su
+            categoría por edad; JUVENIL = U15, PREJUVENIL = U13) ·{' '}
             <strong className="text-neutral-200">IND</strong> (X) ·{' '}
             <strong className="text-neutral-200">DB</strong> (pareja de dobles: DM1, DF1…) ·{' '}
             <strong className="text-neutral-200">DX</strong> (pareja de mixtos: DX1…) ·{' '}
@@ -618,7 +619,7 @@ export function ImportParticipantsModal({
             onClick={() => {
               setDownloading(true);
               setImportError(null);
-              downloadTemplate(templateLeagues(registered), categories)
+              downloadTemplate(templateLeagues(registered))
                 .catch(() => {
                   setImportError('No se pudo descargar la plantilla.');
                 })

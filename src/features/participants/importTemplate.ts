@@ -2,10 +2,13 @@
 // so it goes first) with light-blue headers and lists to choose from (LIGA, GÉNERO, IND,
 // CATEG), the sheet "Ligas" with the leagues to choose (the usual ones plus the tournament's;
 // more can be added there) and the sheet "Ejemplo" with filled rows. CÓDIGO fills itself from
-// the league chosen. ExcelJS (MIT) writes it; it is loaded only when the template is downloaded.
+// the league chosen; one column per category (all of them: the same template for every
+// tournament) takes an X to sign a player up for it too, besides their own. ExcelJS (MIT)
+// writes it; it is loaded only when the template is downloaded.
 
 import type * as ExcelJS from 'exceljs';
 import type { Player } from '../../api/types.ts';
+import { CATEGORIES } from '../../constants/catalog.ts';
 import { nameKey } from './delegations.ts';
 
 export interface League {
@@ -71,9 +74,10 @@ const HEADERS = [
   'DB',
   'DX',
   'TEAM',
-  'CATEG',
+  // The player's own category (the import also reads it as CATEG); the others take an X.
+  'CATEGORÍA PROPIA DEL JUGADOR',
 ] as const;
-const WIDTHS = [10, 34, 34, 16, 10, 12, 7, 9, 9, 9, 10];
+const WIDTHS = [10, 34, 34, 16, 10, 12, 7, 9, 9, 9, 32];
 /** What each header explains (a note on its cell). */
 const NOTES: Partial<Record<(typeof HEADERS)[number], string>> = {
   NUMBER: 'Nr. del jugador en el torneo (opcional: si falta, se pone el siguiente).',
@@ -85,25 +89,105 @@ const NOTES: Partial<Record<(typeof HEADERS)[number], string>> = {
   DB: 'Etiqueta de la pareja de dobles (DF1, DM1…): los dos jugadores llevan la misma.',
   DX: 'Etiqueta de la pareja de mixtos (DX1…): los dos jugadores llevan la misma.',
   TEAM: 'Código del equipo: los del mismo equipo llevan el mismo.',
-  CATEG:
-    'Categoría del jugador. Libre (integrado) no es Mayores: hombres y mujeres juntos, solo en individual.',
+  'CATEGORÍA PROPIA DEL JUGADOR':
+    'Su categoría por edad. Las otras en las que también juega van con X en las columnas de la derecha. Libre (integrado) no es Mayores: hombres y mujeres juntos, solo en individual.',
 };
+
+/** What a category column (an X: also plays it) explains. */
+const SIGN_UP_NOTE =
+  'X si también juega esta categoría (en individual), además de la suya (categoría propia). Solo una categoría igual o mayor que la suya.';
+const SIGN_UP_WIDTH = 10;
+
+/** Category columns of the example: the X signs them up for that category too. */
+const EXAMPLE_SIGN_UPS = ['U21', 'MAYORES', 'LIBRE'];
 
 /**
  * Example of each column: Vanesa and Sara play doubles (DF1), Vanesa and Martín mixed doubles
- * (DX1), the three women a team (101; Laura only that, no X in IND).
+ * (DX1), the three women a team (101; Laura only that, no X in IND). Sara also plays U21, and
+ * Martín Mayores and Libre.
  */
 const EXAMPLE_ROWS = [
-  ['1', 'Vanesa Mazo Cardona', 'AMAGÁ', 'AMAGÁ', 'F', '', 'X', 'DF1', 'DX1', '101', 'U19'],
-  ['2', 'Martín Puerta Cortes', 'AMAGÁ', 'AMAGÁ', 'M', '1500', 'X', '', 'DX1', '', 'U19'],
-  ['3', 'Sara Gómez Ríos', 'AMAGÁ', 'AMAGÁ', 'F', '1200', 'X', 'DF1', '', '101', 'U19'],
-  ['4', 'Laura Restrepo Vélez', 'AMAGÁ', 'AMAGÁ', 'F', '1000', '', '', '', '101', 'U19'],
+  [
+    '1',
+    'Vanesa Mazo Cardona',
+    'AMAGÁ',
+    'AMAGÁ',
+    'F',
+    '',
+    'X',
+    'DF1',
+    'DX1',
+    '101',
+    'U19',
+    '',
+    '',
+    '',
+  ],
+  [
+    '2',
+    'Martín Puerta Cortes',
+    'AMAGÁ',
+    'AMAGÁ',
+    'M',
+    '1500',
+    'X',
+    '',
+    'DX1',
+    '',
+    'U19',
+    '',
+    'X',
+    'X',
+  ],
+  [
+    '3',
+    'Sara Gómez Ríos',
+    'AMAGÁ',
+    'AMAGÁ',
+    'F',
+    '1200',
+    'X',
+    'DF1',
+    '',
+    '101',
+    'U19',
+    'X',
+    '',
+    '',
+  ],
+  [
+    '4',
+    'Laura Restrepo Vélez',
+    'AMAGÁ',
+    'AMAGÁ',
+    'F',
+    '1000',
+    '',
+    '',
+    '',
+    '101',
+    'U19',
+    '',
+    '',
+    '',
+  ],
 ];
 
 /** Rows of "Jugadores" with the lists and the CÓDIGO formula. */
 const PLAYER_ROWS = 400;
 const LIGHT_BLUE = 'FFBDD7EE';
+/** The own category's header: a stronger blue, apart from the categories with an X. */
+const OWN_CATEGORY_BLUE = 'FF9BC2E6';
 const BORDER_GRAY = 'FF9DB3C8';
+
+/** Marks the own category's header (a stronger blue). */
+function markOwnCategory(sheet: ExcelJS.Worksheet) {
+  sheet.getCell(1, HEADERS.length).fill = {
+    type: 'pattern',
+    pattern: 'solid',
+    fgColor: { argb: OWN_CATEGORY_BLUE },
+  };
+}
 
 /**
  * The template's leagues: the usual ones and the tournament's, each once (compared ignoring
@@ -164,20 +248,29 @@ function listValidation(formula: string, error: string, strict = true): ExcelJS.
   };
 }
 
-/** Downloads the template, with the given leagues and the tournament's categories. */
-export async function downloadTemplate(leagues: League[], categories: string[]) {
+/** Downloads the template, with the given leagues and every category. */
+export async function downloadTemplate(leagues: League[]) {
   const mod: typeof ExcelJS & { default?: typeof ExcelJS } = await import('exceljs');
   const { Workbook } = mod.default ?? mod;
   const book = new Workbook();
   // Excel computes CÓDIGO (the formulas) when the file is opened.
   book.calcProperties.fullCalcOnLoad = true;
 
+  // One column per category of the catalog (the same template for every tournament): an X
+  // signs the player up for it too. Titled with the category's name, as the import finds them
+  // (U13, MAYORES…); the import ignores (with a notice) the ones the tournament doesn't play.
+  const categories = CATEGORIES.map((item) => item.name);
+  const signUps = categories.map((name) => name.toLocaleUpperCase('es'));
   const players = book.addWorksheet('Jugadores');
-  players.addRow([...HEADERS]);
-  styleHeader(players, WIDTHS);
+  players.addRow([...HEADERS, ...signUps]);
+  styleHeader(players, [...WIDTHS, ...signUps.map(() => SIGN_UP_WIDTH)]);
+  markOwnCategory(players);
   HEADERS.forEach((header, index) => {
     const note = NOTES[header];
     if (note) players.getCell(1, index + 1).note = note;
+  });
+  signUps.forEach((_, index) => {
+    players.getCell(1, HEADERS.length + index + 1).note = SIGN_UP_NOTE;
   });
 
   // The leagues listed in "Ligas" (also the ones added below the last one).
@@ -188,14 +281,15 @@ export async function downloadTemplate(leagues: League[], categories: string[]) 
   );
   const gender = listValidation('"F,M"', 'Escribe F o M.');
   const individual = listValidation('"X"', 'Escribe X si juega individual (o déjalo vacío).');
-  const category =
-    categories.length > 0
-      ? listValidation(
-          `"${categories.join(',')}"`,
-          `Las categorías del torneo son ${categories.join(', ')}.`,
-          false,
-        )
-      : null;
+  const signUp = listValidation(
+    '"X"',
+    'Escribe X si también juega esta categoría (o déjalo vacío).',
+  );
+  const category = listValidation(
+    `"${categories.join(',')}"`,
+    `La categoría propia del jugador: ${categories.join(', ')}.`,
+    false,
+  );
   for (let row = 2; row <= PLAYER_ROWS + 1; row += 1) {
     players.getCell(`C${String(row)}`).dataValidation = league;
     players.getCell(`D${String(row)}`).value = {
@@ -203,7 +297,10 @@ export async function downloadTemplate(leagues: League[], categories: string[]) 
     };
     players.getCell(`E${String(row)}`).dataValidation = gender;
     players.getCell(`G${String(row)}`).dataValidation = individual;
-    if (category) players.getCell(`K${String(row)}`).dataValidation = category;
+    players.getCell(`K${String(row)}`).dataValidation = category;
+    signUps.forEach((_, index) => {
+      players.getCell(row, HEADERS.length + index + 1).dataValidation = signUp;
+    });
   }
 
   const leagueSheet = book.addWorksheet('Ligas');
@@ -215,12 +312,13 @@ export async function downloadTemplate(leagues: League[], categories: string[]) 
   tip.font = { italic: true, color: { argb: 'FF595959' } };
 
   const example = book.addWorksheet('Ejemplo');
-  example.addRow([...HEADERS]);
+  example.addRow([...HEADERS, ...EXAMPLE_SIGN_UPS]);
   // Numbers as numbers (no "number stored as text" warning).
   for (const row of EXAMPLE_ROWS) {
     example.addRow(row.map((value) => (/^\d+$/.test(value) ? Number(value) : value)));
   }
-  styleHeader(example, WIDTHS);
+  styleHeader(example, [...WIDTHS, ...EXAMPLE_SIGN_UPS.map(() => SIGN_UP_WIDTH)]);
+  markOwnCategory(example);
 
   const buffer = await book.xlsx.writeBuffer();
   const url = URL.createObjectURL(
