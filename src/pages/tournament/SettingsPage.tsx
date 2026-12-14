@@ -207,10 +207,11 @@ function SettingsForm() {
         className="page-stack"
         noValidate
       >
-        {/* Fixed under the top bar (h-16 + its border) while scrolling: «Guardar cambios»
+        {/* Fixed under the top bar (h-16 + its border) and the competition picker while
+            scrolling: «Guardar cambios»
             always at hand. */}
         {/* Glass, not a solid band: the page's background shows through, blurred. */}
-        <div className="sticky top-[65px] z-10 -mx-3 -my-3 rounded-2xl bg-canvas/60 px-3 py-3 backdrop-blur-xl">
+        <div className="sticky top-[calc(65px+var(--picker-h,0px))] z-10 -mx-3 -my-3 rounded-2xl bg-canvas/60 px-3 py-3 backdrop-blur-xl">
           <SectionHeader title="Configuración" text="Datos generales, formato y reglas del torneo.">
             <div className="flex flex-wrap items-center gap-3">
               {dirty && save.status !== 'saving' && (

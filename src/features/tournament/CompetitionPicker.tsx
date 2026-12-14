@@ -209,12 +209,13 @@ export function CompetitionPicker({ tournament }: { tournament: Tournament }) {
   );
 
   return (
-    <div role="group" aria-label="Competencia" className="mt-6 flex flex-wrap items-center gap-2">
+    <div role="group" aria-label="Competencia" className="flex flex-wrap items-center gap-2">
       <Menu
         active={false}
         label={
           <>
-            <span className="text-neutral-500">Modalidad:</span> {modality}
+            {/* On a phone the bar stays on screen: shorter, so it wraps less. */}
+            <span className="hidden text-neutral-500 sm:inline">Modalidad:</span> {modality}
           </>
         }
       >

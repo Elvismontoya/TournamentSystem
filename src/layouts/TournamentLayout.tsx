@@ -160,6 +160,26 @@ function TournamentPages() {
       behavior: 'smooth',
     });
   }, [pathname, state.status]);
+  // The competition picker stays under the top bar while scrolling; the sections' own sticky
+  // toolbars go under it: its height (it wraps on a phone) is --picker-h on the content.
+  const contentRef = useRef<HTMLDivElement>(null);
+  const pickerRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const content = contentRef.current;
+    const picker = pickerRef.current;
+    if (!content) return;
+    if (!picker) {
+      content.style.removeProperty('--picker-h');
+      return;
+    }
+    const observer = new ResizeObserver(() => {
+      content.style.setProperty('--picker-h', `${String(picker.offsetHeight)}px`);
+    });
+    observer.observe(picker);
+    return () => {
+      observer.disconnect();
+    };
+  }, [onSummary, state.status]);
 
   if (state.status === 'loading') return <TournamentLoading />;
 
@@ -223,16 +243,24 @@ function TournamentPages() {
         </div>
       </PhotoBanner>
 
-      <div className="page-container pb-16 sm:pb-24">
+      <div ref={contentRef} className="page-container pb-16 sm:pb-24">
         {/* Each category and division plays its own competition: every section shows the chosen
-          one (but the summary, which is the whole tournament's). */}
-        {!onSummary && <CompetitionPicker tournament={tournament} />}
+          one (but the summary, which is the whole tournament's). It stays under the top bar
+          (h-16 + its border) while scrolling. */}
+        {!onSummary && (
+          <div
+            ref={pickerRef}
+            className="sticky top-[65px] z-[15] -mx-3 mt-3 rounded-2xl bg-canvas/60 px-3 py-3 backdrop-blur-xl"
+          >
+            <CompetitionPicker tournament={tournament} />
+          </div>
+        )}
 
         <div className="mt-8 flex flex-col gap-8 sm:mt-10 lg:flex-row lg:gap-10 2xl:gap-14">
           <nav
             aria-label="Secciones del torneo"
             ref={sectionsRef}
-            className="relative -mx-4 flex shrink-0 gap-1.5 overflow-x-auto border-b border-white/10 px-4 pb-3 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:sticky lg:top-24 lg:mx-0 lg:w-48 lg:flex-col lg:self-start lg:overflow-visible lg:border-0 lg:p-0 [&::-webkit-scrollbar]:hidden"
+            className="relative -mx-4 flex shrink-0 gap-1.5 overflow-x-auto border-b border-white/10 px-4 pb-3 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:sticky lg:top-[calc(6rem+var(--picker-h,0px))] lg:mx-0 lg:w-48 lg:flex-col lg:self-start lg:overflow-visible lg:border-0 lg:p-0 [&::-webkit-scrollbar]:hidden"
           >
             {/* The section shown: the blue pill slides to it (not to Partidos › Grupos/Llaves). */}
             <SegmentedIndicator

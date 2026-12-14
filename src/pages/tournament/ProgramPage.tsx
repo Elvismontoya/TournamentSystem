@@ -455,7 +455,7 @@ export function ProgramPage() {
     <div className="page-stack">
       {/* Stays under the top bar while the grid scrolls (as in Configuración): print and add a
           day are always at hand. On a phone it scrolls away, as the bar of Grupos. */}
-      <div className="z-10 -mx-3 -my-3 sm:sticky sm:top-[65px] rounded-2xl bg-canvas/60 px-3 py-3 backdrop-blur-xl">
+      <div className="z-10 -mx-3 -my-3 sm:sticky sm:top-[calc(65px+var(--picker-h,0px))] rounded-2xl bg-canvas/60 px-3 py-3 backdrop-blur-xl">
         {/* As in Grupos, Partidos and Llaves: icon and label. */}
         <SectionHeader title="Programación" text="">
           <div className="flex flex-wrap items-center gap-2">
