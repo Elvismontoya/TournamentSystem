@@ -1,4 +1,4 @@
-import { LogOut, User, type LucideIcon } from 'lucide-react';
+import { LogOut, RadioTower, User, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { User as Account } from '../api/auth.ts';
@@ -54,6 +54,14 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
       icon: User,
       onSelect: () => {
         void navigate('/perfil');
+      },
+    },
+    {
+      // The tournaments shared with this account to run their live scoreboards.
+      label: 'Mis transmisiones',
+      icon: RadioTower,
+      onSelect: () => {
+        void navigate('/transmisiones');
       },
     },
     { label: 'Cerrar sesión', icon: LogOut, onSelect: onLogout, danger: true },

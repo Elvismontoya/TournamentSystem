@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Outlet, useNavigate } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useToast } from '../components/toast/toastContext.ts';
 import { useAuth } from '../features/auth/authContext.ts';
 import { CreateTournamentModal } from '../pages/admin/CreateTournamentModal.tsx';
@@ -19,6 +19,7 @@ export function AppLayout() {
   const { user, logout } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [openModal, setOpenModal] = useState<OpenModal>(null);
   // The login opened to create a tournament: once logged in, the wizard opens.
   const [thenCreate, setThenCreate] = useState(false);
@@ -89,6 +90,12 @@ export function AppLayout() {
         reason={thenCreate ? 'Inicia sesión para crear un torneo.' : undefined}
         onClose={closeModal}
         onLoggedIn={(account) => {
+          // Logged in to join a broadcast (its link) or to run one: it stays there.
+          if (pathname.startsWith('/transmision')) {
+            toast.success('Sesión iniciada', `Hola, ${account.name}.`);
+            setThenCreate(false);
+            return;
+          }
           toast.success('Sesión iniciada', `Hola, ${account.name}. Estos son tus torneos.`);
           // To «Mis torneos»; if the login was to create a tournament, the wizard opens there.
           void navigate('/mis-torneos');

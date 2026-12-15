@@ -1,0 +1,192 @@
+// Transmisión: the live scoreboards of the streamed tables (TournamentSystem-backend's
+// src/services/live.service.ts and src/domain/liveScore.ts; keep both in sync). Only for the
+// broadcast: they never change the tournament's results, which are entered as always.
+import { request } from './client.ts';
+import type { MatchCard, TournamentData } from './types.ts';
+
+export type Side = 0 | 1;
+
+export interface LiveMatchRules {
+  /** Best of N sets (odd). */
+  bestOf: number;
+  /** Points to win a set (11). */
+  gamePoints: number;
+  /** Lead needed to win it (2). */
+  winMargin: number;
+  /** Two players a side. */
+  doubles: boolean;
+}
+
+/** Who serves first, picked by the referee (in doubles also who receives first). */
+export interface LiveServe {
+  side: Side;
+  /** Doubles: which player of that side serves first (0 or 1); 0 in singles. */
+  server: Side;
+  /** Doubles: which player of the other side receives first (0 or 1); 0 in singles. */
+  receiver: Side;
+}
+
+/** One player of a match: their side and which of the two (always 0 in singles). */
+export interface LivePlayer {
+  side: Side;
+  player: Side;
+}
+
+export interface LiveState {
+  /** Scores of the finished sets, in order. */
+  sets: [number, number][];
+  /** Score of the set being played. */
+  points: [number, number];
+  setsWon: [number, number];
+  /** Who serves and who receives the next point (null before the serve is picked or at the end). */
+  server: LivePlayer | null;
+  receiver: LivePlayer | null;
+  finished: boolean;
+  winner: Side | null;
+  walkover: boolean;
+  /** Cards of each side, in order (TO included). */
+  cards: [MatchCard[], MatchCard[]];
+  /** The serve was picked: points can be scored. */
+  started: boolean;
+}
+
+export interface LiveMatchView {
+  id: string;
+  /** 1st, 2nd… match of the table. */
+  order: number;
+  /** The tournament's match it shows (null: written by hand). */
+  reference: string | null;
+  competition: string;
+  phase: string;
+  /** Each side's players (two in doubles). */
+  players: [string[], string[]];
+  /** Each side's delegation ("ANT"; '' if none), shown next to the names; null if not given. */
+  delegations: [string, string] | null;
+  /** Equipos: the two teams, and the encounter's score counted on this table. */
+  teams: [string, string] | null;
+  encounterScore: [number, number] | null;
+  rules: LiveMatchRules;
+  serve: LiveServe | null;
+  state: LiveState;
+  /** When each side called its time-out (ISO), or null. */
+  timeouts: [string | null, string | null];
+  lastCard: { side: Side; card: MatchCard; at: string } | null;
+  /** There is something to undo (an event, or the serve picked). */
+  canUndo: boolean;
+}
+
+export interface BoardView {
+  table: number;
+  /** Public code: the overlay's and the public page's URL. */
+  code: string;
+  /** Id of the table's YouTube video (its broadcast), or null. */
+  youtube: string | null;
+  tournament: string;
+  /** The match on air (the last one loaded), or null. */
+  current: LiveMatchView | null;
+  /** References of the tournament's matches already loaded on this table. */
+  loaded: string[];
+}
+
+export interface BroadcastView {
+  tournament: string;
+  role: 'organizer' | 'broadcaster';
+  tables: number;
+  /** The tables with a scoreboard, in order. */
+  boards: BoardView[];
+}
+
+/** The match to load on a table. */
+export interface LiveMatchInput {
+  reference: string | null;
+  competition: string;
+  phase: string;
+  players: [string[], string[]];
+  /** Each side's delegation ('' if none); null: not given. */
+  delegations: [string, string] | null;
+  /** Equipos: the encounter it belongs to (its global score) and the two teams. */
+  encounter: string | null;
+  teams: [string, string] | null;
+  /** Best of N; null: the tournament's for the stage. */
+  bestOf: number | null;
+  stage: 'grupos' | 'llaves';
+}
+
+export type LiveEvent =
+  | { type: 'point'; side: Side }
+  | { type: 'adjust'; points: [number, number] }
+  | { type: 'card'; side: Side; card: MatchCard }
+  | { type: 'walkover'; side: Side };
+
+export interface Broadcaster {
+  id: string;
+  name: string;
+  email: string;
+  /** When they joined (ISO). */
+  since: string;
+}
+
+/** The organizer's side: the broadcast link and who joined by it. */
+export interface BroadcastAccess {
+  /** Code of the link (null: no link, nobody new can join). */
+  code: string | null;
+  broadcasters: Broadcaster[];
+}
+
+/** A tournament the account runs the broadcast of («Mis transmisiones»). */
+export interface BroadcastListing {
+  slug: string;
+  name: string;
+  startDate: string | null;
+  endDate: string | null;
+  location: string;
+  tables: number;
+}
+
+const base = (slug: string) => `/transmision/${encodeURIComponent(slug)}`;
+const tableOf = (slug: string, table: number) => `${base(slug)}/mesas/${String(table)}`;
+
+export const broadcastApi = {
+  mine: () => request<BroadcastListing[]>('GET', '/transmision'),
+
+  join: (code: string) =>
+    request<{ slug: string; name: string }>('POST', '/transmision/unirse', { code }),
+
+  access: (slug: string) => request<BroadcastAccess>('GET', `${base(slug)}/acceso`),
+  renewInvite: (slug: string) => request<BroadcastAccess>('POST', `${base(slug)}/acceso/enlace`),
+  removeInvite: (slug: string) => request<BroadcastAccess>('DELETE', `${base(slug)}/acceso/enlace`),
+  removeBroadcaster: (slug: string, userId: string) =>
+    request<BroadcastAccess>(
+      'DELETE',
+      `${base(slug)}/acceso/transmisores/${encodeURIComponent(userId)}`,
+    ),
+
+  /** The tournament, read only: its matches with their table and time (the queue). */
+  tournament: (slug: string) => request<TournamentData>('GET', `${base(slug)}/torneo`),
+  get: (slug: string) => request<BroadcastView>('GET', base(slug)),
+
+  openBoard: (slug: string, table: number) => request<BoardView>('PUT', tableOf(slug, table)),
+  loadMatch: (slug: string, table: number, match: LiveMatchInput) =>
+    request<BoardView>('POST', `${tableOf(slug, table)}/partidos`, match),
+  removeMatch: (slug: string, table: number) =>
+    request<BoardView>('DELETE', `${tableOf(slug, table)}/partido`),
+  setServe: (slug: string, table: number, serve: LiveServe) =>
+    request<BoardView>('PUT', `${tableOf(slug, table)}/partido/saque`, serve),
+  addEvent: (slug: string, table: number, event: LiveEvent) =>
+    request<BoardView>('POST', `${tableOf(slug, table)}/partido/eventos`, event),
+  undo: (slug: string, table: number) =>
+    request<BoardView>('DELETE', `${tableOf(slug, table)}/partido/eventos/ultimo`),
+  /** The table's YouTube broadcast, from its link (null takes it away). */
+  setYoutube: (slug: string, table: number, url: string | null) =>
+    request<BoardView>('PUT', `${tableOf(slug, table)}/youtube`, { url }),
+  renewCode: (slug: string, table: number) =>
+    request<BoardView>('POST', `${tableOf(slug, table)}/codigo`),
+};
+
+/** A table's overlay for OBS (a browser source), by its public code. */
+export const overlayUrl = (code: string) =>
+  `${window.location.origin}/vivo/${encodeURIComponent(code)}/overlay`;
+
+/** The broadcast link to share: opened with an account, it joins the tournament's broadcast. */
+export const inviteUrl = (code: string) =>
+  `${window.location.origin}/transmision/unirse/${encodeURIComponent(code)}`;

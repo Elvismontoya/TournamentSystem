@@ -77,6 +77,8 @@
    */
   --animate-enter: enter 280ms var(--ease-out-soft) backwards;
   --animate-pop: pop 200ms var(--ease-out-soft) backwards;
+  --animate-score: score 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  --animate-notice: notice 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   --animate-slide-in: slide-in 260ms var(--ease-out-soft) backwards;
   --animate-unfold: unfold 220ms var(--ease-out-soft) backwards;
   /* A field that turns invalid shakes once (no fill: it leaves no transform behind). */
@@ -98,6 +100,20 @@
     from {
       opacity: 0;
       transform: translateY(6px) scale(0.97);
+    }
+  }
+  /* Broadcast overlay: a point lands (the number drops in) and a card or time-out slides out
+     from the scoreboard. */
+  @keyframes score {
+    from {
+      opacity: 0;
+      transform: translateY(-40%);
+    }
+  }
+  @keyframes notice {
+    from {
+      opacity: 0;
+      transform: translateX(-1.5rem);
     }
   }
   @keyframes slide-in {
@@ -935,6 +951,18 @@ dialog[open]::backdrop {
 
   body {
     @apply bg-canvas font-sans text-neutral-200 antialiased;
+  }
+
+  /* The broadcast overlay (an OBS browser source): see-through, so only the scoreboard shows
+     over the video (a dark color-scheme would paint the page dark). Sized by the source's width:
+     1rem = 16px on 1920px, the same layout on 1280px. */
+  html.overlay-page {
+    color-scheme: normal;
+    font-size: calc(100vw / 120);
+    background: transparent;
+  }
+  html.overlay-page body {
+    background: transparent;
   }
 
   h1,

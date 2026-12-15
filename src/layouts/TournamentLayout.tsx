@@ -14,6 +14,7 @@ import {
   Medal,
   Network,
   Settings,
+  Share2,
   Table2,
   Users,
   UsersRound,
@@ -47,6 +48,8 @@ import { STATUS_LABEL, tournamentStatus } from '../features/tournament/progress.
 import { dateRangeText } from '../features/tournament/settingsText.ts';
 import { useTournament } from '../features/tournament/useTournament.ts';
 import { ToolbarDockContext, type ToolbarDock } from './toolbarDock.ts';
+import { toolButtonClass } from '../components/ui/buttonStyles.ts';
+import { ShareModal } from '../features/broadcast/ShareModal.tsx';
 
 // The dashboard works for any sport. Everything comes from the API (TournamentSystem-backend);
 // the header details are the ones saved in Configuración.
@@ -188,6 +191,7 @@ function TournamentPages() {
     () => (dockSlot ? { band: pickerRef, slot: dockSlot } : null),
     [dockSlot],
   );
+  const [sharing, setSharing] = useState(false);
 
   if (state.status === 'loading') return <TournamentLoading />;
 
@@ -238,6 +242,19 @@ function TournamentPages() {
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
           <h1 className="title-page">{name}</h1>
           <Badge tone={STATUS_TONE[status]}>{STATUS_LABEL[status]}</Badge>
+          {/* The organizer's links: the broadcast's (live scoreboards) and, later, the public one. */}
+          {tournament.canEdit && (
+            <button
+              type="button"
+              onClick={() => {
+                setSharing(true);
+              }}
+              className={`${toolButtonClass} sm:ml-auto`}
+            >
+              <Share2 className="size-4" aria-hidden="true" />
+              Compartir
+            </button>
+          )}
         </div>
         <div className="mt-4 flex flex-wrap gap-1.5 text-xs text-neutral-100">
           {details.map(
@@ -386,6 +403,15 @@ function TournamentPages() {
           </div>
         </div>
       </ToolbarDockContext>
+      {tournament.canEdit && (
+        <ShareModal
+          slug={slug}
+          open={sharing}
+          onClose={() => {
+            setSharing(false);
+          }}
+        />
+      )}
     </>
   );
 }

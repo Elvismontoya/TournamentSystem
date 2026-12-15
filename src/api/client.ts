@@ -5,6 +5,9 @@ import { clearToken, getToken, SESSION_EXPIRED } from './sessionToken.ts';
 
 const API_URL: string = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api';
 
+/** Full address of an API path, for what doesn't go through request() (an EventSource). */
+export const apiUrl = (path: string): string => `${API_URL}${path}`;
+
 /** Error answered by the API (or a network failure), with a message ready to show. */
 export class ApiError extends Error {
   readonly status: number;

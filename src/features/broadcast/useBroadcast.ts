@@ -1,0 +1,130 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { broadcastApi, type BoardView, type BroadcastView } from '../../api/broadcast.ts';
+import { ApiError } from '../../api/client.ts';
+import type { TournamentData } from '../../api/types.ts';
+
+const messageOf = (error: unknown) =>
+  error instanceof ApiError ? error.message : 'Ocurrió un error inesperado.';
+
+export interface Broadcast {
+  view: BroadcastView;
+  /** The tournament, read only: its matches by table and time (the queues). */
+  data: TournamentData;
+  boardOf: (table: number) => BoardView | null;
+  /**
+   * Runs a change on a table's scoreboard after the ones before (in order), showing `optimistic`
+   * at once; the server's scoreboard is shown once nothing is pending. A failure goes to
+   * `actionError` (and the scoreboards are read again).
+   */
+  act: (
+    table: number,
+    run: () => Promise<BoardView>,
+    optimistic?: (board: BoardView) => BoardView,
+  ) => Promise<boolean>;
+  actionError: string | null;
+  dismissActionError: () => void;
+  /** Reads the tournament again (a new program, results entered: the queues change). */
+  refreshTournament: () => Promise<void>;
+}
+
+export type BroadcastState =
+  | { status: 'loading' }
+  | { status: 'error'; message: string; retry: () => void }
+  | { status: 'ready'; broadcast: Broadcast };
+
+/** A table's scoreboard put in the view (in table order). */
+function withBoard(view: BroadcastView, board: BoardView): BroadcastView {
+  const others = view.boards.filter((entry) => entry.table !== board.table);
+  return { ...view, boards: [...others, board].sort((a, b) => a.table - b.table) };
+}
+
+/** The tournament's broadcast: every table's scoreboard and the tournament's matches. */
+export function useBroadcast(slug: string): BroadcastState {
+  const [view, setView] = useState<BroadcastView | null>(null);
+  const [data, setData] = useState<TournamentData | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const pending = useRef(0);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([broadcastApi.get(slug), broadcastApi.tournament(slug)]).then(
+      ([loadedView, loadedData]) => {
+        if (!active) return;
+        setView(loadedView);
+        setData(loadedData);
+        setLoadError(null);
+      },
+      (error: unknown) => {
+        if (active) setLoadError(messageOf(error));
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [slug, attempt]);
+
+  const act = useCallback<Broadcast['act']>(
+    async (table, run, optimistic) => {
+      if (optimistic) {
+        setView((current) => {
+          const board = current?.boards.find((entry) => entry.table === table);
+          return current && board ? withBoard(current, optimistic(board)) : current;
+        });
+      }
+      pending.current++;
+      const task = queue.current.then(run);
+      queue.current = task.catch(() => undefined);
+      try {
+        const board = await task;
+        pending.current--;
+        if (pending.current === 0) setView((current) => current && withBoard(current, board));
+        setActionError(null);
+        return true;
+      } catch (error) {
+        pending.current--;
+        setActionError(messageOf(error));
+        // Back in step with the server (an optimistic change wasn't saved).
+        if (pending.current === 0) broadcastApi.get(slug).then(setView, () => undefined);
+        return false;
+      }
+    },
+    [slug],
+  );
+
+  const refreshTournament = useCallback(async () => {
+    try {
+      setData(await broadcastApi.tournament(slug));
+    } catch (error) {
+      setActionError(messageOf(error));
+    }
+  }, [slug]);
+
+  if (loadError && (!view || !data)) {
+    return {
+      status: 'error',
+      message: loadError,
+      retry: () => {
+        setLoadError(null);
+        setAttempt((value) => value + 1);
+      },
+    };
+  }
+  if (!view || !data) return { status: 'loading' };
+  return {
+    status: 'ready',
+    broadcast: {
+      view,
+      data,
+      boardOf: (table) => view.boards.find((board) => board.table === table) ?? null,
+      act,
+      actionError,
+      dismissActionError: () => {
+        setActionError(null);
+      },
+      refreshTournament,
+    },
+  };
+}

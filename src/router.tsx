@@ -40,6 +40,29 @@ export const router = createBrowserRouter([
           (module) => module.ProfilePage,
         ),
       },
+      // Transmisión: the tournaments shared with the account to run their live scoreboards,
+      // the link that joins one, and its scoreboards.
+      {
+        path: 'transmisiones',
+        lazy: page(
+          () => import('./pages/broadcast/BroadcastsPage.tsx'),
+          (module) => module.BroadcastsPage,
+        ),
+      },
+      {
+        path: 'transmision/unirse/:code',
+        lazy: page(
+          () => import('./pages/broadcast/JoinBroadcastPage.tsx'),
+          (module) => module.JoinBroadcastPage,
+        ),
+      },
+      {
+        path: 'transmision/:slug',
+        lazy: page(
+          () => import('./pages/broadcast/BroadcastPage.tsx'),
+          (module) => module.BroadcastPage,
+        ),
+      },
       // The links of the account emails.
       {
         path: 'verificar',
@@ -132,6 +155,16 @@ export const router = createBrowserRouter([
       },
       { path: '*', element: <NotFoundPage /> },
     ],
+  },
+  {
+    // A table's broadcast overlay (an OBS browser source): only the live scoreboard, on a
+    // see-through page, by the table's public code. No app layout, no session.
+    path: '/vivo/:code/overlay',
+    lazy: page(
+      () => import('./pages/live/OverlayPage.tsx'),
+      (module) => module.OverlayPage,
+    ),
+    hydrateFallbackElement: <div />,
   },
   {
     // Print pages (planillas and bracket), opened in a new tab: no app layout around them.
