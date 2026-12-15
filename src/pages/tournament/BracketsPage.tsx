@@ -23,6 +23,7 @@ import {
   participantName,
   playersOf,
   playsGroupRounds,
+  playsRoundRobin,
   type BracketSlot,
   type Participant,
 } from '../../api/types.ts';
@@ -354,6 +355,24 @@ export function BracketsPage() {
           icon={Network}
           title="Grupos sucesivos: no hay llaves"
           text="En este formato el individual juega rondas de grupos: el 1.º y el 2.º de cada grupo pasan a la siguiente, hasta el grupo final, que define el podio."
+        >
+          <ButtonLink to="../grupos" relative="path" variant="soft">
+            Ir a grupos
+          </ButtonLink>
+        </EmptyState>
+      </div>
+    );
+  }
+
+  // «Todos contra todos»: Individual is one group with everyone, its table the final ranking.
+  if (!direct && playsRoundRobin(settings.format, view.competition)) {
+    return (
+      <div className="page-stack">
+        <SectionHeader title="Sortear llaves" text="Cuadro principal de eliminación directa." />
+        <EmptyState
+          icon={Network}
+          title="Todos contra todos: no hay llaves"
+          text="En este formato el individual es un solo grupo donde todos juegan contra todos: su tabla da el puesto de cada jugador."
         >
           <ButtonLink to="../grupos" relative="path" variant="soft">
             Ir a grupos

@@ -1,7 +1,7 @@
 // Partidos has one page per phase: "Grupos" (the group matches) and "Llaves" (the bracket's,
 // round by round). Each one is a route: partidos/grupos, partidos/llaves.
 
-import { playsGroupRounds, type TournamentView } from '../../api/types.ts';
+import { playsGroupRounds, playsRoundRobin, type TournamentView } from '../../api/types.ts';
 
 export type MatchPhase = 'grupos' | 'llaves';
 
@@ -15,13 +15,18 @@ type PhaseView = Pick<
   'direct' | 'singleGroup' | 'groupStage' | 'knockout' | 'settings' | 'competition'
 >;
 
-/** Only groups: a single group, or «Grupos sucesivos» (rounds of groups up to the final group). */
+/**
+ * Only groups: a single group, «Grupos sucesivos» (rounds of groups up to the final group) or
+ * «Todos contra todos» (one group with everyone).
+ */
 const onlyGroups = (view: PhaseView) =>
-  view.singleGroup || playsGroupRounds(view.settings.format, view.competition);
+  view.singleGroup ||
+  playsGroupRounds(view.settings.format, view.competition) ||
+  playsRoundRobin(view.settings.format, view.competition);
 
 /**
  * The phases a competition plays: doubles (and 1–2 teams) only the bracket; a single group, or
- * Individual in «Grupos sucesivos», only groups.
+ * Individual in «Grupos sucesivos» or «Todos contra todos», only groups.
  */
 export function matchPhasesOf(view: PhaseView): MatchPhase[] {
   if (view.direct) return ['llaves'];

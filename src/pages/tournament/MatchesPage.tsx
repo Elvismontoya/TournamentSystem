@@ -18,6 +18,7 @@ import {
   isTeam,
   isTeamCompetition,
   playsGroupRounds,
+  playsRoundRobin,
   type GroupView,
   type MatchView,
   type Settings,
@@ -348,12 +349,18 @@ function GroupMatchesPage({ tournament }: { tournament: Tournament }) {
                 },
               })}
             />
-            {!view.singleGroup && !playsGroupRounds(view.settings.format, view.competition) && (
-              <Link to="../partidos/llaves" title="Partidos de llaves" className={toolButtonClass}>
-                <Network className="size-4" aria-hidden="true" />
-                Partidos de llaves
-              </Link>
-            )}
+            {!view.singleGroup &&
+              !playsGroupRounds(view.settings.format, view.competition) &&
+              !playsRoundRobin(view.settings.format, view.competition) && (
+                <Link
+                  to="../partidos/llaves"
+                  title="Partidos de llaves"
+                  className={toolButtonClass}
+                >
+                  <Network className="size-4" aria-hidden="true" />
+                  Partidos de llaves
+                </Link>
+              )}
           </>
         }
         search={<GroupFilterBar query={query} onQueryChange={setQuery} byMatchId />}

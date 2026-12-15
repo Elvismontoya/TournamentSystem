@@ -2,6 +2,7 @@ import { Check, Info, Lock } from 'lucide-react';
 import type { ReactNode } from 'react';
 import {
   GROUP_ROUNDS_FORMAT,
+  ROUND_ROBIN_FORMAT,
   TEAM_MODALITY,
   TEAM_SYSTEM_NAME,
   type Division,
@@ -92,7 +93,7 @@ const FORMAT_TEXT: Partial<Record<string, string>> = {
   'Grupos + eliminación': 'Grupos y después llaves.',
   [GROUP_ROUNDS_FORMAT]: 'Rondas de grupos hasta un grupo final.',
   'Eliminación directa': 'Llave desde el primer partido.',
-  'Todos contra todos': 'Una sola liga.',
+  [ROUND_ROBIN_FORMAT]: 'Un solo grupo: todos juegan contra todos.',
 };
 
 /**
@@ -394,7 +395,9 @@ export function GeneralFields({
       ? 'El individual ya tiene sorteo: el formato no se puede cambiar.'
       : values.format === GROUP_ROUNDS_FORMAT
         ? 'Individual: rondas de grupos (pasan el 1.º y el 2.º) hasta un grupo final. Dobles, mixtos y equipos se juegan como siempre.'
-        : undefined);
+        : values.format === ROUND_ROBIN_FORMAT
+          ? 'Individual: un solo grupo con todos los jugadores; su tabla da el puesto de cada uno. Dobles, mixtos y equipos se juegan como siempre.'
+          : undefined);
   return (
     <div className="flex flex-col gap-5">
       <Field id={id('name')} label="Nombre del torneo" required error={error('name')}>

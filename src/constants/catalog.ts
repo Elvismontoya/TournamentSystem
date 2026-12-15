@@ -22,8 +22,8 @@ export const SPORTS: CatalogItem[] = [
 export const FORMATS: CatalogItem[] = [
   { id: 'grupos-eliminacion', name: 'Grupos + eliminación', available: true },
   { id: 'grupos-sucesivos', name: 'Grupos sucesivos', available: true },
+  { id: 'todos-contra-todos', name: 'Todos contra todos', available: true },
   { id: 'eliminacion-directa', name: 'Eliminación directa', available: false },
-  { id: 'todos-contra-todos', name: 'Todos contra todos', available: false },
 ];
 
 /** How players take part ("modalidad"). */

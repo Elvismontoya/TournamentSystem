@@ -1,6 +1,6 @@
 import { Medal } from 'lucide-react';
 import { useOutletContext } from 'react-router-dom';
-import { isTeamCompetition, playsGroupRounds } from '../../api/types.ts';
+import { isTeamCompetition, playsGroupRounds, playsRoundRobin } from '../../api/types.ts';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { SectionHeader } from '../../components/ui/SectionHeader.tsx';
@@ -11,7 +11,8 @@ import { positionLabels } from '../../features/print/report.ts';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
 
 // Final ranking of the competition, computed by the server once it is over: the knockout,
-// the table of a single group (no knockout then), or the final group of «Grupos sucesivos».
+// the table of a single group (no knockout then), the final group of «Grupos sucesivos», or
+// the one group of «Todos contra todos» (each player at their place).
 
 /** What is still missing before the ranking can be shown. */
 function missingText({ view }: Tournament): string {
@@ -36,6 +37,12 @@ function missingText({ view }: Tournament): string {
     }
     return `Se juega la ${last?.name ?? '1.ª ronda'}: el 1.º y el 2.º de cada grupo pasan a la siguiente, hasta el grupo final.`;
   }
+  if (playsRoundRobin(view.settings.format, view.competition)) {
+    if (!groupStage) return 'Primero hay que sortear el grupo de todos contra todos.';
+    return groupStage.played === groupStage.total && groupStage.total > 0
+      ? 'Todos los partidos están jugados: falta definir el orden de un empate en Grupos.'
+      : `Todos contra todos: la tabla del grupo da el puesto de cada jugador. Se completa al jugar todos sus partidos (${String(groupStage.played)} de ${String(groupStage.total)}).`;
+  }
   if (singleGroup && groupStage) {
     return `Es un grupo único: su tabla es el resultado final. Se completa al jugar todos sus partidos (${String(groupStage.played)} de ${String(groupStage.total)}).`;
   }
@@ -50,6 +57,7 @@ export function RankingPage() {
   const tournament = useOutletContext<Tournament>();
   const { ranking, settings, singleGroup, champion } = tournament.view;
   const byRounds = playsGroupRounds(settings.format, tournament.view.competition);
+  const roundRobin = playsRoundRobin(settings.format, tournament.view.competition);
   const who = isTeamCompetition(tournament.view.competition) ? 'equipos' : 'jugadores';
   // The whole tournament (every category), like the federation's book of results.
   const report = (
@@ -64,11 +72,13 @@ export function RankingPage() {
         text={
           byRounds
             ? 'Grupos sucesivos: el grupo final define el podio (su 3.º y su 4.º comparten el bronce). Después van los eliminados de cada ronda, de la última a la primera.'
-            : singleGroup
-              ? 'Grupo único: los puestos son los de la tabla del grupo (no hay llaves).'
-              : settings.thirdPlaceMatch
-                ? `Puestos de todos los ${who}. El 3.º y el 4.º salen del partido por el 3.er puesto.`
-                : `Puestos de todos los ${who}. Sin partido por el 3.er puesto, los perdedores de semifinal comparten el 3.º.`
+            : roundRobin
+              ? 'Todos contra todos: cada jugador queda en su puesto de la tabla del grupo (no hay llaves).'
+              : singleGroup
+                ? 'Grupo único: los puestos son los de la tabla del grupo (no hay llaves).'
+                : settings.thirdPlaceMatch
+                  ? `Puestos de todos los ${who}. El 3.º y el 4.º salen del partido por el 3.er puesto.`
+                  : `Puestos de todos los ${who}. Sin partido por el 3.er puesto, los perdedores de semifinal comparten el 3.º.`
         }
       >
         {report}

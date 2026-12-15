@@ -446,7 +446,10 @@ export interface GroupStageView {
   played: number;
   total: number;
   hasResults: boolean;
-  /** Size the main bracket will have (power of 2; 0 in «Grupos sucesivos»: no bracket). */
+  /**
+   * Size the main bracket will have (power of 2; 0 in «Grupos sucesivos» and «Todos contra
+   * todos»: no bracket).
+   */
   knockoutSize: number;
 }
 
@@ -491,6 +494,17 @@ export const GROUP_ROUNDS_FORMAT = 'Grupos sucesivos';
 /** The competition plays successive group rounds: Individual in «Grupos sucesivos». */
 export function playsGroupRounds(format: string, competition: { modality: string }): boolean {
   return format === GROUP_ROUNDS_FORMAT && competition.modality === 'Individual';
+}
+
+/** Name of the format where Individual plays one group with every player. */
+export const ROUND_ROBIN_FORMAT = 'Todos contra todos';
+
+/**
+ * The competition is one group with everyone, whose table is the final ranking (each player
+ * at their place): Individual in «Todos contra todos».
+ */
+export function playsRoundRobin(format: string, competition: { modality: string }): boolean {
+  return format === ROUND_ROBIN_FORMAT && competition.modality === 'Individual';
 }
 
 /**

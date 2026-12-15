@@ -2,6 +2,7 @@ import { Fragment, useEffect } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import {
   isPair,
+  playsRoundRobin,
   participantBib,
   participantDelegation,
   participantName,
@@ -327,9 +328,12 @@ interface GroupColumns {
 }
 const FIXED_COLUMNS_MM = { number: 5, bib: 8, league: 18, tie: 10, points: 9, position: 9 };
 const GROUP_TABLE_MM = 151;
+/** Narrowest the name column gets: big groups («Todos contra todos») narrow the results. */
+const MIN_NAME_MM = 30;
 function groupColumns(groups: GroupView[]): GroupColumns {
   const largest = Math.max(...groups.map((group) => group.players.length));
-  const result = largest <= 4 ? 15 : 12;
+  const room = GROUP_TABLE_MM - MIN_NAME_MM - 59; // 59: the fixed columns
+  const result = largest <= 4 ? 15 : Math.min(12, Math.floor(room / largest));
   const fixed = Object.values(FIXED_COLUMNS_MM).reduce((sum, width) => sum + width, 0);
   return { size: largest, result, name: GROUP_TABLE_MM - fixed - result * largest };
 }
@@ -557,7 +561,16 @@ function GroupResults({
 }
 
 /** Every group of a competition, on as many pages as they need. */
-function Groups({ competition, qualifiers }: { competition: CategoryView; qualifiers: number }) {
+function Groups({
+  competition,
+  qualifiers,
+  roundRobin,
+}: {
+  competition: CategoryView;
+  qualifiers: number;
+  /** «Todos contra todos»: one group with everyone, its table every player's place. */
+  roundRobin: boolean;
+}) {
   const groups = competition.groupStage?.groups ?? [];
   if (groups.length === 0) return null;
   const title = competitionTitle(competition);
@@ -569,9 +582,11 @@ function Groups({ competition, qualifiers }: { competition: CategoryView; qualif
       <p className="mb-3 text-center text-[10px] uppercase">
         {competition.groupRounds
           ? 'Grupos sucesivos: clasifican dos (2) de cada grupo a la ronda siguiente, hasta el grupo final'
-          : competition.singleGroup
-            ? 'Grupo único: la tabla es el resultado final'
-            : `Clasifican ${qualifiers === 1 ? 'uno (1)' : 'dos (2)'} de cada grupo`}
+          : roundRobin
+            ? 'Todos contra todos: la tabla da el puesto de cada jugador'
+            : competition.singleGroup
+              ? 'Grupo único: la tabla es el resultado final'
+              : `Clasifican ${qualifiers === 1 ? 'uno (1)' : 'dos (2)'} de cada grupo`}
       </p>
       <div className="flex flex-col gap-4">
         {groups.map((group) => (
@@ -616,7 +631,11 @@ export function ReportPage() {
           <CategorySummary category={category} competitions={competitions} />
           {competitions.map((competition) => (
             <Fragment key={competition.name}>
-              <Groups competition={competition} qualifiers={data.settings.qualifiersPerGroup} />
+              <Groups
+                competition={competition}
+                qualifiers={data.settings.qualifiersPerGroup}
+                roundRobin={playsRoundRobin(data.settings.format, competition)}
+              />
               {competition.knockout && (
                 <BracketSheets
                   view={{ name: data.name, category: competitionTitle(competition) }}

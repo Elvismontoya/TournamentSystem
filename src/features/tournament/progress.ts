@@ -4,6 +4,7 @@
 
 import {
   playsGroupRounds,
+  playsRoundRobin,
   type CategoryView,
   type Settings,
   type TournamentData,
@@ -76,13 +77,15 @@ export function setupSteps(data: TournamentData): SetupStep[] {
   const grouped = played.filter((competition) => !competition.direct);
   const drawn = grouped.filter((competition) => competition.groupStage !== null);
   // «Grupos sucesivos»: Individual plays rounds of groups up to the final group, no bracket.
-  const byRounds = (competition: CategoryView) => playsGroupRounds(settings.format, competition);
-  // Categories that go on to a bracket: not a single group nor successive rounds, nor a lone
-  // pair or team (it is the champion without playing).
+  // «Todos contra todos»: Individual is one group with everyone, its table the final ranking.
+  const rankedByGroups = (competition: CategoryView) =>
+    playsGroupRounds(settings.format, competition) || playsRoundRobin(settings.format, competition);
+  // Categories that go on to a bracket: not a single group, successive rounds nor everyone
+  // against everyone, nor a lone pair or team (it is the champion without playing).
   const withBracket = played.filter((competition) =>
     competition.direct
       ? !(competition.finished && competition.knockout === null)
-      : !competition.singleGroup && !byRounds(competition),
+      : !competition.singleGroup && !rankedByGroups(competition),
   );
   const bracketDrawn = withBracket.filter((competition) => competition.knockout !== null);
   const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
@@ -96,11 +99,12 @@ export function setupSteps(data: TournamentData): SetupStep[] {
     (competition) =>
       competition.groupStage === null && competition.registered < settings.minGroupSize,
   );
-  // Successive rounds: their group stage is over with the final group.
+  // Successive rounds: their group stage is over with the final group; everyone against
+  // everyone, once its ranking is out (every match played, every tie drawn).
   const groupsDone =
     drawn.length === grouped.length &&
     grouped.every((competition) =>
-      byRounds(competition)
+      rankedByGroups(competition)
         ? competition.finished
         : competition.groupStage !== null &&
           competition.groupStage.total > 0 &&
