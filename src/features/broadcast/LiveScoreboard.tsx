@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import type { LiveMatchNames, LiveMatchView, LiveServe, Side } from '../../api/broadcast.ts';
 import { MATCH_CARDS, type MatchCard } from '../../api/types.ts';
 import { Button } from '../../components/ui/Button.tsx';
-import { LATER_CARDS } from './scoreboardActions.ts';
+import { LATER_CARDS, PENALTY_POINTS } from './scoreboardActions.ts';
 
 /** What the referee can do on the match on air. */
 export interface ScoreboardActions {
@@ -32,8 +32,8 @@ const sideName = (match: LiveMatchView, side: Side) => match.players[side].join(
 
 const CARD_LABEL: Record<MatchCard, string> = {
   A: 'Amarilla',
-  AR1: 'Amarilla y roja (1 punto)',
-  AR2: 'Amarilla y roja (2 puntos)',
+  AR1: 'Amarilla y roja (1 punto al rival)',
+  AR2: 'Amarilla y roja (2 puntos al rival)',
   TO: 'Tiempo muerto',
 };
 
@@ -45,15 +45,35 @@ const CARD_TONE: Record<MatchCard, string> = {
   TO: 'bg-white text-neutral-950',
 };
 
-/** «También se quitan…»: the side's cards that a removed one takes with it. */
-function withIt(cards: MatchCard[], removed: MatchCard): string {
+/**
+ * Why a card can't be given to a side now (null: it can), as the server rules it: one time-out;
+ * the yellow and reds after the yellow, in order (A → AR1 → AR2) and once each.
+ */
+function cardBlocked(given: MatchCard[], card: MatchCard, timeoutUsed: boolean): string | null {
+  if (card === 'TO') return timeoutUsed ? 'Ya pidió su tiempo muerto' : null;
+  if (card === 'A') return null;
+  if (!given.includes('A')) return 'Primero va la amarilla (A)';
+  if (card === 'AR2' && !given.includes('AR1')) return 'Primero va la AR1';
+  return given.includes(card) ? `Ya tiene su ${card}` : null;
+}
+
+/**
+ * «También se quitan…»: the side's cards that a removed one takes with it, and the penalty
+ * points that go back.
+ */
+function withIt(cards: MatchCard[], removed: MatchCard, rival: string): string {
   const later = cards
     .slice(cards.lastIndexOf(removed) + 1)
     .filter((card) => LATER_CARDS[removed].includes(card));
-  if (later.length === 0) return '';
-  return later.length === 1
-    ? ` También se quita la ${later[0]} que vino después.`
-    : ` También se quitan la ${later.slice(0, -1).join(', la ')} y la ${String(later.at(-1))} que vinieron después.`;
+  let text = '';
+  if (later.length === 1) text = ` También se quita la ${later[0]} que vino después.`;
+  if (later.length > 1) {
+    text = ` También se quitan la ${later.slice(0, -1).join(', la ')} y la ${String(later.at(-1))} que vinieron después.`;
+  }
+  const points = [removed, ...later].reduce((sum, card) => sum + PENALTY_POINTS[card], 0);
+  if (points === 1) text += ` ${rival} pierde el punto que le dio.`;
+  if (points > 1) text += ` ${rival} pierde los ${String(points)} puntos que le dio.`;
+  return text;
 }
 
 type Panel = 'walkover' | 'remove' | null;
@@ -405,16 +425,16 @@ function SidePanel({
 
       <div className="grid grid-cols-4 gap-1.5">
         {MATCH_CARDS.map((card) => {
-          const used = card === 'TO' && match.timeouts[side] !== null;
+          const blocked = cardBlocked(state.cards[side], card, match.timeouts[side] !== null);
           return (
             <button
               key={card}
               type="button"
-              disabled={used}
+              disabled={blocked !== null}
               onClick={() => {
                 onCard(card);
               }}
-              title={used ? 'Ya pidió su tiempo muerto' : CARD_LABEL[card]}
+              title={blocked ?? CARD_LABEL[card]}
               aria-label={`${CARD_LABEL[card]} para ${sideName(match, side)}`}
               className="h-9 rounded-lg border border-white/10 font-display text-xs font-semibold text-neutral-200 transition-colors hover:border-white/30 hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40"
             >
@@ -447,9 +467,10 @@ function SidePanel({
       )}
       {asked !== null && (
         <Confirm
-          text={`¿Quitar ${asked === 'TO' ? 'el tiempo muerto' : `la tarjeta ${asked}`} de ${name}?${withIt(
+          text={`¿Quitar ${asked === 'TO' ? 'el tiempo muerto' : 'la tarjeta ' + asked} de ${name}?${withIt(
             state.cards[side],
             asked,
+            sideName(match, side === 0 ? 1 : 0),
           )} Desaparece del panel y del overlay.`}
           onCancel={() => {
             setRemoving(null);

@@ -111,6 +111,9 @@ function withNames(board: BoardView, names: LiveMatchNames): BoardView {
   return board.current ? { ...board, current: { ...board.current, ...names } } : board;
 }
 
+/** Points a card gives the other side (the server adds them): the yellow and reds. */
+export const PENALTY_POINTS: Record<MatchCard, number> = { A: 0, AR1: 1, AR2: 2, TO: 0 };
+
 /** The cards that go with one taken away: an A's AR1 and AR2, an AR1's AR2 (given after it). */
 export const LATER_CARDS: Record<MatchCard, MatchCard[]> = {
   A: ['AR1', 'AR2'],
