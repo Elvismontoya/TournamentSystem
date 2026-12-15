@@ -159,6 +159,13 @@ export const tournamentsApi = {
   drawGroups: (id: string, category: string, groupSize: number) =>
     request<TournamentData>('POST', `${stage(id, category)}/grupos/sorteo`, { groupSize }),
 
+  /**
+   * Deletes the group draw (and the bracket drawn from it): only while no group match has a
+   * result.
+   */
+  deleteGroupDraw: (id: string, category: string) =>
+    request<TournamentData>('DELETE', `${stage(id, category)}/grupos/sorteo`),
+
   setGroupPlayers: (id: string, category: string, groupIndex: number, playerIds: string[]) =>
     request<TournamentData>(
       'PUT',

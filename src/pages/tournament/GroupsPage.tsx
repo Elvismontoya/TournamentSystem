@@ -887,6 +887,7 @@ export function GroupsPage() {
     setTieOrder,
     drawNextGroupRound,
     deleteLastGroupRound,
+    deleteGroupDraw,
   } = tournament;
   // A group added by hand: its editor is open.
   const [addingGroup, setAddingGroup] = useState(false);
@@ -904,6 +905,9 @@ export function GroupsPage() {
   const [redrawing, setRedrawing] = useState(false);
   // Asked first: a redraw replaces every group.
   const [confirmingRedraw, setConfirmingRedraw] = useState(false);
+  // Deleting the draw is asked first too; a failed delete.
+  const [confirmingDrawDelete, setConfirmingDrawDelete] = useState(false);
+  const [drawDeleteError, setDrawDeleteError] = useState<string | null>(null);
   // «Grupos sucesivos»: deleting the last round is asked first; a failed draw or delete.
   const [confirmingRoundDelete, setConfirmingRoundDelete] = useState(false);
   const [roundError, setRoundError] = useState<string | null>(null);
@@ -1131,6 +1135,25 @@ export function GroupsPage() {
                 Volver a sortear
               </button>
             )}
+            {canEdit && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDrawDeleteError(null);
+                  setConfirmingDrawDelete(true);
+                }}
+                disabled={hasResults}
+                title={
+                  hasResults
+                    ? 'Ya hay resultados cargados'
+                    : 'Borrar el sorteo: los grupos quedan sin sortear'
+                }
+                className={toolButtonClass}
+              >
+                <Trash2 className="size-4" aria-hidden="true" />
+                Borrar sorteo
+              </button>
+            )}
             <SplitButton
               icon={Printer}
               label="Imprimir planilla"
@@ -1210,6 +1233,54 @@ export function GroupsPage() {
           </Button>
         </div>
       </Modal>
+
+      {/* Deleting the draw goes back to before it (as Llaves's «Borrar sorteo de llaves»). */}
+      <Modal
+        open={confirmingDrawDelete}
+        onClose={() => {
+          setConfirmingDrawDelete(false);
+        }}
+        title="¿Borrar el sorteo de grupos?"
+        description={`${
+          rounds
+            ? 'Se borran todas las rondas: '
+            : roundRobin
+              ? 'El grupo queda sin sortear: '
+              : 'Los grupos quedan sin sortear: '
+        }se pierden sus partidos, horarios y tarjetas, y los cambios hechos a mano.${
+          view.knockout ? ' También se borra el sorteo de las llaves.' : ''
+        } Los inscritos no cambian.`}
+      >
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button
+            variant="outlined"
+            onClick={() => {
+              setConfirmingDrawDelete(false);
+            }}
+          >
+            Cancelar
+          </Button>
+          <Button
+            onClick={() => {
+              setConfirmingDrawDelete(false);
+              setRoundChoice(null);
+              deleteGroupDraw().catch((failure: unknown) => {
+                setDrawDeleteError(
+                  failure instanceof ApiError ? failure.message : 'Error inesperado.',
+                );
+              });
+            }}
+          >
+            <Trash2 className="size-4" aria-hidden="true" />
+            Borrar sorteo
+          </Button>
+        </div>
+      </Modal>
+      {drawDeleteError && (
+        <p role="alert" className="text-sm text-red-300">
+          {drawDeleteError}
+        </p>
+      )}
 
       {rounds && lastRound && (
         <Modal

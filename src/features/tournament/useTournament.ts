@@ -118,6 +118,8 @@ export interface Tournament {
   ) => Promise<void>;
   previewDraw: (groupSize: number) => Promise<DrawPreview>;
   drawGroups: (groupSize: number) => Promise<void>;
+  /** Deletes the group draw (only without group results). Throws ApiError. */
+  deleteGroupDraw: () => Promise<void>;
   setGroupPlayers: (groupIndex: number, playerIds: string[]) => Promise<void>;
   /** Adds a group by hand, at the end. Throws ApiError. */
   addGroup: (playerIds: string[]) => Promise<void>;
@@ -630,6 +632,7 @@ export function useTournament(
         ),
       previewDraw: (groupSize) => tournamentsApi.previewDraw(id, category, groupSize),
       drawGroups: (groupSize) => mutate(() => tournamentsApi.drawGroups(id, category, groupSize)),
+      deleteGroupDraw: () => mutate(() => tournamentsApi.deleteGroupDraw(id, category)),
       setGroupPlayers: (groupIndex, playerIds) =>
         mutate(() => tournamentsApi.setGroupPlayers(id, category, groupIndex, playerIds)),
       addGroup: (playerIds) => mutate(() => tournamentsApi.addGroup(id, category, playerIds)),
