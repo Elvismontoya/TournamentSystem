@@ -25,6 +25,7 @@ import {
   participantRanking,
   playsGroupRounds,
   playsRoundRobin,
+  ROUND_ROBIN_MAX_PLAYERS,
   teamSize,
   type DrawPreview,
   type GroupRoundsView,
@@ -116,6 +117,8 @@ function DrawSetup({
   const byRounds = playsGroupRounds(view.settings.format, view.competition);
   // «Todos contra todos»: one group with everyone (no size to choose).
   const roundRobin = playsRoundRobin(view.settings.format, view.competition);
+  // …of 20 players at most: with more, the draw is refused.
+  const tooMany = roundRobin && playerCount > ROUND_ROBIN_MAX_PLAYERS;
 
   useEffect(() => {
     let active = true;
@@ -274,7 +277,12 @@ function DrawSetup({
         </div>
 
         <div className="flex flex-wrap items-end justify-between gap-4 border-t border-white/10 pt-5">
-          {roundRobin ? (
+          {tooMany ? (
+            <p role="alert" className="max-w-prose text-sm font-medium text-tertiary-300">
+              En «Todos contra todos» juegan hasta {ROUND_ROBIN_MAX_PLAYERS} jugadores y en esta
+              categoría hay {playerCount}: quita inscritos o usa otro formato en Configuración.
+            </p>
+          ) : roundRobin ? (
             <p className="max-w-prose text-sm text-neutral-400">
               Al sortear se generan los {roundRobinMatches(playerCount)} partidos, ronda por ronda:
               en cada ronda cada jugador juega una vez (con un número impar, uno descansa).
@@ -299,7 +307,7 @@ function DrawSetup({
               </Button>
             )}
             <Button
-              disabled={drawing || !current}
+              disabled={drawing || !current || tooMany}
               onClick={() => {
                 setDrawing(true);
                 setError(null);
@@ -1333,12 +1341,8 @@ export function GroupsPage() {
                   qualifiersPerGroup={qualifiersOf(round)}
                   scoring={settings.scoring}
                   minSize={settings.minGroupSize}
-                  // Everyone against everyone: the group may take every registered player.
-                  maxSize={
-                    roundRobin
-                      ? Math.max(players.length, settings.maxGroupSize)
-                      : settings.maxGroupSize
-                  }
+                  // Everyone against everyone: one group of up to 20.
+                  maxSize={roundRobin ? ROUND_ROBIN_MAX_PLAYERS : settings.maxGroupSize}
                   query={playerQuery}
                   canEdit={editable}
                   seenKey={`${view.id}|${view.category}|grupo ${group.name}`}

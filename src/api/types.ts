@@ -499,6 +499,9 @@ export function playsGroupRounds(format: string, competition: { modality: string
 /** Name of the format where Individual plays one group with every player. */
 export const ROUND_ROBIN_FORMAT = 'Todos contra todos';
 
+/** Most players in «Todos contra todos» (20 make 190 matches), as the server's. */
+export const ROUND_ROBIN_MAX_PLAYERS = 20;
+
 /**
  * The competition is one group with everyone, whose table is the final ranking (each player
  * at their place): Individual in «Todos contra todos».

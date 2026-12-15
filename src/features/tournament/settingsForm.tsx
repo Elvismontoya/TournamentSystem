@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import {
   GROUP_ROUNDS_FORMAT,
   ROUND_ROBIN_FORMAT,
+  ROUND_ROBIN_MAX_PLAYERS,
   TEAM_MODALITY,
   TEAM_SYSTEM_NAME,
   type Division,
@@ -396,7 +397,7 @@ export function GeneralFields({
       : values.format === GROUP_ROUNDS_FORMAT
         ? 'Individual: rondas de grupos (pasan el 1.º y el 2.º) hasta un grupo final. Dobles, mixtos y equipos se juegan como siempre.'
         : values.format === ROUND_ROBIN_FORMAT
-          ? 'Individual: un solo grupo con todos los jugadores; su tabla da el puesto de cada uno. Dobles, mixtos y equipos se juegan como siempre.'
+          ? `Individual: un solo grupo con todos los jugadores (hasta ${String(ROUND_ROBIN_MAX_PLAYERS)}); su tabla da el puesto de cada uno. Dobles, mixtos y equipos se juegan como siempre.`
           : undefined);
   return (
     <div className="flex flex-col gap-5">
