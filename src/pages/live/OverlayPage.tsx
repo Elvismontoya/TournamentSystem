@@ -53,8 +53,14 @@ function atSetPoint(match: LiveMatchView, side: Side): boolean {
 function moment(match: LiveMatchView): string {
   const { state, rules } = match;
   if (state.finished) return 'Final';
+  const toWin = Math.ceil(rules.bestOf / 2);
+  // The won set stays as it ended until the next one starts (or the match is ended).
+  if (state.setOver !== null) {
+    return state.setsWon[state.setOver] + 1 >= toWin
+      ? 'Final'
+      : `Fin del set ${String(state.sets.length + 1)}`;
+  }
   if (state.started) {
-    const toWin = Math.ceil(rules.bestOf / 2);
     if (SIDES.some((side) => atSetPoint(match, side) && state.setsWon[side] + 1 >= toWin)) {
       return 'Punto de partido';
     }

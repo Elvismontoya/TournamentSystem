@@ -167,6 +167,16 @@ export const router = createBrowserRouter([
     hydrateFallbackElement: <div />,
   },
   {
+    // A table's referee (the tablet or phone at the table), by its referee link: only that
+    // table's scoreboard. No app layout (no menus, no other tables), no session.
+    path: '/arbitro/:code',
+    lazy: page(
+      () => import('./pages/broadcast/RefereePage.tsx'),
+      (module) => module.RefereePage,
+    ),
+    hydrateFallbackElement: <div className="min-h-svh bg-neutral-950" />,
+  },
+  {
     // Print pages (planillas and bracket), opened in a new tab: no app layout around them.
     // The sheet's file is in before the layout shows, so the print dialog (opened by the
     // layout once the data is in) never finds it empty.

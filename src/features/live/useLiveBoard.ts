@@ -16,12 +16,14 @@ const RETRY_MS = 5000;
 /**
  * A table's live scoreboard by its public code, as it changes (Server-Sent Events from
  * /api/vivo/:code/eventos): the whole scoreboard on connecting, then after every change. The
- * browser reconnects by itself; if it gives up, it is opened again a moment later.
+ * browser reconnects by itself; if it gives up, it is opened again a moment later. No code
+ * (null): nothing is opened.
  */
-export function useLiveBoard(code: string): LiveBoardState {
+export function useLiveBoard(code: string | null): LiveBoardState {
   const [state, setState] = useState<LiveBoardState>({ status: 'connecting', board: null });
 
   useEffect(() => {
+    if (code === null) return;
     let source: EventSource | null = null;
     let retry: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;

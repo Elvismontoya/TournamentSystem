@@ -1,19 +1,23 @@
-import { Ban, Check, PenLine, Plus, SkipForward, Trash2, Trophy, Undo2, X } from 'lucide-react';
+import { Ban, Flag, Minus, Plus, SkipForward, Trash2, Trophy, Undo2, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import type { LiveMatchView, LiveServe, Side } from '../../api/broadcast.ts';
+import type { LiveMatchNames, LiveMatchView, LiveServe, Side } from '../../api/broadcast.ts';
 import { MATCH_CARDS, type MatchCard } from '../../api/types.ts';
 import { Button } from '../../components/ui/Button.tsx';
-import { Input } from '../../components/ui/form.tsx';
 
 /** What the referee can do on the match on air. */
 export interface ScoreboardActions {
   point: (side: Side) => void;
   serve: (serve: LiveServe) => void;
   card: (side: Side, card: MatchCard) => void;
-  undo: () => void;
+  /** The set's score as it should be (also a point taken away with −). */
   adjust: (points: [number, number]) => void;
+  /** The finished set counts and the next one starts at 0-0. */
+  nextSet: () => void;
   walkover: (side: Side) => void;
-  remove: () => void;
+  /** The names shown on the scoreboard (only the broadcast's: the tournament keeps its own). */
+  rename: (names: LiveMatchNames) => void;
+  /** Takes the match off the table: only the broadcast's team (not the table's referee). */
+  remove?: () => void;
 }
 
 const SIDES = [0, 1] as const;
@@ -38,12 +42,12 @@ const CARD_TONE: Record<MatchCard, string> = {
   TO: 'bg-white text-neutral-950',
 };
 
-type Panel = 'adjust' | 'walkover' | 'remove' | null;
+type Panel = 'walkover' | 'remove' | null;
 
 /**
- * The referee's scoreboard of the match on air (Transmisión): who serves first, then a big
- * button per side for each point, the cards and time-out, and the corrections. Made to be used
- * on a phone or a computer.
+ * The referee's scoreboard of the match on air (Transmisión): who serves first, then a row per
+ * side with − points +, the cards and time-out, «Siguiente set» once a set is won, and the
+ * corrections. Made to be used on a phone or a computer.
  */
 export function LiveScoreboard({
   match,
@@ -56,8 +60,14 @@ export function LiveScoreboard({
   next: { label: string; load: () => void } | null;
 }) {
   const { state, rules } = match;
+  const { remove } = actions;
   const [panel, setPanel] = useState<Panel>(null);
   const playing = state.started && !state.finished;
+  // Once the match ended, the rows show its last set: − on it plays that set again.
+  const ended = state.finished && !state.walkover;
+  const shown = ended ? (state.sets.at(-1) ?? state.points) : state.points;
+  const deciding =
+    state.setOver !== null && state.setsWon[state.setOver] + 1 >= Math.ceil(rules.bestOf / 2);
 
   return (
     <div className="flex flex-col gap-4">
@@ -95,21 +105,63 @@ export function LiveScoreboard({
       )}
 
       {(state.started || state.finished) && (
-        <div className="grid grid-cols-2 gap-3">
+        <div className="flex flex-col gap-3">
           {SIDES.map((side) => (
             <SidePanel
               key={side}
               match={match}
               side={side}
-              disabled={!playing}
+              playing={playing}
+              points={shown}
+              canMinus={(playing || ended) && shown[side] > 0}
               onPoint={() => {
                 actions.point(side);
+              }}
+              onMinus={() => {
+                const points: [number, number] = [...shown];
+                points[side] -= 1;
+                actions.adjust(points);
               }}
               onCard={(card) => {
                 actions.card(side, card);
               }}
+              onRename={(player, name) => {
+                const players: [string[], string[]] = [
+                  [...match.players[0]],
+                  [...match.players[1]],
+                ];
+                players[side][player] = name;
+                actions.rename({ players, delegations: match.delegations });
+              }}
             />
           ))}
+        </div>
+      )}
+
+      {/* A won set stays as it ended until the referee starts the next one (or ends the match). */}
+      {playing && state.setOver !== null && (
+        <div className="flex animate-unfold flex-col gap-3 rounded-2xl border border-secondary-400/40 bg-secondary-500/10 p-4 sm:flex-row sm:items-center">
+          <p className="flex-1 text-sm text-neutral-100">
+            {deciding ? 'Partido' : `Set ${String(state.sets.length + 1)}`} para{' '}
+            <strong className="font-semibold">{sideName(match, state.setOver)}</strong>{' '}
+            <span className="tabular-nums">
+              {state.points[state.setOver]}–{state.points[other(state.setOver)]}
+            </span>
+            .{' '}
+            <span className="text-neutral-400">
+              {deciding
+                ? 'Si el marcador está bien, pulsa «Terminar partido».'
+                : 'Cuando empiece el próximo, pulsa «Siguiente set»: el set se suma y los puntos vuelven a 0.'}
+            </span>
+          </p>
+          <Button onClick={actions.nextSet}>
+            {deciding ? (
+              <Flag className="size-4" aria-hidden="true" />
+            ) : (
+              <SkipForward className="size-4" aria-hidden="true" />
+            )}
+            {deciding ? 'Terminar partido' : 'Siguiente set'}
+          </Button>
         </div>
       )}
 
@@ -151,22 +203,8 @@ export function LiveScoreboard({
         </div>
       )}
 
-      {/* Corrections: the last change undone, the set's score fixed, a W.O., the match taken off. */}
+      {/* A W.O., the match taken off. */}
       <div className="flex flex-wrap gap-2 border-t border-white/10 pt-4">
-        <Button variant="outlined" disabled={!match.canUndo} onClick={actions.undo}>
-          <Undo2 className="size-4" aria-hidden="true" />
-          Deshacer
-        </Button>
-        <Button
-          variant="ghost"
-          disabled={!playing}
-          onClick={() => {
-            setPanel(panel === 'adjust' ? null : 'adjust');
-          }}
-        >
-          <PenLine className="size-4" aria-hidden="true" />
-          Corregir puntos
-        </Button>
         <Button
           variant="ghost"
           disabled={state.finished}
@@ -177,30 +215,20 @@ export function LiveScoreboard({
           <Ban className="size-4" aria-hidden="true" />
           W.O.
         </Button>
-        <Button
-          variant="ghost"
-          className="ml-auto text-red-300 hover:bg-red-500/10 hover:text-red-200"
-          onClick={() => {
-            setPanel(panel === 'remove' ? null : 'remove');
-          }}
-        >
-          <Trash2 className="size-4" aria-hidden="true" />
-          Quitar partido
-        </Button>
+        {remove && (
+          <Button
+            variant="ghost"
+            className="ml-auto text-red-300 hover:bg-red-500/10 hover:text-red-200"
+            onClick={() => {
+              setPanel(panel === 'remove' ? null : 'remove');
+            }}
+          >
+            <Trash2 className="size-4" aria-hidden="true" />
+            Quitar partido
+          </Button>
+        )}
       </div>
 
-      {panel === 'adjust' && playing && (
-        <AdjustForm
-          match={match}
-          onSave={(points) => {
-            actions.adjust(points);
-            setPanel(null);
-          }}
-          onCancel={() => {
-            setPanel(null);
-          }}
-        />
-      )}
       {panel === 'walkover' && !state.finished && (
         <Confirm
           text="¿Quién gana por W.O.?"
@@ -222,7 +250,7 @@ export function LiveScoreboard({
           ))}
         </Confirm>
       )}
-      {panel === 'remove' && (
+      {panel === 'remove' && remove && (
         <Confirm
           text="¿Quitar este partido de la mesa? Se pierde su marcador; el partido anterior vuelve al aire."
           onCancel={() => {
@@ -232,7 +260,7 @@ export function LiveScoreboard({
           <Button
             variant="danger"
             onClick={() => {
-              actions.remove();
+              remove();
               setPanel(null);
             }}
           >
@@ -244,79 +272,116 @@ export function LiveScoreboard({
   );
 }
 
-/** One side: its players (who serves, who receives), sets, the points button and the cards. */
+/** Round − and + buttons of a side's score: + the bigger one, for a thumb. */
+const STEP_BUTTON =
+  'grid shrink-0 place-items-center rounded-full transition-[background-color,transform] duration-100 select-none active:scale-90 disabled:cursor-not-allowed disabled:opacity-30 disabled:active:scale-100 motion-reduce:active:scale-100';
+
+/**
+ * One side, in a row: its players (who serves, who receives) and sets, then − points +; its
+ * cards below.
+ */
 function SidePanel({
   match,
   side,
-  disabled,
+  playing,
+  points,
+  canMinus,
   onPoint,
+  onMinus,
   onCard,
+  onRename,
 }: {
   match: LiveMatchView;
   side: Side;
-  disabled: boolean;
+  /** The match is being played (serve picked, not over). */
+  playing: boolean;
+  /** The score shown: the set's (or, once the match ended, its last set's). */
+  points: [number, number];
+  /** − can take a point away (also from an ended match, not from a W.O.). */
+  canMinus: boolean;
   onPoint: () => void;
+  onMinus: () => void;
   onCard: (card: MatchCard) => void;
+  /** A player's name fixed (only for the broadcast). */
+  onRename: (player: number, name: string) => void;
 }) {
   const { state } = match;
-  const won = state.winner === side;
+  const name = sideName(match, side);
+  const won = state.winner === side || state.setOver === side;
   return (
     <section
-      aria-label={sideName(match, side)}
+      aria-label={name}
       className={`flex min-w-0 flex-col gap-3 rounded-3xl border p-3 sm:p-4 ${
         won ? 'border-secondary-400/60 bg-secondary-500/10' : 'border-white/10 bg-neutral-900/60'
       }`}
     >
-      <ul className="flex min-h-11 flex-col justify-center gap-0.5">
-        {match.players[side].map((player, index) => {
-          const serving = state.server?.side === side && state.server.player === index;
-          const receiving = state.receiver?.side === side && state.receiver.player === index;
-          return (
-            <li key={index} className="flex min-w-0 items-center gap-2">
-              <span
-                aria-hidden="true"
-                className={`size-2.5 shrink-0 rounded-full ${
-                  serving
-                    ? 'bg-secondary-300 shadow-[0_0_8px] shadow-secondary-300'
-                    : 'bg-transparent'
-                }`}
-              />
-              <span
-                className={`truncate text-sm sm:text-base ${serving ? 'font-semibold text-white' : 'text-neutral-300'}`}
-              >
-                {player}
-              </span>
-              {serving && <span className="sr-only">(saca)</span>}
-              {receiving && match.rules.doubles && (
-                <span className="shrink-0 text-[11px] text-neutral-500">recibe</span>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      <div className="flex items-center gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <ul className="flex flex-col gap-0.5">
+            {match.players[side].map((player, index) => {
+              const serving = state.server?.side === side && state.server.player === index;
+              const receiving = state.receiver?.side === side && state.receiver.player === index;
+              return (
+                <li key={index} className="flex min-w-0 items-center gap-2">
+                  <span
+                    aria-hidden="true"
+                    className={`size-2.5 shrink-0 rounded-full ${
+                      serving
+                        ? 'bg-secondary-300 shadow-[0_0_8px] shadow-secondary-300'
+                        : 'bg-transparent'
+                    }`}
+                  />
+                  {/* Keyed by the name: a name changed elsewhere shows up here. */}
+                  <NameField
+                    key={player}
+                    name={player}
+                    serving={serving}
+                    onRename={(value) => {
+                      onRename(index, value);
+                    }}
+                  />
+                  {serving && <span className="sr-only">(saca)</span>}
+                  {receiving && match.rules.doubles && (
+                    <span className="shrink-0 text-[11px] text-neutral-500">recibe</span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          <p className="pl-[18px] text-xs text-neutral-400">
+            Sets <strong className="text-sm text-white tabular-nums">{state.setsWon[side]}</strong>
+          </p>
+        </div>
 
-      {/* The point: the whole score is the button (big, for a thumb). */}
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={onPoint}
-        aria-label={`Punto para ${sideName(match, side)}`}
-        className="group relative grid aspect-[4/3] place-items-center rounded-2xl bg-primary-600/15 ring-1 ring-primary-400/30 transition-[background-color,transform] duration-100 ring-inset select-none hover:bg-primary-600/25 active:scale-[0.97] disabled:cursor-default disabled:bg-neutral-950/50 disabled:ring-white/10 disabled:active:scale-100 motion-reduce:active:scale-100"
-      >
-        <span className="font-poster text-[clamp(4rem,14vw,8rem)] leading-none text-white tabular-nums">
-          {state.points[side]}
-        </span>
-        <span className="absolute top-2 left-3 text-xs text-neutral-400">
-          Sets <strong className="text-base text-white tabular-nums">{state.setsWon[side]}</strong>
-        </span>
-        {!disabled && (
-          <span className="absolute right-2 bottom-2 grid size-8 place-items-center rounded-full bg-primary-500 text-white shadow-md">
-            <Plus className="size-4" aria-hidden="true" />
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <button
+            type="button"
+            disabled={!canMinus}
+            onClick={onMinus}
+            aria-label={`Quitar un punto a ${name}`}
+            className={`${STEP_BUTTON} size-11 border border-white/20 text-neutral-200 hover:bg-white/10 sm:size-12`}
+          >
+            <Minus className="size-5" aria-hidden="true" />
+          </button>
+          <span
+            aria-live="polite"
+            className="min-w-[2ch] text-center font-poster text-6xl leading-none text-white tabular-nums sm:text-7xl"
+          >
+            {points[side]}
           </span>
-        )}
-      </button>
+          <button
+            type="button"
+            disabled={!playing || state.setOver !== null}
+            onClick={onPoint}
+            aria-label={`Punto para ${name}`}
+            className={`${STEP_BUTTON} size-14 bg-primary-500 text-white shadow-md hover:bg-primary-400 sm:size-16`}
+          >
+            <Plus className="size-7" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
 
-      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+      <div className="grid grid-cols-4 gap-1.5">
         {MATCH_CARDS.map((card) => {
           const used = card === 'TO' && match.timeouts[side] !== null;
           return (
@@ -432,63 +497,59 @@ function ServePicker({
   );
 }
 
-/** The score of the set being played, as the referee says it is. */
-function AdjustForm({
-  match,
-  onSave,
-  onCancel,
-}: {
-  match: LiveMatchView;
-  onSave: (points: [number, number]) => void;
-  onCancel: () => void;
-}) {
-  const [values, setValues] = useState<[string, string]>([
-    String(match.state.points[0]),
-    String(match.state.points[1]),
-  ]);
-  const parsed = values.map((value) => Number(value));
-  const valid = parsed.every((value) => Number.isInteger(value) && value >= 0 && value <= 99);
+/** Longest name (the server's limit). */
+const NAME_MAX = 120;
 
-  const submit = (event: { preventDefault: () => void }) => {
-    event.preventDefault();
-    if (valid) onSave([parsed[0] ?? 0, parsed[1] ?? 0]);
+/**
+ * A player's name as the broadcast shows it, editable right there (a misspelt name, a
+ * nickname): saved on leaving the box or with Enter; Esc or an empty box puts it back. Only the
+ * scoreboard changes: the tournament keeps its players.
+ */
+function NameField({
+  name,
+  serving,
+  onRename,
+}: {
+  name: string;
+  serving: boolean;
+  onRename: (name: string) => void;
+}) {
+  const [draft, setDraft] = useState(name);
+
+  const save = () => {
+    const value = draft.trim();
+    if (value === '' || value === name) {
+      setDraft(name);
+      return;
+    }
+    onRename(value);
   };
 
   return (
-    <form
-      onSubmit={submit}
-      className="flex animate-unfold flex-col gap-3 rounded-2xl border border-white/10 bg-neutral-950/50 p-4"
-    >
-      <p className="text-sm text-neutral-300">Puntos del set que se está jugando:</p>
-      <div className="grid grid-cols-2 gap-3">
-        {SIDES.map((side) => (
-          <label key={side} className="min-w-0 text-xs text-neutral-400">
-            <span className="block truncate">{sideName(match, side)}</span>
-            <Input
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={99}
-              value={values[side]}
-              onChange={(event) => {
-                const value = event.target.value;
-                setValues((current) => (side === 0 ? [value, current[1]] : [current[0], value]));
-              }}
-              className="text-center font-poster text-2xl"
-            />
-          </label>
-        ))}
-      </div>
-      <div className="flex gap-2">
-        <Button type="submit" disabled={!valid}>
-          <Check className="size-4" aria-hidden="true" />
-          Guardar
-        </Button>
-        <Button variant="ghost" onClick={onCancel}>
-          Cancelar
-        </Button>
-      </div>
-    </form>
+    <input
+      value={draft}
+      maxLength={NAME_MAX}
+      aria-label={`Nombre de ${name} en la transmisión`}
+      title="Toca para corregir el nombre (solo en la transmisión)"
+      onChange={(event) => {
+        setDraft(event.target.value);
+      }}
+      onBlur={save}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') event.currentTarget.blur();
+        if (event.key === 'Escape') {
+          const input = event.currentTarget;
+          setDraft(name);
+          // Once it shows the name again, so that leaving the box doesn't save the draft.
+          requestAnimationFrame(() => {
+            input.blur();
+          });
+        }
+      }}
+      className={`-mx-1.5 min-w-0 flex-1 truncate rounded-md border border-transparent bg-transparent px-1.5 py-0.5 text-sm transition-colors outline-none hover:border-white/15 focus:border-primary-400/60 focus:bg-neutral-950/60 sm:text-lg ${
+        serving ? 'font-semibold text-white' : 'text-neutral-300'
+      }`}
+    />
   );
 }
 

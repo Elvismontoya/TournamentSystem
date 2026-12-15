@@ -9,15 +9,9 @@ import {
   Tv,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
-import {
-  broadcastApi,
-  type BoardView,
-  type LiveMatchInput,
-  type LiveMatchView,
-  type Side,
-} from '../../api/broadcast.ts';
+import { broadcastApi, type BoardView, type LiveMatchInput } from '../../api/broadcast.ts';
 import { Badge } from '../../components/ui/Badge.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
@@ -26,49 +20,16 @@ import { Loader } from '../../components/ui/Loader.tsx';
 import { PhotoBanner } from '../../components/ui/PhotoBanner.tsx';
 import { sportPhoto } from '../../components/ui/photos.ts';
 import { useAuth } from '../../features/auth/authContext.ts';
-import {
-  LiveScoreboard,
-  type ScoreboardActions,
-} from '../../features/broadcast/LiveScoreboard.tsx';
+import { LiveScoreboard } from '../../features/broadcast/LiveScoreboard.tsx';
 import { MatchQueue } from '../../features/broadcast/MatchQueue.tsx';
 import { YoutubeStream } from '../../features/broadcast/YoutubeStream.tsx';
 import { OverlayLink } from '../../features/broadcast/OverlayLink.tsx';
+import { RefereeLink } from '../../features/broadcast/RefereeLink.tsx';
+import { scoreboardActions } from '../../features/broadcast/scoreboardActions.ts';
+import { useLiveBoard } from '../../features/live/useLiveBoard.ts';
 import { tableQueue } from '../../features/broadcast/tableQueue.ts';
 import { useBroadcast, type Broadcast } from '../../features/broadcast/useBroadcast.ts';
 import type { AppLayoutContext } from '../../layouts/AppLayout.tsx';
-
-/**
- * A point on the scoreboard at once (the server's answer follows): the set closes if it is won,
- * and the match if that set decides it. Who serves comes with the answer.
- */
-function withPoint(board: BoardView, side: Side): BoardView {
-  const match = board.current;
-  if (!match) return board;
-  const { state, rules } = match;
-  const points: [number, number] = [...state.points];
-  points[side] += 1;
-  const lead = points[side] - points[side === 0 ? 1 : 0];
-  if (points[side] < rules.gamePoints || lead < rules.winMargin) {
-    return { ...board, current: { ...match, state: { ...state, points } } };
-  }
-  const setsWon: [number, number] = [...state.setsWon];
-  setsWon[side] += 1;
-  const finished = setsWon[side] >= Math.ceil(rules.bestOf / 2);
-  const next: LiveMatchView = {
-    ...match,
-    state: {
-      ...state,
-      sets: [...state.sets, points],
-      points: [0, 0],
-      setsWon,
-      finished,
-      winner: finished ? side : null,
-      server: finished ? null : state.server,
-      receiver: finished ? null : state.receiver,
-    },
-  };
-  return { ...board, current: next };
-}
 
 /**
  * Transmisión: the live scoreboards of a tournament's tables, for its broadcasters (accounts
@@ -162,32 +123,23 @@ function Workspace({ slug, broadcast }: { slug: string; broadcast: Broadcast }) 
   };
   const nextInQueue = queue.at(0);
 
-  const actions: ScoreboardActions = {
-    point: (side) => {
-      void act(
-        () => broadcastApi.addEvent(slug, table, { type: 'point', side }),
-        (current) => withPoint(current, side),
-      );
+  const actions = scoreboardActions(
+    {
+      addEvent: (event) => broadcastApi.addEvent(slug, table, event),
+      setServe: (serve) => broadcastApi.setServe(slug, table, serve),
+      nextSet: () => broadcastApi.nextSet(slug, table),
+      rename: (names) => broadcastApi.renameMatch(slug, table, names),
+      removeMatch: () => broadcastApi.removeMatch(slug, table),
     },
-    serve: (serve) => {
-      void act(() => broadcastApi.setServe(slug, table, serve));
-    },
-    card: (side, card) => {
-      void act(() => broadcastApi.addEvent(slug, table, { type: 'card', side, card }));
-    },
-    undo: () => {
-      void act(() => broadcastApi.undo(slug, table));
-    },
-    adjust: (points) => {
-      void act(() => broadcastApi.addEvent(slug, table, { type: 'adjust', points }));
-    },
-    walkover: (side) => {
-      void act(() => broadcastApi.addEvent(slug, table, { type: 'walkover', side }));
-    },
-    remove: () => {
-      void act(() => broadcastApi.removeMatch(slug, table));
-    },
-  };
+    act,
+  );
+
+  // What the table's referee does on the tablet shows up here as it happens.
+  const live = useLiveBoard(board?.code ?? null);
+  const { receive } = broadcast;
+  useEffect(() => {
+    if (live.status === 'live') receive(live.board);
+  }, [live, receive]);
 
   return (
     <>
@@ -298,6 +250,14 @@ function Workspace({ slug, broadcast }: { slug: string; broadcast: Broadcast }) 
                 code={board.code}
                 onRenew={() => act(() => broadcastApi.renewCode(slug, table))}
               />
+              {board.refereeCode && (
+                <RefereeLink
+                  key={`referee-${String(table)}`}
+                  table={table}
+                  code={board.refereeCode}
+                  onRenew={() => act(() => broadcastApi.renewRefereeCode(slug, table))}
+                />
+              )}
             </div>
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-8">
               <section aria-label={`Marcador de la mesa ${String(table)}`}>

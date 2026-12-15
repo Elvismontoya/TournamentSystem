@@ -38,6 +38,11 @@ export interface LiveState {
   /** Score of the set being played. */
   points: [number, number];
   setsWon: [number, number];
+  /**
+   * The set being played is won by this side: it stays on the scoreboard as it ended until the
+   * referee presses «Siguiente set» (then it counts). Null while it is played.
+   */
+  setOver: Side | null;
   /** Who serves and who receives the next point (null before the serve is picked or at the end). */
   server: LivePlayer | null;
   receiver: LivePlayer | null;
@@ -79,6 +84,8 @@ export interface BoardView {
   table: number;
   /** Public code: the overlay's and the public page's URL. */
   code: string;
+  /** Code of the table's referee link (the tablet at the table); null on the public side. */
+  refereeCode: string | null;
   /** Id of the table's YouTube video (its broadcast), or null. */
   youtube: string | null;
   tournament: string;
@@ -110,6 +117,13 @@ export interface LiveMatchInput {
   /** Best of N; null: the tournament's for the stage. */
   bestOf: number | null;
   stage: 'grupos' | 'llaves';
+}
+
+/** The names shown for a match (the same number of players a side as it has). */
+export interface LiveMatchNames {
+  players: [string[], string[]];
+  /** Each side's delegation ('' if none); null: none. */
+  delegations: [string, string] | null;
 }
 
 export type LiveEvent =
@@ -170,10 +184,16 @@ export const broadcastApi = {
     request<BoardView>('POST', `${tableOf(slug, table)}/partidos`, match),
   removeMatch: (slug: string, table: number) =>
     request<BoardView>('DELETE', `${tableOf(slug, table)}/partido`),
+  /** The names of the match on air (and its delegations), only on the scoreboard. */
+  renameMatch: (slug: string, table: number, names: LiveMatchNames) =>
+    request<BoardView>('PUT', `${tableOf(slug, table)}/partido/nombres`, names),
   setServe: (slug: string, table: number, serve: LiveServe) =>
     request<BoardView>('PUT', `${tableOf(slug, table)}/partido/saque`, serve),
   addEvent: (slug: string, table: number, event: LiveEvent) =>
     request<BoardView>('POST', `${tableOf(slug, table)}/partido/eventos`, event),
+  /** The finished set counts for its winner and the next one starts at 0-0. */
+  nextSet: (slug: string, table: number) =>
+    request<BoardView>('POST', `${tableOf(slug, table)}/partido/siguiente-set`),
   undo: (slug: string, table: number) =>
     request<BoardView>('DELETE', `${tableOf(slug, table)}/partido/eventos/ultimo`),
   /** The table's YouTube broadcast, from its link (null takes it away). */
@@ -181,7 +201,36 @@ export const broadcastApi = {
     request<BoardView>('PUT', `${tableOf(slug, table)}/youtube`, { url }),
   renewCode: (slug: string, table: number) =>
     request<BoardView>('POST', `${tableOf(slug, table)}/codigo`),
+  /** A new referee link for the table: the old one stops working. */
+  renewRefereeCode: (slug: string, table: number) =>
+    request<BoardView>('POST', `${tableOf(slug, table)}/codigo-arbitro`),
 };
+
+const refereeBase = (code: string) => `/arbitro/${encodeURIComponent(code)}`;
+
+/**
+ * The table's referee, by its link (no login): only the match on air and the next one of the
+ * table's queue.
+ */
+export const refereeApi = {
+  get: (code: string) => request<BoardView>('GET', refereeBase(code)),
+  /** The tournament, read only (the table's queue). */
+  tournament: (code: string) => request<TournamentData>('GET', `${refereeBase(code)}/torneo`),
+  loadMatch: (code: string, match: LiveMatchInput) =>
+    request<BoardView>('POST', `${refereeBase(code)}/partidos`, match),
+  setServe: (code: string, serve: LiveServe) =>
+    request<BoardView>('PUT', `${refereeBase(code)}/partido/saque`, serve),
+  addEvent: (code: string, event: LiveEvent) =>
+    request<BoardView>('POST', `${refereeBase(code)}/partido/eventos`, event),
+  nextSet: (code: string) =>
+    request<BoardView>('POST', `${refereeBase(code)}/partido/siguiente-set`),
+  renameMatch: (code: string, names: LiveMatchNames) =>
+    request<BoardView>('PUT', `${refereeBase(code)}/partido/nombres`, names),
+};
+
+/** A table's referee page (for the tablet or phone at the table), by its referee code. */
+export const refereeUrl = (code: string) =>
+  `${window.location.origin}/arbitro/${encodeURIComponent(code)}`;
 
 /** A table's overlay for OBS (a browser source), by its public code. */
 export const overlayUrl = (code: string) =>

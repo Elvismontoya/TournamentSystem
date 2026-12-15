@@ -21,6 +21,11 @@ export interface Broadcast {
     run: () => Promise<BoardView>,
     optimistic?: (board: BoardView) => BoardView,
   ) => Promise<boolean>;
+  /**
+   * A table's scoreboard as it is on the server (changed from another device: the table's
+   * referee): shown if nothing of this page is pending.
+   */
+  receive: (board: BoardView) => void;
   actionError: string | null;
   dismissActionError: () => void;
   /** Reads the tournament again (a new program, results entered: the queues change). */
@@ -94,6 +99,17 @@ export function useBroadcast(slug: string): BroadcastState {
     [slug],
   );
 
+  const receive = useCallback((board: BoardView) => {
+    if (pending.current > 0) return;
+    setView((current) => {
+      const known = current?.boards.find((entry) => entry.table === board.table);
+      // The public stream doesn't carry the referee link: kept as it was.
+      return current && known
+        ? withBoard(current, { ...board, refereeCode: known.refereeCode })
+        : current;
+    });
+  }, []);
+
   const refreshTournament = useCallback(async () => {
     try {
       setData(await broadcastApi.tournament(slug));
@@ -120,6 +136,7 @@ export function useBroadcast(slug: string): BroadcastState {
       data,
       boardOf: (table) => view.boards.find((board) => board.table === table) ?? null,
       act,
+      receive,
       actionError,
       dismissActionError: () => {
         setActionError(null);
