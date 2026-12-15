@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/Button.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Loader } from '../../components/ui/Loader.tsx';
 import { LiveScoreboard } from '../../features/broadcast/LiveScoreboard.tsx';
+import { SavedNotice } from '../../features/broadcast/SavedNotice.tsx';
 import { scoreboardActions } from '../../features/broadcast/scoreboardActions.ts';
 import { tableQueue } from '../../features/broadcast/tableQueue.ts';
 import { useReferee, type Referee } from '../../features/broadcast/useReferee.ts';
@@ -85,6 +86,7 @@ function RefereeTable({ code, referee }: { code: string; referee: Referee }) {
       addEvent: (event) => refereeApi.addEvent(code, event),
       setServe: (serve) => refereeApi.setServe(code, serve),
       nextSet: () => refereeApi.nextSet(code),
+      removeCard: (side, card) => refereeApi.removeCard(code, side, card),
       rename: (names) => refereeApi.renameMatch(code, names),
     },
     act,
@@ -123,6 +125,8 @@ function RefereeTable({ code, referee }: { code: string; referee: Referee }) {
           </button>
         </p>
       )}
+
+      {referee.saved && <SavedNotice saved={referee.saved} onClose={referee.dismissSaved} />}
 
       {board.current ? (
         <LiveScoreboard

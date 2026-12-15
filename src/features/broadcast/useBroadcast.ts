@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { broadcastApi, type BoardView, type BroadcastView } from '../../api/broadcast.ts';
+import {
+  broadcastApi,
+  type BoardView,
+  type BroadcastView,
+  type SavedResult,
+} from '../../api/broadcast.ts';
 import { ApiError } from '../../api/client.ts';
 import type { TournamentData } from '../../api/types.ts';
 
@@ -28,6 +33,9 @@ export interface Broadcast {
   receive: (board: BoardView) => void;
   actionError: string | null;
   dismissActionError: () => void;
+  /** Whether the last result decided on a scoreboard went to the tournament's match. */
+  saved: SavedResult | null;
+  dismissSaved: () => void;
   /** Reads the tournament again (a new program, results entered: the queues change). */
   refreshTournament: () => Promise<void>;
 }
@@ -49,6 +57,7 @@ export function useBroadcast(slug: string): BroadcastState {
   const [data, setData] = useState<TournamentData | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [saved, setSaved] = useState<SavedResult | null>(null);
   const [attempt, setAttempt] = useState(0);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const pending = useRef(0);
@@ -87,6 +96,11 @@ export function useBroadcast(slug: string): BroadcastState {
         pending.current--;
         if (pending.current === 0) setView((current) => current && withBoard(current, board));
         setActionError(null);
+        if (board.saved) {
+          setSaved(board.saved);
+          // The match's result changed in the tournament: its queues and results too.
+          if (board.saved.ok) broadcastApi.tournament(slug).then(setData, () => undefined);
+        }
         return true;
       } catch (error) {
         pending.current--;
@@ -118,6 +132,10 @@ export function useBroadcast(slug: string): BroadcastState {
     }
   }, [slug]);
 
+  const dismissSaved = useCallback(() => {
+    setSaved(null);
+  }, []);
+
   if (loadError && (!view || !data)) {
     return {
       status: 'error',
@@ -142,6 +160,8 @@ export function useBroadcast(slug: string): BroadcastState {
         setActionError(null);
       },
       refreshTournament,
+      saved,
+      dismissSaved,
     },
   };
 }

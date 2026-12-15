@@ -25,6 +25,7 @@ import { MatchQueue } from '../../features/broadcast/MatchQueue.tsx';
 import { YoutubeStream } from '../../features/broadcast/YoutubeStream.tsx';
 import { OverlayLink } from '../../features/broadcast/OverlayLink.tsx';
 import { RefereeLink } from '../../features/broadcast/RefereeLink.tsx';
+import { SavedNotice } from '../../features/broadcast/SavedNotice.tsx';
 import { scoreboardActions } from '../../features/broadcast/scoreboardActions.ts';
 import { useLiveBoard } from '../../features/live/useLiveBoard.ts';
 import { tableQueue } from '../../features/broadcast/tableQueue.ts';
@@ -128,6 +129,7 @@ function Workspace({ slug, broadcast }: { slug: string; broadcast: Broadcast }) 
       addEvent: (event) => broadcastApi.addEvent(slug, table, event),
       setServe: (serve) => broadcastApi.setServe(slug, table, serve),
       nextSet: () => broadcastApi.nextSet(slug, table),
+      removeCard: (side, card) => broadcastApi.removeCard(slug, table, side, card),
       rename: (names) => broadcastApi.renameMatch(slug, table, names),
       removeMatch: () => broadcastApi.removeMatch(slug, table),
     },
@@ -212,6 +214,10 @@ function Workspace({ slug, broadcast }: { slug: string; broadcast: Broadcast }) 
               <X className="size-4" aria-hidden="true" />
             </button>
           </p>
+        )}
+
+        {broadcast.saved && (
+          <SavedNotice saved={broadcast.saved} onClose={broadcast.dismissSaved} />
         )}
 
         {!board ? (

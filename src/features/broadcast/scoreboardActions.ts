@@ -10,6 +10,7 @@ import type {
   LiveServe,
   Side,
 } from '../../api/broadcast.ts';
+import type { MatchCard } from '../../api/types.ts';
 import type { ScoreboardActions } from './LiveScoreboard.tsx';
 
 /** The side that won a set with this score, or null. */
@@ -110,11 +111,38 @@ function withNames(board: BoardView, names: LiveMatchNames): BoardView {
   return board.current ? { ...board, current: { ...board.current, ...names } } : board;
 }
 
+/** The cards that go with one taken away: an A's AR1 and AR2, an AR1's AR2 (given after it). */
+export const LATER_CARDS: Record<MatchCard, MatchCard[]> = {
+  A: ['AR1', 'AR2'],
+  AR1: ['AR2'],
+  AR2: [],
+  TO: [],
+};
+
+/** A side's card taken away at once (its last one of that kind, and the ones given after with it). */
+function withoutCard(board: BoardView, side: Side, card: MatchCard): BoardView {
+  const match = board.current;
+  if (!match) return board;
+  const given = match.state.cards[side];
+  const at = given.lastIndexOf(card);
+  if (at < 0) return board;
+  const kept = given.filter(
+    (other, index) => index < at || (index > at && !LATER_CARDS[card].includes(other)),
+  );
+  const cards: [MatchCard[], MatchCard[]] = [...match.state.cards];
+  cards[side] = kept;
+  const timeouts: [string | null, string | null] = [...match.timeouts];
+  if (card === 'TO') timeouts[side] = null;
+  return { ...board, current: { ...match, timeouts, state: { ...match.state, cards } } };
+}
+
 /** The server calls on one table's match on air (by the broadcast's session, or the referee's link). */
 export interface TableCalls {
   addEvent: (event: LiveEvent) => Promise<BoardView>;
   setServe: (serve: LiveServe) => Promise<BoardView>;
   nextSet: () => Promise<BoardView>;
+  /** A card given by mistake taken away. */
+  removeCard: (side: Side, card: MatchCard) => Promise<BoardView>;
   rename: (names: LiveMatchNames) => Promise<BoardView>;
   /** Only the broadcast's team takes a match off the table. */
   removeMatch?: () => Promise<BoardView>;
@@ -140,6 +168,12 @@ export function scoreboardActions(calls: TableCalls, act: TableAct): ScoreboardA
     },
     card: (side, card) => {
       void act(() => calls.addEvent({ type: 'card', side, card }));
+    },
+    removeCard: (side, card) => {
+      void act(
+        () => calls.removeCard(side, card),
+        (board) => withoutCard(board, side, card),
+      );
     },
     adjust: (points) => {
       void act(

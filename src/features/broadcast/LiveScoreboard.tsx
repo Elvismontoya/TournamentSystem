@@ -3,12 +3,15 @@ import { useState, type ReactNode } from 'react';
 import type { LiveMatchNames, LiveMatchView, LiveServe, Side } from '../../api/broadcast.ts';
 import { MATCH_CARDS, type MatchCard } from '../../api/types.ts';
 import { Button } from '../../components/ui/Button.tsx';
+import { LATER_CARDS } from './scoreboardActions.ts';
 
 /** What the referee can do on the match on air. */
 export interface ScoreboardActions {
   point: (side: Side) => void;
   serve: (serve: LiveServe) => void;
   card: (side: Side, card: MatchCard) => void;
+  /** A card given by mistake taken away (an A takes its AR1 and AR2 with it). */
+  removeCard: (side: Side, card: MatchCard) => void;
   /** The set's score as it should be (also a point taken away with −). */
   adjust: (points: [number, number]) => void;
   /** The finished set counts and the next one starts at 0-0. */
@@ -41,6 +44,17 @@ const CARD_TONE: Record<MatchCard, string> = {
   AR2: 'bg-linear-to-r from-yellow-400 from-50% to-red-500 to-50% text-neutral-950',
   TO: 'bg-white text-neutral-950',
 };
+
+/** «También se quitan…»: the side's cards that a removed one takes with it. */
+function withIt(cards: MatchCard[], removed: MatchCard): string {
+  const later = cards
+    .slice(cards.lastIndexOf(removed) + 1)
+    .filter((card) => LATER_CARDS[removed].includes(card));
+  if (later.length === 0) return '';
+  return later.length === 1
+    ? ` También se quita la ${later[0]} que vino después.`
+    : ` También se quitan la ${later.slice(0, -1).join(', la ')} y la ${String(later.at(-1))} que vinieron después.`;
+}
 
 type Panel = 'walkover' | 'remove' | null;
 
@@ -124,6 +138,9 @@ export function LiveScoreboard({
               }}
               onCard={(card) => {
                 actions.card(side, card);
+              }}
+              onRemoveCard={(card) => {
+                actions.removeCard(side, card);
               }}
               onRename={(player, name) => {
                 const players: [string[], string[]] = [
@@ -289,6 +306,7 @@ function SidePanel({
   onPoint,
   onMinus,
   onCard,
+  onRemoveCard,
   onRename,
 }: {
   match: LiveMatchView;
@@ -302,11 +320,15 @@ function SidePanel({
   onPoint: () => void;
   onMinus: () => void;
   onCard: (card: MatchCard) => void;
+  onRemoveCard: (card: MatchCard) => void;
   /** A player's name fixed (only for the broadcast). */
   onRename: (player: number, name: string) => void;
 }) {
   const { state } = match;
   const name = sideName(match, side);
+  // The card tapped, waiting for «Quitar».
+  const [removing, setRemoving] = useState<MatchCard | null>(null);
+  const asked = removing !== null && state.cards[side].includes(removing) ? removing : null;
   const won = state.winner === side || state.setOver === side;
   return (
     <section
@@ -402,17 +424,48 @@ function SidePanel({
         })}
       </div>
       {state.cards[side].length > 0 && (
-        <ul aria-label="Tarjetas" className="flex flex-wrap gap-1">
+        <ul aria-label="Tarjetas (tócala para quitarla)" className="flex flex-wrap gap-1">
           {state.cards[side].map((card, index) => (
-            <li
-              key={index}
-              title={CARD_LABEL[card]}
-              className={`rounded px-1.5 py-0.5 font-display text-[10px] font-bold ${CARD_TONE[card]}`}
-            >
-              {card}
+            <li key={index}>
+              <button
+                type="button"
+                onClick={() => {
+                  setRemoving(asked === card ? null : card);
+                }}
+                title={`${CARD_LABEL[card]}: tócala para quitarla`}
+                aria-label={`Quitar ${CARD_LABEL[card]} de ${name}`}
+                aria-pressed={asked === card}
+                className={`rounded px-1.5 py-0.5 font-display text-[10px] font-bold transition-[opacity,box-shadow] hover:opacity-80 ${CARD_TONE[card]} ${
+                  asked === card ? 'ring-2 ring-white ring-offset-1 ring-offset-neutral-900' : ''
+                }`}
+              >
+                {card}
+              </button>
             </li>
           ))}
         </ul>
+      )}
+      {asked !== null && (
+        <Confirm
+          text={`¿Quitar ${asked === 'TO' ? 'el tiempo muerto' : `la tarjeta ${asked}`} de ${name}?${withIt(
+            state.cards[side],
+            asked,
+          )} Desaparece del panel y del overlay.`}
+          onCancel={() => {
+            setRemoving(null);
+          }}
+        >
+          <Button
+            variant="danger"
+            onClick={() => {
+              onRemoveCard(asked);
+              setRemoving(null);
+            }}
+          >
+            <Trash2 className="size-4" aria-hidden="true" />
+            Quitar
+          </Button>
+        </Confirm>
       )}
     </section>
   );

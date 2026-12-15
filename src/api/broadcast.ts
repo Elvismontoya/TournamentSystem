@@ -93,6 +93,17 @@ export interface BoardView {
   current: LiveMatchView | null;
   /** References of the tournament's matches already loaded on this table. */
   loaded: string[];
+  /**
+   * Only in the answer to a change that decided something of a tournament's match (a set
+   * closed or reopened, a W.O.): whether its result was written in the tournament, and why not.
+   */
+  saved?: SavedResult;
+}
+
+/** Whether the scoreboard's result was written in the tournament's match. */
+export interface SavedResult {
+  ok: boolean;
+  message: string;
 }
 
 export interface BroadcastView {
@@ -196,6 +207,12 @@ export const broadcastApi = {
     request<BoardView>('POST', `${tableOf(slug, table)}/partido/siguiente-set`),
   undo: (slug: string, table: number) =>
     request<BoardView>('DELETE', `${tableOf(slug, table)}/partido/eventos/ultimo`),
+  /** A card given by mistake taken away (an A takes its AR1 and AR2 with it). */
+  removeCard: (slug: string, table: number, side: Side, card: MatchCard) =>
+    request<BoardView>(
+      'DELETE',
+      `${tableOf(slug, table)}/partido/tarjetas/${String(side)}/${card}`,
+    ),
   /** The table's YouTube broadcast, from its link (null takes it away). */
   setYoutube: (slug: string, table: number, url: string | null) =>
     request<BoardView>('PUT', `${tableOf(slug, table)}/youtube`, { url }),
@@ -224,6 +241,8 @@ export const refereeApi = {
     request<BoardView>('POST', `${refereeBase(code)}/partido/eventos`, event),
   nextSet: (code: string) =>
     request<BoardView>('POST', `${refereeBase(code)}/partido/siguiente-set`),
+  removeCard: (code: string, side: Side, card: MatchCard) =>
+    request<BoardView>('DELETE', `${refereeBase(code)}/partido/tarjetas/${String(side)}/${card}`),
   renameMatch: (code: string, names: LiveMatchNames) =>
     request<BoardView>('PUT', `${refereeBase(code)}/partido/nombres`, names),
 };

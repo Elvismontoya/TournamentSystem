@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { refereeApi, type BoardView } from '../../api/broadcast.ts';
+import { refereeApi, type BoardView, type SavedResult } from '../../api/broadcast.ts';
 import { ApiError } from '../../api/client.ts';
 import type { TournamentData } from '../../api/types.ts';
 import type { TableAct } from './scoreboardActions.ts';
@@ -23,6 +23,9 @@ export interface Referee {
   refreshTournament: () => void;
   actionError: string | null;
   dismissActionError: () => void;
+  /** Whether the last result decided on the scoreboard went to the tournament's match. */
+  saved: SavedResult | null;
+  dismissSaved: () => void;
 }
 
 export type RefereeState =
@@ -38,6 +41,7 @@ export function useReferee(code: string): RefereeState {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [gone, setGone] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [saved, setSaved] = useState<SavedResult | null>(null);
   const [attempt, setAttempt] = useState(0);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const pending = useRef(0);
@@ -73,6 +77,11 @@ export function useReferee(code: string): RefereeState {
         pending.current--;
         if (pending.current === 0) setBoard(answer);
         setActionError(null);
+        if (answer.saved) {
+          setSaved(answer.saved);
+          // The match's result changed in the tournament: the queue too.
+          if (answer.saved.ok) refereeApi.tournament(code).then(setData, () => undefined);
+        }
         return true;
       } catch (error) {
         pending.current--;
@@ -105,6 +114,10 @@ export function useReferee(code: string): RefereeState {
     refereeApi.tournament(code).then(setData, () => undefined);
   }, [code]);
 
+  const dismissSaved = useCallback(() => {
+    setSaved(null);
+  }, []);
+
   if (gone) return { status: 'gone', message: gone };
   if (loadError && (!board || !data)) {
     return {
@@ -130,6 +143,8 @@ export function useReferee(code: string): RefereeState {
       dismissActionError: () => {
         setActionError(null);
       },
+      saved,
+      dismissSaved,
     },
   };
 }
