@@ -6,7 +6,7 @@ import { Badge } from '../../components/ui/Badge.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Loader } from '../../components/ui/Loader.tsx';
-import { LiveScoreboard } from '../../features/broadcast/LiveScoreboard.tsx';
+import { RefereeTouchpad } from '../../features/broadcast/RefereeTouchpad.tsx';
 import { SavedNotice } from '../../features/broadcast/SavedNotice.tsx';
 import { scoreboardActions } from '../../features/broadcast/scoreboardActions.ts';
 import { tableQueue } from '../../features/broadcast/tableQueue.ts';
@@ -20,8 +20,9 @@ const matchLabel = (match: LiveMatchInput) =>
 
 /**
  * The table's referee (the tablet or phone at the table), by the table's referee link, without
- * logging in: only this table's match (serve, points, cards, sets, W.O., the names) and the
- * next match of its queue. Not the links, the YouTube video, nor other tables.
+ * logging in: only this table's match, on its touchpad (the order of serve, points, cards,
+ * sets, W.O., the names) and the next match of its queue. Not the links, the YouTube video, nor
+ * other tables.
  */
 export function RefereePage() {
   const { code = '' } = useParams();
@@ -30,7 +31,7 @@ export function RefereePage() {
 
   return (
     <main className="min-h-svh bg-neutral-950 px-3 py-4 text-neutral-100 sm:px-6 sm:py-6">
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
         {state.status === 'loading' && (
           <div className="grid min-h-[70svh] place-items-center">
             <Loader size="lg" label="Cargando la mesa…" />
@@ -131,7 +132,7 @@ function RefereeTable({ code, referee }: { code: string; referee: Referee }) {
       {referee.saved && <SavedNotice saved={referee.saved} onClose={referee.dismissSaved} />}
 
       {board.current ? (
-        <LiveScoreboard
+        <RefereeTouchpad
           key={board.current.id}
           match={board.current}
           actions={actions}

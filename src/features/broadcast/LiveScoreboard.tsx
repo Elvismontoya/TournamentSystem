@@ -1,9 +1,18 @@
 import { Ban, Flag, Minus, Plus, SkipForward, Trash2, Trophy, Undo2, X } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import type { LiveMatchNames, LiveMatchView, LiveServe, Side } from '../../api/broadcast.ts';
 import { MATCH_CARDS, type MatchCard } from '../../api/types.ts';
 import { Button } from '../../components/ui/Button.tsx';
-import { LATER_CARDS, PENALTY_POINTS } from './scoreboardActions.ts';
+import {
+  CARD_LABEL,
+  CARD_TONE,
+  SIDES,
+  cardBlocked,
+  other,
+  removeCardQuestion,
+  sideName,
+} from './scoreboardRules.ts';
+import { Confirm, NameField } from './ScoreboardParts.tsx';
 
 /** What the referee can do on the match on air. */
 export interface ScoreboardActions {
@@ -21,59 +30,6 @@ export interface ScoreboardActions {
   rename: (names: LiveMatchNames) => void;
   /** Takes the match off the table: only the broadcast's team (not the table's referee). */
   remove?: () => void;
-}
-
-const SIDES = [0, 1] as const;
-
-const other = (side: Side): Side => (side === 0 ? 1 : 0);
-
-/** A side as named on the scoreboard: its player, or the pair ("Ana / Eva"). */
-const sideName = (match: LiveMatchView, side: Side) => match.players[side].join(' / ');
-
-const CARD_LABEL: Record<MatchCard, string> = {
-  A: 'Amarilla',
-  AR1: 'Amarilla y roja (1 punto al rival)',
-  AR2: 'Amarilla y roja (2 puntos al rival)',
-  TO: 'Tiempo muerto',
-};
-
-/** The card's colours: yellow; yellow and red; the time-out in white. */
-const CARD_TONE: Record<MatchCard, string> = {
-  A: 'bg-yellow-400 text-neutral-950',
-  AR1: 'bg-linear-to-r from-yellow-400 from-50% to-red-500 to-50% text-neutral-950',
-  AR2: 'bg-linear-to-r from-yellow-400 from-50% to-red-500 to-50% text-neutral-950',
-  TO: 'bg-white text-neutral-950',
-};
-
-/**
- * Why a card can't be given to a side now (null: it can), as the server rules it: one time-out;
- * the yellow and reds after the yellow, in order (A → AR1 → AR2) and once each.
- */
-function cardBlocked(given: MatchCard[], card: MatchCard, timeoutUsed: boolean): string | null {
-  if (card === 'TO') return timeoutUsed ? 'Ya pidió su tiempo muerto' : null;
-  if (card === 'A') return null;
-  if (!given.includes('A')) return 'Primero va la amarilla (A)';
-  if (card === 'AR2' && !given.includes('AR1')) return 'Primero va la AR1';
-  return given.includes(card) ? `Ya tiene su ${card}` : null;
-}
-
-/**
- * «También se quitan…»: the side's cards that a removed one takes with it, and the penalty
- * points that go back.
- */
-function withIt(cards: MatchCard[], removed: MatchCard, rival: string): string {
-  const later = cards
-    .slice(cards.lastIndexOf(removed) + 1)
-    .filter((card) => LATER_CARDS[removed].includes(card));
-  let text = '';
-  if (later.length === 1) text = ` También se quita la ${later[0]} que vino después.`;
-  if (later.length > 1) {
-    text = ` También se quitan la ${later.slice(0, -1).join(', la ')} y la ${String(later.at(-1))} que vinieron después.`;
-  }
-  const points = [removed, ...later].reduce((sum, card) => sum + PENALTY_POINTS[card], 0);
-  if (points === 1) text += ` ${rival} pierde el punto que le dio.`;
-  if (points > 1) text += ` ${rival} pierde los ${String(points)} puntos que le dio.`;
-  return text;
 }
 
 type Panel = 'walkover' | 'remove' | null;
@@ -493,11 +449,7 @@ function SidePanel({
       )}
       {asked !== null && (
         <Confirm
-          text={`¿Quitar ${asked === 'TO' ? 'el tiempo muerto' : 'la tarjeta ' + asked} de ${name}?${withIt(
-            state.cards[side],
-            asked,
-            sideName(match, side === 0 ? 1 : 0),
-          )} Desaparece del panel y del overlay.`}
+          text={removeCardQuestion(match, side, asked)}
           onCancel={() => {
             setRemoving(null);
           }}
@@ -591,85 +543,6 @@ function ServePicker({
         <Button variant="ghost" onClick={onWalkover}>
           <Ban className="size-4" aria-hidden="true" />
           No se juega (W.O.)
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-/** Longest name (the server's limit). */
-const NAME_MAX = 120;
-
-/**
- * A player's name as the broadcast shows it, editable right there (a misspelt name, a
- * nickname): saved on leaving the box or with Enter; Esc or an empty box puts it back. Only the
- * scoreboard changes: the tournament keeps its players.
- */
-function NameField({
-  name,
-  serving,
-  onRename,
-}: {
-  name: string;
-  serving: boolean;
-  onRename: (name: string) => void;
-}) {
-  const [draft, setDraft] = useState(name);
-
-  const save = () => {
-    const value = draft.trim();
-    if (value === '' || value === name) {
-      setDraft(name);
-      return;
-    }
-    onRename(value);
-  };
-
-  return (
-    <input
-      value={draft}
-      maxLength={NAME_MAX}
-      aria-label={`Nombre de ${name} en la transmisión`}
-      title="Toca para corregir el nombre en la transmisión (en el torneo sigue igual)"
-      onChange={(event) => {
-        setDraft(event.target.value);
-      }}
-      onBlur={save}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') event.currentTarget.blur();
-        if (event.key === 'Escape') {
-          const input = event.currentTarget;
-          setDraft(name);
-          // Once it shows the name again, so that leaving the box doesn't save the draft.
-          requestAnimationFrame(() => {
-            input.blur();
-          });
-        }
-      }}
-      className={`-mx-1.5 min-w-0 flex-1 truncate rounded-md border border-transparent bg-transparent px-1.5 py-0.5 text-sm transition-colors outline-none hover:border-white/15 focus:border-primary-400/60 focus:bg-neutral-950/60 sm:text-lg ${
-        serving ? 'font-semibold text-white' : 'text-neutral-300'
-      }`}
-    />
-  );
-}
-
-function Confirm({
-  text,
-  onCancel,
-  children,
-}: {
-  text: string;
-  onCancel: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <div className="flex animate-unfold flex-col gap-3 rounded-2xl border border-white/10 bg-neutral-950/50 p-4">
-      <p className="text-sm text-neutral-200">{text}</p>
-      <div className="flex flex-wrap gap-2">
-        {children}
-        <Button variant="ghost" onClick={onCancel}>
-          <X className="size-4" aria-hidden="true" />
-          Cancelar
         </Button>
       </div>
     </div>
