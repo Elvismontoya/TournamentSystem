@@ -14,7 +14,7 @@ import type { MatchCard } from '../../api/types.ts';
 import type { ScoreboardActions } from './LiveScoreboard.tsx';
 
 /** The side that won a set with this score, or null. */
-function setWinner(points: [number, number], match: LiveMatchView): Side | null {
+export function setWinner(points: [number, number], match: LiveMatchView): Side | null {
   const { gamePoints, winMargin } = match.rules;
   for (const side of [0, 1] as const) {
     const lead = points[side] - points[side === 0 ? 1 : 0];
@@ -143,7 +143,8 @@ function withoutCard(board: BoardView, side: Side, card: MatchCard): BoardView {
 export interface TableCalls {
   addEvent: (event: LiveEvent) => Promise<BoardView>;
   setServe: (serve: LiveServe) => Promise<BoardView>;
-  nextSet: () => Promise<BoardView>;
+  /** `auto`: started by itself after the break between sets. */
+  nextSet: (auto?: boolean) => Promise<BoardView>;
   /** A card given by mistake taken away. */
   removeCard: (side: Side, card: MatchCard) => Promise<BoardView>;
   rename: (names: LiveMatchNames) => Promise<BoardView>;
@@ -169,6 +170,9 @@ export function scoreboardActions(calls: TableCalls, act: TableAct): ScoreboardA
     serve: (serve) => {
       void act(() => calls.setServe(serve));
     },
+    server: (player) => {
+      void act(() => calls.addEvent({ type: 'server', player }));
+    },
     card: (side, card) => {
       void act(() => calls.addEvent({ type: 'card', side, card }));
     },
@@ -192,6 +196,12 @@ export function scoreboardActions(calls: TableCalls, act: TableAct): ScoreboardA
     },
     nextSet: () => {
       void act(() => calls.nextSet(), withNextSet);
+    },
+    autoNextSet: () => {
+      void act(() => calls.nextSet(true), withNextSet);
+    },
+    editSet: (set, points) => {
+      void act(() => calls.addEvent({ type: 'setScore', set, points }));
     },
     walkover: (side) => {
       void act(() => calls.addEvent({ type: 'walkover', side }));

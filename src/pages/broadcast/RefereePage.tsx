@@ -88,7 +88,7 @@ function RefereeTable({ code, referee }: { code: string; referee: Referee }) {
     {
       addEvent: (event) => refereeApi.addEvent(code, event),
       setServe: (serve) => refereeApi.setServe(code, serve),
-      nextSet: () => refereeApi.nextSet(code),
+      nextSet: (auto) => refereeApi.nextSet(code, auto),
       removeCard: (side, card) => refereeApi.removeCard(code, side, card),
       rename: (names) => refereeApi.renameMatch(code, names),
     },

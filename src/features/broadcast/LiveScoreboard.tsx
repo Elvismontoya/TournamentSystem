@@ -12,12 +12,15 @@ import {
   removeCardQuestion,
   sideName,
 } from './scoreboardRules.ts';
-import { Confirm, NameField } from './ScoreboardParts.tsx';
+import { Confirm, NameField, SetEditor } from './ScoreboardParts.tsx';
+import { clock, useSetBreak } from './useSetBreak.ts';
 
 /** What the referee can do on the match on air. */
 export interface ScoreboardActions {
   point: (side: Side) => void;
   serve: (serve: LiveServe) => void;
+  /** Doubles, a later set before its first point: who of the pair due to serve serves first. */
+  server: (player: Side) => void;
   card: (side: Side, card: MatchCard) => void;
   /** A card given by mistake taken away (an A takes its AR1 and AR2 with it). */
   removeCard: (side: Side, card: MatchCard) => void;
@@ -25,6 +28,10 @@ export interface ScoreboardActions {
   adjust: (points: [number, number]) => void;
   /** The finished set counts and the next one starts at 0-0. */
   nextSet: () => void;
+  /** The same, by itself after the break between sets (if nobody started it already). */
+  autoNextSet: () => void;
+  /** A closed set corrected (`set`: 0 the first): the sets won and the result follow. */
+  editSet: (set: number, points: [number, number]) => void;
   walkover: (side: Side) => void;
   /** The names shown on the scoreboard (only the broadcast's: the tournament keeps its own). */
   rename: (names: LiveMatchNames) => void;
@@ -52,12 +59,20 @@ export function LiveScoreboard({
   const { state, rules } = match;
   const { remove } = actions;
   const [panel, setPanel] = useState<Panel>(null);
+  // The closed set being corrected (of this match: another one loaded leaves it).
+  const [fixing, setFixing] = useState<{ match: string; set: number } | null>(null);
+  const editing =
+    fixing?.match === match.id && fixing.set < state.sets.length && !state.walkover
+      ? fixing.set
+      : null;
   const playing = state.started && !state.finished;
   // Once the match ended, the rows show its last set: − on it plays that set again.
   const ended = state.finished && !state.walkover;
   const shown = ended ? (state.sets.at(-1) ?? state.points) : state.points;
   const deciding =
     state.setOver !== null && state.setsWon[state.setOver] + 1 >= Math.ceil(rules.bestOf / 2);
+  // A won set: «Siguiente set», or by itself after the break.
+  const breakLeft = useSetBreak(match, actions.autoNextSet);
   // Taken off, a finished match goes to «Terminados»; one not finished is deleted. No match
   // before comes back on air.
   let removeText =
@@ -160,8 +175,17 @@ export function LiveScoreboard({
             <span className="text-neutral-400">
               {deciding
                 ? 'Si el marcador está bien, pulsa «Terminar partido».'
-                : 'Cuando empiece el próximo, pulsa «Siguiente set»: el set se suma y los puntos vuelven a 0.'}
+                : 'Pulsa «Siguiente set» cuando empiece el próximo: el set se suma y los puntos vuelven a 0.'}
             </span>
+            {breakLeft !== null && (
+              <span className="block text-neutral-400">
+                Si no, empieza solo en{' '}
+                <span role="timer" className="font-semibold text-tertiary-300 tabular-nums">
+                  {clock(breakLeft)}
+                </span>
+                .
+              </span>
+            )}
           </p>
           <Button onClick={actions.nextSet}>
             {deciding ? (
@@ -174,18 +198,46 @@ export function LiveScoreboard({
         </div>
       )}
 
+      {/* The closed sets: touched, one is corrected. */}
       {state.sets.length > 0 && (
         <ol aria-label="Sets terminados" className="flex flex-wrap gap-1.5">
           {state.sets.map(([a, b], index) => (
-            <li
-              key={index}
-              className="rounded-full border border-white/10 bg-neutral-950/50 px-3 py-1 text-xs text-neutral-300 tabular-nums"
-            >
-              Set {index + 1}: <span className={a > b ? 'text-white' : ''}>{a}</span>–
-              <span className={b > a ? 'text-white' : ''}>{b}</span>
+            <li key={index}>
+              <button
+                type="button"
+                disabled={state.walkover}
+                aria-expanded={editing === index}
+                aria-label={`Corregir el set ${String(index + 1)}: ${String(a)}–${String(b)}`}
+                title="Toca para corregir este set"
+                onClick={() => {
+                  setFixing(editing === index ? null : { match: match.id, set: index });
+                }}
+                className={`rounded-full border px-3 py-1 text-xs text-neutral-300 tabular-nums transition-colors hover:border-white/30 ${
+                  editing === index
+                    ? 'border-primary-400/60 bg-primary-500/25'
+                    : 'border-white/10 bg-neutral-950/50'
+                }`}
+              >
+                Set {index + 1}: <span className={a > b ? 'text-white' : ''}>{a}</span>–
+                <span className={b > a ? 'text-white' : ''}>{b}</span>
+              </button>
             </li>
           ))}
         </ol>
+      )}
+      {editing !== null && (
+        <SetEditor
+          key={`${match.id}-${String(editing)}`}
+          match={match}
+          set={editing}
+          onSave={(points) => {
+            actions.editSet(editing, points);
+            setFixing(null);
+          }}
+          onCancel={() => {
+            setFixing(null);
+          }}
+        />
       )}
 
       {state.finished && state.winner !== null && (

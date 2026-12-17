@@ -54,6 +54,11 @@ export interface LiveState {
   cards: [MatchCard[], MatchCard[]];
   /** The serve was picked: points can be scored. */
   started: boolean;
+  /**
+   * Doubles, a set after the first, before its first point: the pair due to serve can still
+   * choose which of the two serves first (then the receiver follows from the set before).
+   */
+  serverChoice: boolean;
 }
 
 export interface LiveMatchView {
@@ -77,6 +82,11 @@ export interface LiveMatchView {
   /** When each side called its time-out (ISO), or null. */
   timeouts: [string | null, string | null];
   lastCard: { side: Side; card: MatchCard; at: string } | null;
+  /**
+   * When the set waiting on the scoreboard was won (ISO), or null: after the break between sets
+   * the referee's pages start the next one by themselves.
+   */
+  setOverAt: string | null;
   /** There is something to undo (an event, or the serve picked). */
   canUndo: boolean;
 }
@@ -164,7 +174,11 @@ export type LiveEvent =
   | { type: 'point'; side: Side }
   | { type: 'adjust'; points: [number, number] }
   | { type: 'card'; side: Side; card: MatchCard }
-  | { type: 'walkover'; side: Side };
+  | { type: 'walkover'; side: Side }
+  /** Doubles, a set after the first, before its first point: who of the pair serves first. */
+  | { type: 'server'; player: Side }
+  /** A closed set corrected (`set`: 0 the first): its score as it should be, still won. */
+  | { type: 'setScore'; set: number; points: [number, number] };
 
 export interface Broadcaster {
   id: string;
@@ -231,9 +245,16 @@ export const broadcastApi = {
     request<BoardView>('PUT', `${tableOf(slug, table)}/partido/saque`, serve),
   addEvent: (slug: string, table: number, event: LiveEvent) =>
     request<BoardView>('POST', `${tableOf(slug, table)}/partido/eventos`, event),
-  /** The finished set counts for its winner and the next one starts at 0-0. */
-  nextSet: (slug: string, table: number) =>
-    request<BoardView>('POST', `${tableOf(slug, table)}/partido/siguiente-set`),
+  /**
+   * The finished set counts for its winner and the next one starts at 0-0. `auto`: started by
+   * itself after the break (nothing happens if it already started, or if that set wins the match).
+   */
+  nextSet: (slug: string, table: number, auto = false) =>
+    request<BoardView>(
+      'POST',
+      `${tableOf(slug, table)}/partido/siguiente-set`,
+      auto ? { auto } : undefined,
+    ),
   undo: (slug: string, table: number) =>
     request<BoardView>('DELETE', `${tableOf(slug, table)}/partido/eventos/ultimo`),
   /** A card given by mistake taken away (an A takes its AR1 and AR2 with it). */
@@ -268,8 +289,12 @@ export const refereeApi = {
     request<BoardView>('PUT', `${refereeBase(code)}/partido/saque`, serve),
   addEvent: (code: string, event: LiveEvent) =>
     request<BoardView>('POST', `${refereeBase(code)}/partido/eventos`, event),
-  nextSet: (code: string) =>
-    request<BoardView>('POST', `${refereeBase(code)}/partido/siguiente-set`),
+  nextSet: (code: string, auto = false) =>
+    request<BoardView>(
+      'POST',
+      `${refereeBase(code)}/partido/siguiente-set`,
+      auto ? { auto } : undefined,
+    ),
   removeCard: (code: string, side: Side, card: MatchCard) =>
     request<BoardView>('DELETE', `${refereeBase(code)}/partido/tarjetas/${String(side)}/${card}`),
   renameMatch: (code: string, names: LiveMatchNames) =>

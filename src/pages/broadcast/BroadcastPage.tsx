@@ -163,7 +163,7 @@ function Workspace({ slug, broadcast }: { slug: string; broadcast: Broadcast }) 
     {
       addEvent: (event) => broadcastApi.addEvent(slug, table, event),
       setServe: (serve) => broadcastApi.setServe(slug, table, serve),
-      nextSet: () => broadcastApi.nextSet(slug, table),
+      nextSet: (auto) => broadcastApi.nextSet(slug, table, auto),
       removeCard: (side, card) => broadcastApi.removeCard(slug, table, side, card),
       rename: (names) => broadcastApi.renameMatch(slug, table, names),
       removeMatch: () => broadcastApi.removeMatch(slug, table),

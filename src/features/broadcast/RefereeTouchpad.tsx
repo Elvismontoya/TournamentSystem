@@ -4,7 +4,7 @@ import type { LiveMatchView, LivePlayer, Side } from '../../api/broadcast.ts';
 import { MATCH_CARDS, type MatchCard } from '../../api/types.ts';
 import { Button } from '../../components/ui/Button.tsx';
 import type { ScoreboardActions } from './LiveScoreboard.tsx';
-import { Confirm, NameField } from './ScoreboardParts.tsx';
+import { Confirm, NameField, SetEditor } from './ScoreboardParts.tsx';
 import {
   CARD_LABEL,
   CARD_TONE,
@@ -16,6 +16,7 @@ import {
   setsToWin,
   sideName,
 } from './scoreboardRules.ts';
+import { clock, useSetBreak } from './useSetBreak.ts';
 
 /** A time-out lasts one minute. */
 const TIMEOUT_SECONDS = 60;
@@ -79,8 +80,9 @@ function useTimeoutLeft(match: LiveMatchView): { side: Side; left: number } | nu
  * The referee's touchpad (the tablet or phone at the table), after the umpires' ones: the sets
  * on top; the table drawn with who serves (S) and who receives (R); big + under each side, −
  * next to it, the cards above; and the set's score between them. Until the first point, who
- * serves is picked by touching the player on the table (in doubles, then who receives); then
- * the server turns it as the rules say (every two points, every point from 10-10; in doubles
+ * serves is picked by touching the player on the table (in doubles, then who receives; and
+ * before each later set's first point, who of the pair due to serve serves first); then the
+ * server turns it as the rules say (every two points, every point from 10-10; in doubles
  * the receiving order changes at 5 in the deciding set). The broadcast's panel keeps its own
  * scoreboard.
  */
@@ -99,6 +101,9 @@ export function RefereeTouchpad({
   const [askWalkover, setAskWalkover] = useState(false);
   // Doubles: the server touched on the table, waiting for the receiver.
   const [picked, setPicked] = useState<LivePlayer | null>(null);
+  // The closed set being corrected (of this match: another one loaded leaves it).
+  const [fixing, setFixing] = useState<{ match: string; set: number } | null>(null);
+  const editing = fixing?.match === match.id && fixing.set < state.sets.length ? fixing.set : null;
 
   const playing = state.started && !state.finished;
   // Who serves can be picked (or picked again) until the first point.
@@ -113,6 +118,8 @@ export function RefereeTouchpad({
   const shown = ended ? (state.sets.at(-1) ?? state.points) : state.points;
   const deciding = state.setOver !== null && state.setsWon[state.setOver] + 1 >= setsToWin(match);
   const timeout = useTimeoutLeft(match);
+  // A won set: «Siguiente set», or by itself after the break.
+  const breakLeft = useSetBreak(match, actions.autoNextSet);
 
   // Who is in front on each side: who serves and receives now (the server touched, while the
   // receiver is picked).
@@ -142,6 +149,17 @@ export function RefereeTouchpad({
     setPicked(null);
   };
 
+  // Doubles, a later set before its first point: the pair due to serve chooses who of the two
+  // serves first (the receiver follows from the set before).
+  const choosing = state.serverChoice && state.server !== null;
+  let onPick: ((side: Side, player: Side) => void) | null = null;
+  if (canPick) onPick = pick;
+  else if (choosing) {
+    onPick = (side, player) => {
+      if (side === state.server?.side) actions.server(player);
+    };
+  }
+
   const rename = (side: Side, player: number, name: string) => {
     const players: [string[], string[]] = [[...match.players[0]], [...match.players[1]]];
     players[side][player] = name;
@@ -151,18 +169,45 @@ export function RefereeTouchpad({
   return (
     <div className="flex flex-col gap-4">
       <MatchHeading match={match} />
-      <GamesTable match={match} points={shown} onRename={rename} />
+      <GamesTable
+        match={match}
+        points={shown}
+        editing={editing}
+        onRename={rename}
+        onEditSet={
+          state.walkover
+            ? null
+            : (set) => {
+                setFixing(editing === set ? null : { match: match.id, set });
+              }
+        }
+      />
+      {editing !== null && (
+        <SetEditor
+          key={`${match.id}-${String(editing)}`}
+          match={match}
+          set={editing}
+          onSave={(points) => {
+            actions.editSet(editing, points);
+            setFixing(null);
+          }}
+          onCancel={() => {
+            setFixing(null);
+          }}
+        />
+      )}
 
       <div className="grid grid-cols-2 gap-x-3 gap-y-4 md:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)_minmax(0,1fr)] md:gap-x-5">
         <div className="col-span-2 flex flex-col gap-3 md:col-span-1 md:col-start-2 md:row-start-1">
-          {canPick && <ServeHint match={match} picked={picked} />}
+          {(canPick || choosing) && <ServeHint match={match} picked={picked} />}
           <TableView
             match={match}
             active={active}
             serving={serving}
             timeout={timeout}
             picked={picked}
-            onPick={canPick ? pick : null}
+            onPick={onPick}
+            pickSide={!canPick && choosing ? (state.server?.side ?? null) : null}
           />
         </div>
 
@@ -177,6 +222,15 @@ export function RefereeTouchpad({
                   {state.points[state.setOver]}–{state.points[other(state.setOver)]}
                 </span>
                 .
+                {breakLeft !== null && (
+                  <span className="block text-neutral-400">
+                    El siguiente set empieza solo en{' '}
+                    <span role="timer" className="font-semibold text-tertiary-300 tabular-nums">
+                      {clock(breakLeft)}
+                    </span>
+                    .
+                  </span>
+                )}
               </p>
               <Button onClick={actions.nextSet} className="min-h-12">
                 {deciding ? (
@@ -316,15 +370,24 @@ function MatchHeading({ match }: { match: LiveMatchView }) {
   );
 }
 
-/** The sets, one column each: the closed ones, the one played (highlighted) and the rest. */
+/**
+ * The sets, one column each: the closed ones (touched, corrected), the one played (highlighted)
+ * and the rest.
+ */
 function GamesTable({
   match,
   points,
+  editing,
   onRename,
+  onEditSet,
 }: {
   match: LiveMatchView;
   points: [number, number];
+  /** The closed set being corrected (0 the first), or null. */
+  editing: number | null;
   onRename: (side: Side, player: number, name: string) => void;
+  /** A closed set touched (null: none can be corrected, a W.O.). */
+  onEditSet: ((set: number) => void) | null;
 }) {
   const { state, rules } = match;
   const games = Array.from({ length: rules.bestOf }, (_, index) => index);
@@ -395,15 +458,38 @@ function GamesTable({
                     </td>
                   );
                 }
+                const tone =
+                  set && set[side] > set[other(side)]
+                    ? 'font-semibold text-white'
+                    : 'text-neutral-400';
+                if (set && onEditSet) {
+                  // Both rows open it: the second one only by touch (one stop for the keyboard).
+                  return (
+                    <td
+                      key={game}
+                      className={`p-0.5 text-center tabular-nums ${
+                        editing === game ? 'bg-primary-500/35' : ''
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        tabIndex={side === 0 ? 0 : -1}
+                        aria-hidden={side === 0 ? undefined : true}
+                        aria-label={`Corregir el set ${String(game + 1)}: ${String(set[0])}–${String(set[1])}`}
+                        aria-expanded={side === 0 ? editing === game : undefined}
+                        title="Toca para corregir este set"
+                        onClick={() => {
+                          onEditSet(game);
+                        }}
+                        className={`w-full rounded-md px-1 py-1.5 underline decoration-white/25 decoration-dotted underline-offset-4 transition-colors hover:bg-white/10 ${tone}`}
+                      >
+                        {set[side]}
+                      </button>
+                    </td>
+                  );
+                }
                 return (
-                  <td
-                    key={game}
-                    className={`px-1 text-center tabular-nums ${
-                      set && set[side] > set[other(side)]
-                        ? 'font-semibold text-white'
-                        : 'text-neutral-400'
-                    }`}
-                  >
+                  <td key={game} className={`px-1 text-center tabular-nums ${tone}`}>
                     {set ? set[side] : ''}
                   </td>
                 );
@@ -419,9 +505,24 @@ function GamesTable({
   );
 }
 
-/** Until the first point: what to touch on the table to pick who serves (and receives). */
+/**
+ * Until the first point: what to touch on the table to pick who serves (and receives). In
+ * doubles, also before the first point of each later set: who of the pair serves first.
+ */
 function ServeHint({ match, picked }: { match: LiveMatchView; picked: LivePlayer | null }) {
   const { state } = match;
+  if (state.sets.length > 0 && state.server) {
+    return (
+      <p
+        aria-live="polite"
+        className="rounded-2xl border border-tertiary-400/40 bg-tertiary-500/10 px-3 py-2 text-sm text-neutral-100"
+      >
+        Set {state.sets.length + 1}: la pareja de {sideName(match, state.server.side)} elige quién
+        saca primero. Toca en la mesa a quien saca; recibe quien le sacó en el set anterior. Se
+        puede cambiar hasta el primer punto.
+      </p>
+    );
+  }
   let text = state.started
     ? 'Si no saca quien es, toca en la mesa a quien saca: se puede cambiar hasta el primer punto.'
     : 'Toca en la mesa al jugador que saca primero, según el sorteo.';
@@ -450,7 +551,7 @@ function ServeHint({ match, picked }: { match: LiveMatchView; picked: LivePlayer
  * The table seen from the umpire's chair: the net down the middle, the centre line across, side
  * A's half on the left and B's on the right, each player in their court with S (serves) or R
  * (receives). Until the first point the players are buttons: touched, who serves (and, in
- * doubles, who receives).
+ * doubles, who receives). In a later doubles set, only the pair due to serve (`pickSide`).
  */
 function TableView({
   match,
@@ -459,6 +560,7 @@ function TableView({
   timeout,
   picked,
   onPick,
+  pickSide,
 }: {
   match: LiveMatchView;
   active: [Side, Side];
@@ -469,6 +571,8 @@ function TableView({
   picked: LivePlayer | null;
   /** Who serves can be picked now (null: not any more). */
   onPick: ((side: Side, player: Side) => void) | null;
+  /** Only this side's players can be touched (a later doubles set); null: both. */
+  pickSide: Side | null;
 }) {
   const courts = courtsOf(match, active);
   const rows: Court[] = ['top', 'bottom'];
@@ -495,7 +599,7 @@ function TableView({
               role = serving === side ? 'S' : 'R';
             }
             let label: string | null = null;
-            if (onPick && player !== null) {
+            if (onPick && player !== null && (pickSide === null || pickSide === side)) {
               const name = match.players[side][player] ?? '';
               label = picked && picked.side !== side ? `Recibe ${name}` : `Saca ${name}`;
             }
