@@ -179,7 +179,7 @@ export function LiveScoreboard({
             </span>
             {breakLeft !== null && (
               <span className="block text-neutral-400">
-                Si no, empieza solo en{' '}
+                {deciding ? 'Si no, el partido se cierra solo en' : 'Si no, empieza solo en'}{' '}
                 <span role="timer" className="font-semibold text-tertiary-300 tabular-nums">
                   {clock(breakLeft)}
                 </span>

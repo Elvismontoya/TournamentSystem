@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import type { LiveMatchView } from '../../api/broadcast.ts';
-import { setsToWin } from './scoreboardRules.ts';
 
 /** The break between sets: then the next set starts by itself (1 minute 10). */
 export const SET_BREAK_SECONDS = 70;
@@ -10,17 +9,13 @@ export const clock = (seconds: number): string =>
   `${String(Math.floor(seconds / 60))}:${String(seconds % 60).padStart(2, '0')}`;
 
 /**
- * A won set waits on the scoreboard for «Siguiente set»; if nobody presses it, the next set
- * starts by itself when the break is over (`start`). Not the set that wins the match: the
- * match is ended by hand. The seconds left of the break, or null when there is none.
+ * A won set waits on the scoreboard for «Siguiente set» (or «Terminar partido»); if nobody
+ * presses it, it is done by itself when the break is over (`start`): the next set starts, or the
+ * match ends. The seconds left of the break, or null when there is none.
  */
 export function useSetBreak(match: LiveMatchView, start: () => void): number | null {
   const { state } = match;
-  const waits =
-    state.setOver !== null &&
-    !state.finished &&
-    state.setsWon[state.setOver] + 1 < setsToWin(match) &&
-    match.setOverAt !== null;
+  const waits = state.setOver !== null && !state.finished && match.setOverAt !== null;
   const wonAt = waits && match.setOverAt ? Date.parse(match.setOverAt) : Number.NaN;
   const end = Number.isNaN(wonAt) ? 0 : wonAt + SET_BREAK_SECONDS * 1000;
 

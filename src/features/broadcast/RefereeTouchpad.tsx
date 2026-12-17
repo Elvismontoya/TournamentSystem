@@ -224,7 +224,7 @@ export function RefereeTouchpad({
                 .
                 {breakLeft !== null && (
                   <span className="block text-neutral-400">
-                    El siguiente set empieza solo en{' '}
+                    {deciding ? 'El partido se cierra solo en' : 'El siguiente set empieza solo en'}{' '}
                     <span role="timer" className="font-semibold text-tertiary-300 tabular-nums">
                       {clock(breakLeft)}
                     </span>
