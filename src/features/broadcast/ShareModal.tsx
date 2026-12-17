@@ -84,7 +84,8 @@ export function ShareModal({
             </h3>
             <p className="mt-1 text-sm leading-relaxed text-neutral-400">
               Quien abra este enlace con su cuenta podrá llevar los marcadores en vivo de las mesas.
-              No puede cambiar nada del torneo: los resultados se siguen poniendo como siempre.
+              Lo que anote en los partidos de la programación se guarda como resultado en el torneo;
+              no puede cambiar inscripciones, sorteos ni la configuración.
             </p>
           </div>
         </div>

@@ -171,7 +171,8 @@ function RefereeTable({ code, referee }: { code: string; referee: Referee }) {
       )}
 
       <p className="text-center text-xs text-neutral-500">
-        Solo para la transmisión: no cambia los resultados del torneo.
+        Los partidos de la programación guardan su resultado en el torneo al cerrar cada set; los
+        escritos a mano solo salen en la transmisión.
       </p>
     </>
   );

@@ -102,6 +102,21 @@ export function LiveScoreboard({
   const shown = ended ? (state.sets.at(-1) ?? state.points) : state.points;
   const deciding =
     state.setOver !== null && state.setsWon[state.setOver] + 1 >= Math.ceil(rules.bestOf / 2);
+  // Taken off, a finished match goes to «Terminados»; one not finished is deleted. No match
+  // before comes back on air.
+  let removeText =
+    '¿Quitar este partido de la mesa? Se borra su marcador y la mesa queda sin partido al aire.';
+  if (state.finished) {
+    removeText =
+      '¿Sacar este partido del aire? Pasa a Terminados, desde donde puedes volver a abrirlo para corregir su marcador.';
+  } else if (match.reference !== null) {
+    removeText +=
+      ' Vuelve a la lista de programados; lo ya guardado en el torneo se queda (corrígelo en sus grupos o llaves).';
+  }
+  // Only the broadcast's team writes a match by hand: the referee waits for the next one.
+  const noneLeft = remove
+    ? 'No hay más partidos programados en esta mesa: escribe uno a mano.'
+    : 'No hay más partidos programados en esta mesa.';
 
   return (
     <div className="flex flex-col gap-4">
@@ -112,6 +127,7 @@ export function LiveScoreboard({
         </p>
         <p className="text-xs text-neutral-500">
           Al mejor de {rules.bestOf} · a {rules.gamePoints}
+          {match.reference === null && ' · escrito a mano, no se guarda en el torneo'}
         </p>
       </div>
       {match.teams && match.encounterScore && (
@@ -226,9 +242,7 @@ export function LiveScoreboard({
               : `${String(state.setsWon[state.winner])}–${String(state.setsWon[other(state.winner)])}`}
             .{' '}
             <span className="text-neutral-400">
-              {next
-                ? `Cuando estén listos, pasa al siguiente: ${next.label}.`
-                : 'No hay más partidos programados en esta mesa: escribe uno a mano.'}
+              {next ? `Cuando estén listos, pasa al siguiente: ${next.label}.` : noneLeft}
             </span>
           </p>
           {next && (
@@ -252,7 +266,19 @@ export function LiveScoreboard({
           <Ban className="size-4" aria-hidden="true" />
           W.O.
         </Button>
-        {remove && (
+        {remove && state.finished && (
+          <Button
+            variant="ghost"
+            className="ml-auto"
+            onClick={() => {
+              setPanel(panel === 'remove' ? null : 'remove');
+            }}
+          >
+            <X className="size-4" aria-hidden="true" />
+            Sacar del aire
+          </Button>
+        )}
+        {remove && !state.finished && (
           <Button
             variant="ghost"
             className="ml-auto text-red-300 hover:bg-red-500/10 hover:text-red-200"
@@ -289,19 +315,19 @@ export function LiveScoreboard({
       )}
       {panel === 'remove' && remove && (
         <Confirm
-          text="¿Quitar este partido de la mesa? Se pierde su marcador; el partido anterior vuelve al aire."
+          text={removeText}
           onCancel={() => {
             setPanel(null);
           }}
         >
           <Button
-            variant="danger"
+            variant={state.finished ? 'soft' : 'danger'}
             onClick={() => {
               remove();
               setPanel(null);
             }}
           >
-            Quitar
+            {state.finished ? 'Sacar del aire' : 'Quitar'}
           </Button>
         </Confirm>
       )}
@@ -604,7 +630,7 @@ function NameField({
       value={draft}
       maxLength={NAME_MAX}
       aria-label={`Nombre de ${name} en la transmisión`}
-      title="Toca para corregir el nombre (solo en la transmisión)"
+      title="Toca para corregir el nombre en la transmisión (en el torneo sigue igual)"
       onChange={(event) => {
         setDraft(event.target.value);
       }}

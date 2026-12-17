@@ -31,8 +31,8 @@ export function RefereeLink({
         <p className="min-w-0 flex-1 text-sm text-neutral-300">
           Árbitro de la mesa {table}
           <span className="block text-xs text-neutral-500">
-            Ábrelo en la tablet o el celular de la mesa: sin iniciar sesión, solo lleva el marcador
-            de esta mesa.
+            Ábrelo en la tablet o el celular de la mesa. Sin iniciar sesión, lleva solo el marcador
+            de esta mesa, y los sets que cierre quedan en el torneo.
           </span>
         </p>
         <div className="flex flex-wrap gap-1">

@@ -1,6 +1,7 @@
 // Transmisión: the live scoreboards of the streamed tables (TournamentSystem-backend's
-// src/services/live.service.ts and src/domain/liveScore.ts; keep both in sync). Only for the
-// broadcast: they never change the tournament's results, which are entered as always.
+// src/services/live.service.ts and src/domain/liveScore.ts; keep both in sync). A match loaded
+// from the tournament's program writes its result there each time a set closes (one written by
+// hand is only for the broadcast).
 import { request } from './client.ts';
 import type { MatchCard, TournamentData } from './types.ts';
 
@@ -89,15 +90,37 @@ export interface BoardView {
   /** Id of the table's YouTube video (its broadcast), or null. */
   youtube: string | null;
   tournament: string;
-  /** The match on air (the last one loaded), or null. */
+  /** The match on air, or null: none (a new table, or its match taken off). */
   current: LiveMatchView | null;
   /** References of the tournament's matches already loaded on this table. */
   loaded: string[];
+  /**
+   * The table's other matches («Terminados»), the last one played first. Only in the answers
+   * that change which match is on air (and the whole broadcast's): the rest leave it out.
+   */
+  played?: PlayedMatch[];
   /**
    * Only in the answer to a change that decided something of a tournament's match (a set
    * closed or reopened, a W.O.): whether its result was written in the tournament, and why not.
    */
   saved?: SavedResult;
+}
+
+/** A match of the table that is not on air: how it ended (or how it was left). */
+export interface PlayedMatch {
+  id: string;
+  order: number;
+  /** The tournament's match it shows (null: written by hand). */
+  reference: string | null;
+  competition: string;
+  phase: string;
+  players: [string[], string[]];
+  teams: [string, string] | null;
+  finished: boolean;
+  winner: Side | null;
+  walkover: boolean;
+  /** Its closed sets (each side's points). */
+  sets: [number, number][];
 }
 
 /** Whether the scoreboard's result was written in the tournament's match. */
@@ -195,6 +218,12 @@ export const broadcastApi = {
     request<BoardView>('POST', `${tableOf(slug, table)}/partidos`, match),
   removeMatch: (slug: string, table: number) =>
     request<BoardView>('DELETE', `${tableOf(slug, table)}/partido`),
+  /** One of the table's «Terminados» back on air (to fix its score). */
+  resumeMatch: (slug: string, table: number, matchId: string) =>
+    request<BoardView>(
+      'POST',
+      `${tableOf(slug, table)}/partidos/${encodeURIComponent(matchId)}/al-aire`,
+    ),
   /** The names of the match on air (and its delegations), only on the scoreboard. */
   renameMatch: (slug: string, table: number, names: LiveMatchNames) =>
     request<BoardView>('PUT', `${tableOf(slug, table)}/partido/nombres`, names),

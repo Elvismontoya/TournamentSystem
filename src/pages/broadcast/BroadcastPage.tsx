@@ -11,7 +11,12 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
-import { broadcastApi, type BoardView, type LiveMatchInput } from '../../api/broadcast.ts';
+import {
+  broadcastApi,
+  type BoardView,
+  type LiveMatchInput,
+  type PlayedMatch,
+} from '../../api/broadcast.ts';
 import { Badge } from '../../components/ui/Badge.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
@@ -24,6 +29,7 @@ import { LiveScoreboard } from '../../features/broadcast/LiveScoreboard.tsx';
 import { MatchQueue } from '../../features/broadcast/MatchQueue.tsx';
 import { YoutubeStream } from '../../features/broadcast/YoutubeStream.tsx';
 import { OverlayLink } from '../../features/broadcast/OverlayLink.tsx';
+import { PlayedMatches } from '../../features/broadcast/PlayedMatches.tsx';
 import { RefereeLink } from '../../features/broadcast/RefereeLink.tsx';
 import { SavedNotice } from '../../features/broadcast/SavedNotice.tsx';
 import { scoreboardActions } from '../../features/broadcast/scoreboardActions.ts';
@@ -34,8 +40,8 @@ import type { AppLayoutContext } from '../../layouts/AppLayout.tsx';
 
 /**
  * Transmisión: the live scoreboards of a tournament's tables, for its broadcasters (accounts
- * the organizer shared the broadcast link with) and its organizer. Only for the stream: the
- * tournament's results are entered as always.
+ * the organizer shared the broadcast link with) and its organizer. The matches of the program
+ * write their result in the tournament as their sets close.
  */
 export function BroadcastPage() {
   const { user, checking } = useAuth();
@@ -123,6 +129,35 @@ function Workspace({ slug, broadcast }: { slug: string; broadcast: Broadcast }) 
     });
   };
   const nextInQueue = queue.at(0);
+  // A match of «Terminados» back on air (to fix its score): one at a time, as loading.
+  const resume = (matchId: string) => {
+    if (loading) return;
+    setLoading(true);
+    void act(() => broadcastApi.resumeMatch(slug, table, matchId)).then(() => {
+      setLoading(false);
+    });
+  };
+  const playing = Boolean(board?.current?.state.started && !board.current.state.finished);
+  // «Terminados»: the match on air joins it as soon as it ends (it stays on the scoreboard and
+  // the overlay until the next one), then the ones that left the air.
+  const current = board?.current ?? null;
+  const endedOnAir: PlayedMatch | null =
+    current?.state.finished === true
+      ? {
+          id: current.id,
+          order: current.order,
+          reference: current.reference,
+          competition: current.competition,
+          phase: current.phase,
+          players: current.players,
+          teams: current.teams,
+          finished: true,
+          winner: current.state.winner,
+          walkover: current.state.walkover,
+          sets: current.state.sets,
+        }
+      : null;
+  const played = [...(endedOnAir ? [endedOnAir] : []), ...(board?.played ?? [])];
 
   const actions = scoreboardActions(
     {
@@ -163,7 +198,8 @@ function Workspace({ slug, broadcast }: { slug: string; broadcast: Broadcast }) 
           <Badge tone="primary">{view.role === 'organizer' ? 'Organizador' : 'Transmisión'}</Badge>
         </div>
         <p className="mt-3 max-w-xl text-sm text-neutral-200">
-          Marcadores en vivo para la transmisión. No cambian los resultados del torneo.
+          Lleva el marcador en vivo de cada mesa. Los partidos de la programación guardan su
+          resultado en el torneo cada vez que se cierra un set.
         </p>
       </PhotoBanner>
 
@@ -224,7 +260,7 @@ function Workspace({ slug, broadcast }: { slug: string; broadcast: Broadcast }) 
           <EmptyState
             icon={Tv}
             title={`La mesa ${String(table)} no se transmite`}
-            text="Al transmitirla se cargan sus partidos programados, uno tras otro, y obtiene su marcador en vivo para la transmisión."
+            text="Al transmitirla obtiene su marcador en vivo y se cargan sus partidos programados, uno tras otro. Sus resultados se guardan en el torneo."
           >
             <Button
               disabled={opening}
@@ -289,11 +325,11 @@ function Workspace({ slug, broadcast }: { slug: string; broadcast: Broadcast }) 
                   <EmptyState
                     icon={Tv}
                     title="Sin partido al aire"
-                    text="Carga el siguiente partido programado en esta mesa, o escribe uno a mano."
+                    text="Carga el siguiente partido programado en esta mesa, escribe uno a mano o corrige uno de Terminados."
                   />
                 )}
               </section>
-              <aside className="lg:border-l lg:border-white/10 lg:pl-8">
+              <aside className="flex flex-col gap-8 lg:border-l lg:border-white/10 lg:pl-8">
                 <MatchQueue
                   table={table}
                   items={queue}
@@ -303,6 +339,14 @@ function Workspace({ slug, broadcast }: { slug: string; broadcast: Broadcast }) 
                     void broadcast.refreshTournament();
                   }}
                   defaultBestOf={data.settings.setsPerMatch}
+                />
+                <PlayedMatches
+                  key={`played-${String(table)}`}
+                  items={played}
+                  onAir={endedOnAir?.id ?? null}
+                  busy={loading}
+                  playing={playing}
+                  onResume={resume}
                 />
               </aside>
             </div>

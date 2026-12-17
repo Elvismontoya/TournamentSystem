@@ -224,6 +224,10 @@ function ManualMatchForm({
       onSubmit={submit}
       className="flex animate-unfold flex-col gap-4 rounded-2xl border border-white/10 bg-neutral-950/50 p-4"
     >
+      <p className="text-xs leading-relaxed text-neutral-400">
+        Para un partido que no está en la programación: su marcador solo sale en la transmisión y su
+        resultado no se guarda en el torneo.
+      </p>
       <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-neutral-300">
         <label className="flex items-center gap-2">
           <input

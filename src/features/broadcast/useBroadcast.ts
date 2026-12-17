@@ -45,11 +45,19 @@ export type BroadcastState =
   | { status: 'error'; message: string; retry: () => void }
   | { status: 'ready'; broadcast: Broadcast };
 
-/** A table's scoreboard put in the view (in table order). */
+/**
+ * A table's scoreboard put in the view (in table order). An answer without «Terminados» (a
+ * point, a card…: the list didn't change) keeps the one known.
+ */
 function withBoard(view: BroadcastView, board: BoardView): BroadcastView {
+  const known = view.boards.find((entry) => entry.table === board.table);
   const others = view.boards.filter((entry) => entry.table !== board.table);
-  return { ...view, boards: [...others, board].sort((a, b) => a.table - b.table) };
+  const next =
+    board.played === undefined && known?.played ? { ...board, played: known.played } : board;
+  return { ...view, boards: [...others, next].sort((a, b) => a.table - b.table) };
 }
+
+const onAirId = (board: BoardView | undefined) => board?.current?.id ?? null;
 
 /** The tournament's broadcast: every table's scoreboard and the tournament's matches. */
 export function useBroadcast(slug: string): BroadcastState {
@@ -61,6 +69,11 @@ export function useBroadcast(slug: string): BroadcastState {
   const [attempt, setAttempt] = useState(0);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const pending = useRef(0);
+  // The view as last shown, for `receive` to tell when the match on air changed elsewhere.
+  const shown = useRef<BroadcastView | null>(null);
+  useEffect(() => {
+    shown.current = view;
+  }, [view]);
 
   useEffect(() => {
     let active = true;
@@ -113,16 +126,25 @@ export function useBroadcast(slug: string): BroadcastState {
     [slug],
   );
 
-  const receive = useCallback((board: BoardView) => {
-    if (pending.current > 0) return;
-    setView((current) => {
-      const known = current?.boards.find((entry) => entry.table === board.table);
-      // The public stream doesn't carry the referee link: kept as it was.
-      return current && known
-        ? withBoard(current, { ...board, refereeCode: known.refereeCode })
-        : current;
-    });
-  }, []);
+  const receive = useCallback(
+    (board: BoardView) => {
+      if (pending.current > 0) return;
+      const before = shown.current?.boards.find((entry) => entry.table === board.table);
+      setView((current) => {
+        const known = current?.boards.find((entry) => entry.table === board.table);
+        // The public stream doesn't carry the referee link: kept as it was.
+        return current && known
+          ? withBoard(current, { ...board, refereeCode: known.refereeCode })
+          : current;
+      });
+      // Another match on air (the referee loaded the next one): «Terminados» changed too, and
+      // the public stream doesn't bring it.
+      if (before && onAirId(before) !== onAirId(board)) {
+        broadcastApi.get(slug).then(setView, () => undefined);
+      }
+    },
+    [slug],
+  );
 
   const refreshTournament = useCallback(async () => {
     try {
