@@ -187,15 +187,7 @@ function SideRow({ match, side }: { match: LiveMatchView; side: Side }) {
           {match.players[side].map((player, index) => (
             <span key={index}>
               {index > 0 && <span className="text-white/45"> / </span>}
-              <span
-                className={
-                  match.rules.doubles && serving && state.server?.player !== index
-                    ? 'text-white/70'
-                    : ''
-                }
-              >
-                {player}
-              </span>
+              {player}
             </span>
           ))}
         </span>
