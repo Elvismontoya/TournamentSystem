@@ -44,6 +44,8 @@ export function LoginModal({
   const [repeated, setRepeated] = useState('');
   const mismatch = mode === 'register' && repeated !== '' && repeated !== password;
   const [remember, setRemember] = useState(true);
+  // Signing up: the terms and the privacy policy accepted, by the person (never ticked before).
+  const [accepted, setAccepted] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The account exists but its email isn't confirmed: offer a new link.
@@ -99,7 +101,7 @@ export function LoginModal({
         },
       );
     } else if (mode === 'register') {
-      accountApi.register(name, email, password).then(
+      accountApi.register(name, email, password, accepted).then(
         ({ message }) => {
           sent(`${message} Ábrelo para activar tu cuenta.`);
         },
@@ -214,6 +216,40 @@ export function LoginModal({
               }}
             />
           </Field>
+        )}
+
+        {mode === 'register' && (
+          <div className="flex items-start gap-3 text-sm leading-relaxed text-neutral-300">
+            <input
+              id="login-terms"
+              type="checkbox"
+              name="acceptTerms"
+              required
+              checked={accepted}
+              onChange={(event) => {
+                setAccepted(event.target.checked);
+              }}
+              aria-describedby="login-terms-note"
+              className="mt-1 size-4 shrink-0 accent-primary-500"
+            />
+            <div>
+              <label htmlFor="login-terms">
+                Acepto los Términos y condiciones y autorizo el tratamiento de mis datos según la
+                Política de privacidad.
+              </label>{' '}
+              <span id="login-terms-note">
+                Léelos aquí:{' '}
+                <a href="/terminos" target="_blank" rel="noreferrer" className={linkClass}>
+                  Términos
+                </a>{' '}
+                y{' '}
+                <a href="/privacidad" target="_blank" rel="noreferrer" className={linkClass}>
+                  Privacidad
+                </a>
+                <span className="sr-only"> (se abren en una pestaña nueva)</span>.
+              </span>
+            </div>
+          </div>
         )}
 
         {mode === 'login' && (

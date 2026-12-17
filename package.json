@@ -22,6 +22,9 @@
     }
   },
   "dependencies": {
+    "@fontsource/anton": "^5.3.1",
+    "@fontsource/host-grotesk": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.1",
     "@tailwindcss/vite": "^4.3.5",
     "exceljs": "^4.4.0",
     "lucide-react": "^1.70.0",

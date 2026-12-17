@@ -28,6 +28,7 @@ export const router = createBrowserRouter([
       { index: true, element: <HomePage /> },
       {
         path: 'mis-torneos',
+        handle: { title: 'Mis torneos' },
         lazy: page(
           () => import('./pages/admin/TournamentsPage.tsx'),
           (module) => module.TournamentsPage,
@@ -35,6 +36,7 @@ export const router = createBrowserRouter([
       },
       {
         path: 'perfil',
+        handle: { title: 'Mi perfil' },
         lazy: page(
           () => import('./pages/account/ProfilePage.tsx'),
           (module) => module.ProfilePage,
@@ -44,6 +46,7 @@ export const router = createBrowserRouter([
       // the link that joins one, and its scoreboards.
       {
         path: 'transmisiones',
+        handle: { title: 'Transmisiones' },
         lazy: page(
           () => import('./pages/broadcast/BroadcastsPage.tsx'),
           (module) => module.BroadcastsPage,
@@ -51,6 +54,7 @@ export const router = createBrowserRouter([
       },
       {
         path: 'transmision/unirse/:code',
+        handle: { title: 'Unirse a una transmisión' },
         lazy: page(
           () => import('./pages/broadcast/JoinBroadcastPage.tsx'),
           (module) => module.JoinBroadcastPage,
@@ -58,6 +62,7 @@ export const router = createBrowserRouter([
       },
       {
         path: 'transmision/:slug',
+        handle: { title: 'Transmisión' },
         lazy: page(
           () => import('./pages/broadcast/BroadcastPage.tsx'),
           (module) => module.BroadcastPage,
@@ -66,6 +71,7 @@ export const router = createBrowserRouter([
       // The links of the account emails.
       {
         path: 'verificar',
+        handle: { title: 'Confirmar correo' },
         lazy: page(
           () => import('./pages/auth/AccountLinkPages.tsx'),
           (module) => module.VerifyEmailPage,
@@ -73,6 +79,7 @@ export const router = createBrowserRouter([
       },
       {
         path: 'restablecer',
+        handle: { title: 'Contraseña nueva' },
         lazy: page(
           () => import('./pages/auth/AccountLinkPages.tsx'),
           (module) => module.ResetPasswordPage,
@@ -88,6 +95,7 @@ export const router = createBrowserRouter([
         children: [
           {
             index: true,
+            handle: { title: 'Resumen del torneo' },
             lazy: page(
               () => import('./pages/tournament/OverviewPage.tsx'),
               (module) => module.OverviewPage,
@@ -95,6 +103,7 @@ export const router = createBrowserRouter([
           },
           {
             path: 'participantes',
+            handle: { title: 'Participantes' },
             lazy: page(
               () => import('./pages/tournament/ParticipantsPage.tsx'),
               (module) => module.ParticipantsPage,
@@ -103,6 +112,7 @@ export const router = createBrowserRouter([
           // Partidos › Grupos (partidos/grupos) and Partidos › Llaves (partidos/llaves).
           {
             path: 'partidos/:fase?',
+            handle: { title: 'Partidos' },
             lazy: page(
               () => import('./pages/tournament/MatchesPage.tsx'),
               (module) => module.MatchesPage,
@@ -111,6 +121,7 @@ export const router = createBrowserRouter([
           // Equipos only: where its teams are formed (before Grupos).
           {
             path: 'equipos',
+            handle: { title: 'Equipos' },
             lazy: page(
               () => import('./pages/tournament/TeamsPage.tsx'),
               (module) => module.TeamsPage,
@@ -118,6 +129,7 @@ export const router = createBrowserRouter([
           },
           {
             path: 'grupos',
+            handle: { title: 'Grupos' },
             lazy: page(
               () => import('./pages/tournament/GroupsPage.tsx'),
               (module) => module.GroupsPage,
@@ -125,6 +137,7 @@ export const router = createBrowserRouter([
           },
           {
             path: 'llaves',
+            handle: { title: 'Llaves' },
             lazy: page(
               () => import('./pages/tournament/BracketsPage.tsx'),
               (module) => module.BracketsPage,
@@ -132,6 +145,7 @@ export const router = createBrowserRouter([
           },
           {
             path: 'programacion',
+            handle: { title: 'Programación' },
             lazy: page(
               () => import('./pages/tournament/ProgramPage.tsx'),
               (module) => module.ProgramPage,
@@ -139,6 +153,7 @@ export const router = createBrowserRouter([
           },
           {
             path: 'clasificacion',
+            handle: { title: 'Clasificación' },
             lazy: page(
               () => import('./pages/tournament/RankingPage.tsx'),
               (module) => module.RankingPage,
@@ -146,6 +161,7 @@ export const router = createBrowserRouter([
           },
           {
             path: 'configuracion',
+            handle: { title: 'Configuración' },
             lazy: page(
               () => import('./pages/tournament/SettingsPage.tsx'),
               (module) => module.SettingsPage,
@@ -153,7 +169,40 @@ export const router = createBrowserRouter([
           },
         ],
       },
-      { path: '*', element: <NotFoundPage /> },
+      // The legal documents (constants/legal.ts lists them for the footers).
+      {
+        path: 'privacidad',
+        handle: { title: 'Política de privacidad' },
+        lazy: page(
+          () => import('./pages/legal/PrivacyPage.tsx'),
+          (module) => module.PrivacyPage,
+        ),
+      },
+      {
+        path: 'terminos',
+        handle: { title: 'Términos y condiciones' },
+        lazy: page(
+          () => import('./pages/legal/TermsPage.tsx'),
+          (module) => module.TermsPage,
+        ),
+      },
+      {
+        path: 'cookies',
+        handle: { title: 'Política de cookies' },
+        lazy: page(
+          () => import('./pages/legal/CookiesPage.tsx'),
+          (module) => module.CookiesPage,
+        ),
+      },
+      {
+        path: 'reembolsos',
+        handle: { title: 'Política de reembolsos' },
+        lazy: page(
+          () => import('./pages/legal/RefundsPage.tsx'),
+          (module) => module.RefundsPage,
+        ),
+      },
+      { path: '*', handle: { title: 'Página no encontrada' }, element: <NotFoundPage /> },
     ],
   },
   {
@@ -170,6 +219,7 @@ export const router = createBrowserRouter([
     // A table's referee (the tablet or phone at the table), by its referee link: only that
     // table's scoreboard. No app layout (no menus, no other tables), no session.
     path: '/arbitro/:code',
+    handle: { title: 'Árbitro de mesa' },
     lazy: page(
       () => import('./pages/broadcast/RefereePage.tsx'),
       (module) => module.RefereePage,

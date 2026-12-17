@@ -656,7 +656,7 @@ function GroupMatrix({
                             {row.position}.º{row.tieUnresolved ? '?' : ''}
                           </span>
                         ) : (
-                          <span className="text-neutral-600">—</span>
+                          <span className="text-neutral-500">—</span>
                         )}
                       </td>
                     </tr>

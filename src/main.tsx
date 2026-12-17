@@ -1,3 +1,13 @@
+// The fonts are served by the site itself (not Google Fonts): a visit only connects to our own
+// servers, and no visitor's address goes to a third party.
+import '@fontsource/anton/400.css';
+import '@fontsource/host-grotesk/400.css';
+import '@fontsource/host-grotesk/500.css';
+import '@fontsource/host-grotesk/600.css';
+import '@fontsource/host-grotesk/700.css';
+import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/jetbrains-mono/500.css';
+import '@fontsource/jetbrains-mono/700.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router-dom';

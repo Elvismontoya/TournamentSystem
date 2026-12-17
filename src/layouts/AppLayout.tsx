@@ -4,7 +4,9 @@ import { useToast } from '../components/toast/toastContext.ts';
 import { useAuth } from '../features/auth/authContext.ts';
 import { CreateTournamentModal } from '../pages/admin/CreateTournamentModal.tsx';
 import { LoginModal } from '../pages/auth/LoginModal.tsx';
+import { SiteFooter } from './SiteFooter.tsx';
 import { TopBar } from './TopBar.tsx';
+import { usePageTitle } from './usePageTitle.ts';
 
 /** Shared with child pages through useOutletContext(). */
 export interface AppLayoutContext {
@@ -20,6 +22,7 @@ export function AppLayout() {
   const toast = useToast();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  usePageTitle();
   const [openModal, setOpenModal] = useState<OpenModal>(null);
   // The login opened to create a tournament: once logged in, the wizard opens.
   const [thenCreate, setThenCreate] = useState(false);
@@ -83,6 +86,8 @@ export function AppLayout() {
       <main id="contenido" tabIndex={-1} className="flex-1 scroll-mt-20 outline-none">
         <Outlet context={context} />
       </main>
+      {/* The home page has its own foot, with the same legal links. */}
+      {pathname !== '/' && <SiteFooter />}
 
       {user && <CreateTournamentModal open={openModal === 'create'} onClose={closeModal} />}
       <LoginModal

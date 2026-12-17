@@ -179,7 +179,7 @@ function ChoiceCards({
                   {item.name}
                 </span>
                 {line && (
-                  <span className={`text-xs ${locked ? 'text-neutral-600' : 'text-neutral-400'}`}>
+                  <span className={`text-xs ${locked ? 'text-neutral-500' : 'text-neutral-400'}`}>
                     {line}
                   </span>
                 )}

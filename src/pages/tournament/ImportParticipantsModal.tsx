@@ -18,6 +18,7 @@ import {
 } from '../../api/types.ts';
 import { Modal } from '../../components/Modal.tsx';
 import { Button } from '../../components/ui/Button.tsx';
+import { ConsentNote } from '../../features/participants/ConsentNote.tsx';
 import { downloadTemplate, templateLeagues } from '../../features/participants/importTemplate.ts';
 import { PLAYER_FILE_ACCEPT, readPlayerFile } from '../../features/participants/readPlayerFile.ts';
 import { ImportLeagues } from './ImportLeagues.tsx';
@@ -611,6 +612,8 @@ export function ImportParticipantsModal({
             {importError}
           </p>
         )}
+
+        <ConsentNote />
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
           <button

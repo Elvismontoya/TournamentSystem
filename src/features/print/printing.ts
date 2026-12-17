@@ -42,8 +42,17 @@ export function matchSheetsPath(keys: string[]): string {
 
 const FRAME_ID = 'print-frame';
 
-/** The app's own title: a print page may change the tab's (the PDF's file name) while printing. */
-const APP_TITLE = document.title;
+/**
+ * The page's title before printing: a print page may change the tab's (the PDF's file name)
+ * while printing, and each page has its own (layouts/usePageTitle.ts). Null when none is lent.
+ */
+let pageTitle: string | null = null;
+
+/** The page gets its own title back. */
+function restoreTitle(): void {
+  if (pageTitle !== null) document.title = pageTitle;
+  pageTitle = null;
+}
 
 /**
  * Prints a print page without leaving the current one (no new tab): it loads in a hidden
@@ -53,7 +62,8 @@ const APP_TITLE = document.title;
  */
 export function printInPage(url: string): void {
   document.getElementById(FRAME_ID)?.remove();
-  document.title = APP_TITLE;
+  restoreTitle();
+  pageTitle = document.title;
   const frame = document.createElement('iframe');
   frame.id = FRAME_ID;
   frame.title = 'Impresión';
@@ -69,7 +79,7 @@ export function printInPage(url: string): void {
   });
   frame.addEventListener('load', () => {
     frame.contentWindow?.addEventListener('afterprint', () => {
-      document.title = APP_TITLE;
+      restoreTitle();
       // Removed a moment later: some browsers still use it right after the dialog closes.
       setTimeout(() => {
         frame.remove();

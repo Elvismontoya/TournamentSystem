@@ -42,7 +42,7 @@ export function TournamentPreview({ values }: { values: SettingsFormValues }) {
         <div className="px-4 pt-3 pb-4">
           <p
             className={`font-poster text-2xl leading-none tracking-tight break-words uppercase ${
-              name ? 'text-white' : 'text-neutral-600'
+              name ? 'text-white' : 'text-neutral-500'
             }`}
           >
             {name || 'Nombre del torneo'}

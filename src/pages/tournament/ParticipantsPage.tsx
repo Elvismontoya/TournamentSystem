@@ -851,7 +851,7 @@ export function ParticipantsPage() {
                         {player.gender}
                       </span>
                     ) : (
-                      <span className="text-neutral-600">—</span>
+                      <span className="text-neutral-500">—</span>
                     )}
                   </td>
                   {showAll && (
@@ -862,11 +862,11 @@ export function ParticipantsPage() {
                         ? categoryFilter
                         : settings.categories
                             .filter((name) => categoriesOf(player).includes(name))
-                            .join(', ') || <span className="text-neutral-600">—</span>}
+                            .join(', ') || <span className="text-neutral-500">—</span>}
                     </td>
                   )}
                   <td className="hidden px-2 py-3 text-right font-display text-neutral-100 tabular-nums sm:table-cell sm:px-3">
-                    {player.ranking ?? <span className="text-neutral-600">—</span>}
+                    {player.ranking ?? <span className="text-neutral-500">—</span>}
                   </td>
                   {canEdit && (
                     <td className="py-3 pr-4 sm:px-5">

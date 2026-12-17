@@ -55,8 +55,9 @@ export const profileApi = {
 };
 
 export const accountApi = {
-  register: (name: string, email: string, password: string) =>
-    request<Message>('POST', '/cuenta/registro', { name, email, password }),
+  /** Only with the terms and the privacy policy accepted (the box ticked): the server keeps it. */
+  register: (name: string, email: string, password: string, acceptTerms: boolean) =>
+    request<Message>('POST', '/cuenta/registro', { name, email, password, acceptTerms }),
   /** Confirms the email of the link: the account is logged in. */
   verify: (token: string) => request<Session>('POST', '/cuenta/verificar', { token }),
   resendVerification: (email: string) =>

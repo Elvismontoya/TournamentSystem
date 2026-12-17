@@ -8,6 +8,7 @@ import { Button } from '../../components/ui/Button.tsx';
 import { Field, Input, Select } from '../../components/ui/form.tsx';
 import { GENDERS } from '../../constants/catalog.ts';
 import { CategoryChecks } from '../../features/participants/CategoryChecks.tsx';
+import { ConsentNote } from '../../features/participants/ConsentNote.tsx';
 import {
   codeOf,
   codeProblem,
@@ -275,6 +276,8 @@ export function AddParticipantModal({
           onChange={setOthers}
           disabled={saving}
         />
+
+        <ConsentNote />
 
         <div className="flex flex-wrap justify-end gap-3 pt-2">
           <Button variant="ghost" onClick={close} disabled={saving}>

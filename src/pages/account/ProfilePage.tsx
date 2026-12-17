@@ -5,6 +5,7 @@ import {
   LogOut,
   MonitorSmartphone,
   Save,
+  ShieldCheck,
   TriangleAlert,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -23,6 +24,7 @@ import { useAuth } from '../../features/auth/authContext.ts';
 import { initials } from '../../features/auth/initials.ts';
 import { useFormProblem } from '../../features/tournament/useFormProblem.ts';
 import type { AppLayoutContext } from '../../layouts/AppLayout.tsx';
+import { ContactEmail } from '../legal/LegalDocument.tsx';
 
 // Mi perfil: the logged-in organizer's own account. A summary of its tournaments, its name, its
 // password (the current one is asked; the other devices are logged out) and its open sessions.
@@ -358,6 +360,29 @@ function SessionsCard({ sessions, onClosed }: { sessions: number; onClosed: () =
   );
 }
 
+/** Their data: where to ask to see it, correct it or delete the account (Ley 1581 de 2012). */
+function DataCard() {
+  return (
+    <Card className="flex items-start gap-3">
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-secondary-500/15 text-secondary-200">
+        <ShieldCheck className="size-5" aria-hidden="true" />
+      </span>
+      <div>
+        <h2 className="font-display text-base font-semibold text-white">Tus datos</h2>
+        <p className="mt-1 text-sm leading-relaxed text-neutral-400">
+          Para consultar qué datos tenemos, revocar tu autorización o borrar tu cuenta con sus
+          torneos, escríbenos a <ContactEmail /> desde este correo. Los plazos y tus derechos están
+          en la{' '}
+          <Link to="/privacidad#derechos" className="legal-link">
+            Política de privacidad
+          </Link>
+          .
+        </p>
+      </div>
+    </Card>
+  );
+}
+
 type State =
   | { status: 'loading' }
   | { status: 'error'; message: string }
@@ -432,6 +457,7 @@ function ProfileContent() {
               <PasswordCard onChanged={reload} />
             </div>
             <SessionsCard sessions={state.profile.summary.sessions} onClosed={reload} />
+            <DataCard />
           </>
         )}
       </div>

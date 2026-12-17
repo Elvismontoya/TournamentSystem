@@ -183,7 +183,7 @@ function MenuItem({
           {count}
         </span>
       )}
-      {disabled && <span className="text-[11px] text-neutral-600">{disabledText}</span>}
+      {disabled && <span className="text-[11px] text-neutral-500">{disabledText}</span>}
     </button>
   );
 }

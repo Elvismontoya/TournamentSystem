@@ -591,13 +591,13 @@ function GamesSummary({
               {game.labels[0]} – {game.labels[1]}
             </span>
             {game.skipped ? (
-              <span className="text-neutral-600 italic">No se juega</span>
+              <span className="text-neutral-500 italic">No se juega</span>
             ) : (
               <span className="min-w-0 flex-1 truncate text-neutral-300">
                 <span className={summary.winner === 0 ? 'font-semibold text-white' : ''}>
                   {game.players[0] ? nameOf(game.players[0]) : `(${teams[0].name})`}
                 </span>{' '}
-                <span className="text-neutral-600">vs</span>{' '}
+                <span className="text-neutral-500">vs</span>{' '}
                 <span className={summary.winner === 1 ? 'font-semibold text-white' : ''}>
                   {game.players[1] ? nameOf(game.players[1]) : `(${teams[1].name})`}
                 </span>

@@ -210,7 +210,7 @@ export function GroupEditor({
                 {position ? (
                   <GroupPosition value={position} />
                 ) : (
-                  <span className="grid size-5 shrink-0 place-items-center text-xs text-neutral-600">
+                  <span className="grid size-5 shrink-0 place-items-center text-xs text-neutral-500">
                     –
                   </span>
                 )}
@@ -260,7 +260,7 @@ export function GroupEditor({
                 {row.error ? (
                   <p className="pt-1 text-sm text-red-300">{row.error}</p>
                 ) : row.empty ? (
-                  <p className="pt-1 text-sm text-neutral-600 italic">Sin {noun}</p>
+                  <p className="pt-1 text-sm text-neutral-500 italic">Sin {noun}</p>
                 ) : (
                   <>
                     {!teams && row.player && (

@@ -12,6 +12,7 @@ import { scoreboardActions } from '../../features/broadcast/scoreboardActions.ts
 import { tableQueue } from '../../features/broadcast/tableQueue.ts';
 import { useReferee, type Referee } from '../../features/broadcast/useReferee.ts';
 import { useLiveBoard } from '../../features/live/useLiveBoard.ts';
+import { usePageTitle } from '../../layouts/usePageTitle.ts';
 
 /** A queued match as the referee reads it: "Ana vs Eva". */
 const matchLabel = (match: LiveMatchInput) =>
@@ -24,6 +25,7 @@ const matchLabel = (match: LiveMatchInput) =>
  */
 export function RefereePage() {
   const { code = '' } = useParams();
+  usePageTitle();
   const state = useReferee(code);
 
   return (

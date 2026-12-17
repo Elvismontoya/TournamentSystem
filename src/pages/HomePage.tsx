@@ -33,6 +33,7 @@ import { SportsGallery, type Sport } from '../features/home/SportsGallery.tsx';
 import { useFitsScreen } from '../features/home/useFitsScreen.ts';
 import { useScrollProgress } from '../features/home/useScrollProgress.ts';
 import type { AppLayoutContext } from '../layouts/AppLayout.tsx';
+import { LegalLinks } from '../layouts/SiteFooter.tsx';
 
 // Landing page: dark and photographic, with big poster headlines, pill buttons and one block
 // per screen (hero on a full-bleed photo, product next to a photo, a drag-to-compare of two
@@ -957,6 +958,7 @@ export function HomePage() {
                   Cómo funciona
                 </a>
               </nav>
+              <LegalLinks className="mt-3 text-neutral-400" />
             </div>
             <div className="max-w-md text-right text-xs">
               <p>© 2026 Tournament System</p>

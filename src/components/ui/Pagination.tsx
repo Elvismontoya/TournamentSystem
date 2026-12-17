@@ -158,7 +158,7 @@ export function Pagination({
           </button>
           {pageList(page, pages).map((number, index) =>
             number === null ? (
-              <span key={`gap-${String(index)}`} className="px-1 text-neutral-600">
+              <span key={`gap-${String(index)}`} className="px-1 text-neutral-500">
                 …
               </span>
             ) : (
