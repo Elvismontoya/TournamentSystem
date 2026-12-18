@@ -206,6 +206,55 @@ export const router = createBrowserRouter([
     ],
   },
   {
+    // The public pages (players and spectators, without a session), with a look of their own:
+    // every public tournament (any sport, with a search), and each one's page, where its QR
+    // goes straight (Inicio, En vivo, Grupos, Llaves).
+    path: '/resultados',
+    lazy: page(
+      () => import('./pages/portal/PublicTournamentsPage.tsx'),
+      (module) => module.PublicTournamentsPage,
+    ),
+    hydrateFallbackElement: <div className="min-h-svh bg-court-bg" />,
+  },
+  {
+    path: '/resultados/:code',
+    lazy: page(
+      () => import('./pages/portal/PortalLayout.tsx'),
+      (module) => module.PortalLayout,
+    ),
+    hydrateFallbackElement: <div className="min-h-svh bg-court-bg" />,
+    children: [
+      {
+        index: true,
+        lazy: page(
+          () => import('./pages/portal/PortalHomePage.tsx'),
+          (module) => module.PortalHomePage,
+        ),
+      },
+      {
+        path: 'en-vivo',
+        lazy: page(
+          () => import('./pages/portal/PortalLivePage.tsx'),
+          (module) => module.PortalLivePage,
+        ),
+      },
+      {
+        path: 'grupos',
+        lazy: page(
+          () => import('./pages/portal/PortalGroupsPage.tsx'),
+          (module) => module.PortalGroupsPage,
+        ),
+      },
+      {
+        path: 'llaves',
+        lazy: page(
+          () => import('./pages/portal/PortalBracketPage.tsx'),
+          (module) => module.PortalBracketPage,
+        ),
+      },
+    ],
+  },
+  {
     // A table's broadcast overlay (an OBS browser source): only the live scoreboard, on a
     // see-through page, by the table's public code. No app layout, no session.
     path: '/vivo/:code/overlay',

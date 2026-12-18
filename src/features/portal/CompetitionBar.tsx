@@ -1,0 +1,92 @@
+import type { CategoryView, PlayedModality } from '../../api/types.ts';
+
+const MODALITY_ORDER: PlayedModality[] = ['Individual', 'Dobles', 'Dobles mixtos', 'Equipos'];
+const MODALITY_LABEL: Record<PlayedModality, string> = {
+  Individual: 'Individual',
+  Dobles: 'Dobles',
+  'Dobles mixtos': 'Mixtos',
+  Equipos: 'Equipos',
+};
+
+/** A competition's chip, its modality already chosen: "U15 Femenino", "Mayores", "U13". */
+const chipLabel = (competition: CategoryView) =>
+  competition.division === 'Mixto'
+    ? competition.category
+    : `${competition.category} ${competition.division}`;
+
+/**
+ * The competition shown (Grupos, Llaves): its modality (when the tournament plays more than
+ * one) and its category and division, as chips that scroll sideways on a phone. It stays at
+ * the top while the page scrolls.
+ */
+export function CompetitionBar({
+  competitions,
+  current,
+  onChoose,
+}: {
+  competitions: CategoryView[];
+  current: CategoryView;
+  onChoose: (name: string) => void;
+}) {
+  const modalities = MODALITY_ORDER.filter((modality) =>
+    competitions.some((competition) => competition.modality === modality),
+  );
+  const shown = competitions.filter((competition) => competition.modality === current.modality);
+  return (
+    <div className="sticky top-0 z-10 -mx-4 flex flex-col gap-2.5 border-b border-court-line bg-court-bg/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+      {modalities.length > 1 && (
+        <div
+          role="group"
+          aria-label="Modalidad"
+          className="flex w-fit gap-1 rounded-full bg-court-surface p-1 ring-1 ring-court-line"
+        >
+          {modalities.map((modality) => {
+            const chosen = modality === current.modality;
+            return (
+              <button
+                key={modality}
+                type="button"
+                aria-pressed={chosen}
+                onClick={() => {
+                  const first = competitions.find((entry) => entry.modality === modality);
+                  if (first) onChoose(first.name);
+                }}
+                className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${
+                  chosen ? 'bg-court-blue text-white' : 'text-court-muted hover:text-court-ink'
+                }`}
+              >
+                {MODALITY_LABEL[modality]}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <div
+        role="group"
+        aria-label="Categoría"
+        className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+      >
+        {shown.map((competition) => {
+          const chosen = competition.name === current.name;
+          return (
+            <button
+              key={competition.name}
+              type="button"
+              aria-pressed={chosen}
+              onClick={() => {
+                onChoose(competition.name);
+              }}
+              className={`shrink-0 snap-start rounded-xl border px-3.5 py-2 text-sm font-semibold transition-colors ${
+                chosen
+                  ? 'border-court-deep bg-court-deep text-white'
+                  : 'border-court-line bg-court-surface text-court-ink hover:border-court-blue/60'
+              }`}
+            >
+              {chipLabel(competition)}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

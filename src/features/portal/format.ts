@@ -1,0 +1,68 @@
+// How the public page writes things: competitions, schedules, set scores, participants.
+import {
+  participantName,
+  type CategoryView,
+  type MatchResult,
+  type MatchSummary,
+  type Participant,
+  type ScheduleView,
+} from '../../api/types.ts';
+import { delegationCodeOf } from '../participants/delegations.ts';
+
+/** "U15 Femenino", "Dobles U15 Masculino", "Mixtos U13", "Equipos Mayores Femenino". */
+export function competitionLabel(
+  competition: Pick<CategoryView, 'modality' | 'category' | 'division'>,
+): string {
+  if (competition.modality === 'Dobles mixtos') return `Mixtos ${competition.category}`;
+  const division = competition.division === 'Mixto' ? '' : ` ${competition.division}`;
+  const modality = competition.modality === 'Individual' ? '' : `${competition.modality} `;
+  return `${modality}${competition.category}${division}`;
+}
+
+/** A competition by its key ("U15 · Femenino") as it reads: "U15 Femenino". */
+export const keyLabel = (key: string) => key.replace('Mixtos ·', 'Mixtos').replaceAll(' · ', ' ');
+
+const dayFormat = new Intl.DateTimeFormat('es-CO', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+});
+
+/** "sáb 14 dic" (an ISO date, in its own day). */
+export const dayText = (iso: string) =>
+  dayFormat.format(new Date(`${iso}T12:00:00`)).replaceAll('.', '');
+
+/** "sáb 14 dic · 10:30 · Mesa 2", whatever of it is known; null when nothing is. */
+export function scheduleText(schedule: ScheduleView | null): string | null {
+  if (!schedule) return null;
+  const parts = [
+    schedule.date === null ? null : dayText(schedule.date),
+    schedule.time,
+    schedule.table === null ? null : `Mesa ${String(schedule.table)}`,
+  ].filter((part) => part !== null);
+  return parts.length === 0 ? null : parts.join(' · ');
+}
+
+/** "11-8 · 9-11 · 11-5" (the sets entered, from the first side's view), or "W.O.". */
+export function setsText(result: MatchResult, summary: MatchSummary): string | null {
+  if (summary.walkover) return 'W.O.';
+  const sets = result.sets.filter(
+    (set): set is [number, number] => set[0] !== null && set[1] !== null,
+  );
+  return sets.length === 0 ? null : sets.map(([a, b]) => `${String(a)}-${String(b)}`).join(' · ');
+}
+
+/** A participant's name and their league's code ("ANT"), for a line of a list. */
+export function sideOf(participant: Participant): { name: string; code: string | null } {
+  return { name: participantName(participant), code: delegationCodeOf(participant) };
+}
+
+/** The tournament's dates: "sáb 14 dic", or "sáb 14 dic – dom 15 dic". */
+export function datesText(start: string | null, end: string | null): string | null {
+  if (start === null) return null;
+  if (end === null || end === start) return dayText(start);
+  return `${dayText(start)} – ${dayText(end)}`;
+}
+
+/** A scoreboard's reference without the encounter's game ("…|g|0|3|2" → "…|g|0|3"). */
+export const matchKeyOf = (reference: string) => reference.split('|').slice(0, 4).join('|');

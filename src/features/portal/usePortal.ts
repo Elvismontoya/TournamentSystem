@@ -1,0 +1,133 @@
+import { useCallback, useEffect, useState } from 'react';
+import { useOutletContext, useSearchParams } from 'react-router-dom';
+import type { BoardView } from '../../api/broadcast.ts';
+import { ApiError } from '../../api/client.ts';
+import { publicApi, type PublicTournament } from '../../api/public.ts';
+import type { CategoryView } from '../../api/types.ts';
+import { matchKeyOf } from './format.ts';
+
+/** A tournament's public page: what every tab of it reads. */
+export interface Portal {
+  code: string;
+  data: PublicTournament;
+  /** The tables' live scoreboards (each card follows its own by its stream). */
+  boards: BoardView[];
+  /** The competitions with anyone registered (every one while none has). */
+  competitions: CategoryView[];
+  /** The table each match being played is on, by its key ("U15 · Femenino|g|0|3"). */
+  liveTables: Map<string, number>;
+  /** When it was last read. */
+  updatedAt: Date;
+}
+
+export type PortalState =
+  | { status: 'loading' }
+  /** The link was renewed or taken away (or mistyped). */
+  | { status: 'gone'; message: string }
+  | { status: 'error'; message: string; retry: () => void }
+  | { status: 'ready'; portal: Portal };
+
+/** The tournament and its tables are read again this often (and when the page is back). */
+const REFRESH_MS = 30_000;
+
+/** The tables playing a match now, by the match's key. */
+function liveTablesOf(boards: BoardView[]): Map<string, number> {
+  const tables = new Map<string, number>();
+  for (const board of boards) {
+    const current = board.current;
+    if (current?.reference && !current.state.finished) {
+      tables.set(matchKeyOf(current.reference), board.table);
+    }
+  }
+  return tables;
+}
+
+/**
+ * A tournament's public page by its code: the tournament and its tables' scoreboards, read
+ * again every 30 seconds and whenever the page comes back to the front (a phone unlocked).
+ */
+export function usePortalData(code: string): PortalState {
+  const [data, setData] = useState<PublicTournament | null>(null);
+  const [boards, setBoards] = useState<BoardView[]>([]);
+  const [updatedAt, setUpdatedAt] = useState(() => new Date());
+  const [failure, setFailure] = useState<{ gone: boolean; message: string } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    const load = () => {
+      Promise.all([publicApi.tournament(code), publicApi.boards(code)]).then(
+        ([tournament, tables]) => {
+          if (!active) return;
+          setData(tournament);
+          setBoards(tables);
+          setUpdatedAt(new Date());
+          setFailure(null);
+        },
+        (error: unknown) => {
+          if (!active) return;
+          setFailure({
+            gone: error instanceof ApiError && error.status === 404,
+            message: error instanceof ApiError ? error.message : 'No se pudo cargar el torneo.',
+          });
+        },
+      );
+    };
+    load();
+    const timer = setInterval(load, REFRESH_MS);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') load();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [code, attempt]);
+
+  const retry = useCallback(() => {
+    setFailure(null);
+    setAttempt((value) => value + 1);
+  }, []);
+
+  if (failure?.gone) return { status: 'gone', message: failure.message };
+  if (!data) {
+    return failure ? { status: 'error', message: failure.message, retry } : { status: 'loading' };
+  }
+  const withPlayers = data.categories.filter((competition) => competition.registered > 0);
+  return {
+    status: 'ready',
+    portal: {
+      code,
+      data,
+      boards,
+      competitions: withPlayers.length > 0 ? withPlayers : data.categories,
+      liveTables: liveTablesOf(boards),
+      updatedAt,
+    },
+  };
+}
+
+/** The page's data, in any of its tabs. */
+export const usePortal = () => useOutletContext<Portal>();
+
+/**
+ * The competition shown in Grupos and Llaves: the one in the address (`?c=`, kept when moving
+ * between tabs), else the first one.
+ */
+export function useCompetition(portal: Portal): {
+  competition: CategoryView | null;
+  choose: (name: string) => void;
+} {
+  const [params, setParams] = useSearchParams();
+  const wanted = params.get('c');
+  const competition =
+    portal.competitions.find((entry) => entry.name === wanted) ?? portal.competitions.at(0) ?? null;
+  const choose = (name: string) => {
+    const next = new URLSearchParams(params);
+    next.set('c', name);
+    setParams(next, { replace: true });
+  };
+  return { competition, choose };
+}

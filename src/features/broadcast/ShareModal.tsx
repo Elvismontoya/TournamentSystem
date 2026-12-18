@@ -1,4 +1,4 @@
-import { Copy, Link2, Link2Off, QrCode, RadioTower, RefreshCw, UserMinus } from 'lucide-react';
+import { Copy, Link2, Link2Off, RadioTower, RefreshCw, UserMinus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ApiError } from '../../api/client.ts';
 import { broadcastApi, inviteUrl, type BroadcastAccess } from '../../api/broadcast.ts';
@@ -7,6 +7,7 @@ import { useToast } from '../../components/toast/toastContext.ts';
 import { Button } from '../../components/ui/Button.tsx';
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
 import { Loader } from '../../components/ui/Loader.tsx';
+import { PublicLinkSection } from './PublicLinkSection.tsx';
 
 const joinedOn = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short' });
 
@@ -15,7 +16,7 @@ const messageOf = (error: unknown) =>
 
 /**
  * The organizer's «Compartir»: the broadcast link (for the people who run the live scoreboards,
- * each with their own account) and who joined by it. The public link with a QR comes later.
+ * each with their own account) and who joined by it; and the public page's link with its QR.
  */
 export function ShareModal({
   slug,
@@ -219,23 +220,9 @@ export function ShareModal({
         )}
       </section>
 
-      <section
-        aria-labelledby="share-public"
-        className="mt-6 flex items-start gap-3 border-t border-white/10 pt-6 opacity-60"
-      >
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white/5 text-neutral-400 ring-1 ring-white/10">
-          <QrCode className="size-5" aria-hidden="true" />
-        </span>
-        <div>
-          <h3 id="share-public" className="font-display text-base font-semibold text-neutral-200">
-            Público con QR{' '}
-            <span className="ml-1 text-xs font-normal text-neutral-500">Próximamente</span>
-          </h3>
-          <p className="mt-1 text-sm leading-relaxed text-neutral-400">
-            Para jugadores y público: transmisiones, resultados en vivo, grupos y llaves.
-          </p>
-        </div>
-      </section>
+      <div className="mt-6 border-t border-white/10 pt-6">
+        <PublicLinkSection slug={slug} open={open} />
+      </div>
     </Modal>
   );
 }

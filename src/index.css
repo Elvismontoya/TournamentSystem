@@ -62,6 +62,22 @@
   /* The page's background (and the top bar's): a navy a little lighter than neutral-950. */
   --color-canvas: #0f1430;
 
+  /*
+   * The public page (the QR for players and spectators), its own look, apart from the app's: a
+   * light hall (read in a bright venue, on a phone), the table's blue, the ball's orange for
+   * what is live, a green for who goes on. Scores in Anton, like a table scoreboard's tiles.
+   */
+  --color-court-bg: #eaeff6;
+  --color-court-surface: #ffffff;
+  --color-court-line: #d3dbe7;
+  --color-court-ink: #0b1f3a;
+  --color-court-muted: #52637c;
+  --color-court-blue: #1652c4;
+  --color-court-deep: #0b2f73;
+  --color-court-ball: #f2610c;
+  --color-court-win: #0b7f55;
+  --color-court-win-soft: #e2f4ec;
+
   --font-sans: 'Host Grotesk', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Host Grotesk', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
@@ -1040,6 +1056,15 @@ dialog[open]::backdrop {
   }
   html.overlay-page body {
     background: transparent;
+  }
+  /* The public page (QR): light, whatever the app's theme (also when scrolled past the end). */
+  html.portal-page {
+    color-scheme: light;
+    background: var(--color-court-bg);
+  }
+  html.portal-page body {
+    background: var(--color-court-bg);
+    color: var(--color-court-ink);
   }
 
   h1,
