@@ -1,20 +1,34 @@
-import { Check, ExternalLink } from 'lucide-react';
+import { Check, ChevronRight, ExternalLink } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import type { BoardView, LiveMatchView, Side } from '../../api/broadcast.ts';
 import { useLiveBoard } from '../live/useLiveBoard.ts';
 import { keyLabel } from './format.ts';
+import { tablePath, watchUrl } from './links.ts';
 import { LiveMark, ScoreTile, SideName } from './PortalParts.tsx';
+import { useRiseCount } from './useChangeCount.ts';
+import { usePortal } from './usePortal.ts';
 
-const watchUrl = (id: string) => `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`;
-
-/** One side of the match on the table: who, who serves, the sets played and the score. */
+/**
+ * One side of the match on the table: who, who serves, the sets played and the score. A point
+ * won lights the side up for a moment, and the numbers that change drop in.
+ */
 function SideRow({ match, side, compact }: { match: LiveMatchView; side: Side; compact: boolean }) {
   const { state } = match;
   const other: Side = side === 0 ? 1 : 0;
   const won = state.finished && state.winner === side;
   const serving = !state.finished && state.server?.side === side;
   const code = match.delegations?.[side] ?? '';
+  const total = state.sets.reduce((sum, set) => sum + set[side], 0) + state.points[side];
+  const scored = useRiseCount(total);
   return (
-    <div className="flex items-center gap-2.5">
+    <div className="relative isolate -mx-2 flex items-center gap-2.5 rounded-lg px-2 py-0.5">
+      {scored > 0 && (
+        <span
+          key={scored}
+          aria-hidden="true"
+          className="point-flash pointer-events-none absolute inset-0 -z-10 rounded-lg"
+        />
+      )}
       <span
         aria-label={serving ? 'Saca' : undefined}
         className={`size-2.5 shrink-0 rounded-full ${serving ? 'bg-court-ball' : 'bg-transparent'}`}
@@ -37,9 +51,9 @@ function SideRow({ match, side, compact }: { match: LiveMatchView; side: Side; c
           ))}
         </span>
       )}
-      <ScoreTile value={state.setsWon[side]} tone={won ? 'win' : 'blue'} label="Sets" />
+      <ScoreTile value={state.setsWon[side]} tone={won ? 'win' : 'blue'} label="Sets" live />
       {!state.finished && (
-        <ScoreTile value={state.points[side]} tone="ball" size="md" label="Puntos" />
+        <ScoreTile value={state.points[side]} tone="ball" size="md" label="Puntos" live />
       )}
     </div>
   );
@@ -47,10 +61,11 @@ function SideRow({ match, side, compact }: { match: LiveMatchView; side: Side; c
 
 /**
  * A table on the public page: the match on it, as it goes (by the table's stream: every point
- * shows at once), and its video on YouTube when it has one. `compact`: without the sets played
- * (the summary of Inicio).
+ * shows at once), and its video on YouTube when it has one (also compact). `compact`: without the sets played
+ * (the summary of Inicio). It opens the table's own page.
  */
 export function LiveTableCard({ board, compact = false }: { board: BoardView; compact?: boolean }) {
+  const { code } = usePortal();
   const live = useLiveBoard(board.code);
   const view = live.status === 'live' ? live.board : board;
   const match = view.current;
@@ -63,40 +78,49 @@ export function LiveTableCard({ board, compact = false }: { board: BoardView; co
         : 'Por empezar';
 
   return (
-    <article className="flex flex-col overflow-hidden rounded-2xl border border-court-line bg-court-surface">
-      <header className="flex items-center justify-between gap-2 border-b border-court-line px-4 py-2.5">
-        <h3 className="font-poster text-xl tracking-wide text-court-deep uppercase">
-          Mesa {view.table}
-        </h3>
-        {status === 'live' ? (
-          <LiveMark text="En juego" />
-        ) : (
-          status && <span className="text-xs font-semibold text-court-muted">{status}</span>
-        )}
-      </header>
-      {match ? (
-        <div className="flex flex-col gap-3 px-4 py-3.5">
-          <p className="text-xs text-court-muted">
-            {keyLabel(match.competition)} · {match.phase}
-          </p>
-          {match.teams && match.encounterScore && (
-            <p className="text-sm font-semibold text-court-ink">
-              {match.teams[0]}{' '}
-              <span className="tabular-nums">
-                {match.encounterScore[0]}–{match.encounterScore[1]}
-              </span>{' '}
-              {match.teams[1]}
-            </p>
+    <article className="flex flex-col overflow-hidden rounded-2xl border border-court-line bg-court-surface transition-colors hover:border-court-blue/50">
+      <Link
+        to={tablePath(code, view.table)}
+        className="group flex flex-1 flex-col focus-visible:bg-court-bg"
+      >
+        <header className="flex items-center justify-between gap-2 border-b border-court-line px-4 py-2.5">
+          <h3 className="flex items-center gap-1 font-poster text-xl tracking-wide text-court-deep uppercase">
+            Mesa {view.table}
+            <ChevronRight
+              className="size-4 text-court-muted transition-transform group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
+          </h3>
+          {status === 'live' ? (
+            <LiveMark text="En juego" />
+          ) : (
+            status && <span className="text-xs font-semibold text-court-muted">{status}</span>
           )}
-          <div className="flex flex-col gap-2">
-            <SideRow match={match} side={0} compact={compact} />
-            <SideRow match={match} side={1} compact={compact} />
+        </header>
+        {match ? (
+          <div className="flex flex-col gap-3 px-4 py-3.5">
+            <p className="text-xs text-court-muted">
+              {keyLabel(match.competition)} · {match.phase}
+            </p>
+            {match.teams && match.encounterScore && (
+              <p className="text-sm font-semibold text-court-ink">
+                {match.teams[0]}{' '}
+                <span className="tabular-nums">
+                  {match.encounterScore[0]}–{match.encounterScore[1]}
+                </span>{' '}
+                {match.teams[1]}
+              </p>
+            )}
+            <div className="flex flex-col gap-2">
+              <SideRow match={match} side={0} compact={compact} />
+              <SideRow match={match} side={1} compact={compact} />
+            </div>
           </div>
-        </div>
-      ) : (
-        <p className="px-4 py-6 text-sm text-court-muted">Sin partido en este momento.</p>
-      )}
-      {view.youtube && !compact && (
+        ) : (
+          <p className="px-4 py-6 text-sm text-court-muted">Sin partido en este momento.</p>
+        )}
+      </Link>
+      {view.youtube && (
         <a
           href={watchUrl(view.youtube)}
           target="_blank"

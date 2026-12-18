@@ -3,14 +3,17 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../api/client.ts';
 import { publicApi, publicPath, type PublicListing } from '../../api/public.ts';
+import { photo, sportPhotoFor } from '../../components/ui/photos.ts';
 import { SITE_NAME } from '../../constants/legal.ts';
 import { datesText, searchKey } from '../../features/portal/format.ts';
 import {
   LiveMark,
   PortalEmpty,
   PortalLoading,
+  PortalPhoto,
   PortalSection,
 } from '../../features/portal/PortalParts.tsx';
+import { PortalTopBar } from '../../features/portal/PortalTopBar.tsx';
 import { usePortalPage } from '../../features/portal/usePortalPage.ts';
 
 /** The list is read again every minute (tables go on air, tournaments finish). */
@@ -37,66 +40,75 @@ const SECTIONS: { when: When; title: string }[] = [
   { when: 'past', title: 'Terminados' },
 ];
 
-/** One tournament of the list: what it is, when and where, and its categories. */
-function TournamentCard({ tournament }: { tournament: PublicListing }) {
+/**
+ * One tournament of the list: a photo of its sport (grey once it is over), what it is, when and
+ * where, and its categories.
+ */
+function TournamentCard({ tournament, over }: { tournament: PublicListing; over: boolean }) {
   const dates = datesText(tournament.startDate, tournament.endDate);
   const shown = tournament.categories.slice(0, 5);
   const more = tournament.categories.length - shown.length;
   return (
     <Link
       to={publicPath(tournament.code)}
-      className="group flex flex-col gap-3 rounded-2xl border border-court-line bg-court-surface p-5 transition-[border-color,box-shadow] hover:border-court-blue/50 hover:shadow-[0_6px_24px_-12px_rgba(11,31,58,0.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-court-blue"
+      className="group flex flex-col overflow-hidden rounded-2xl border border-court-line bg-court-surface transition-[border-color,box-shadow] hover:border-court-blue/50 hover:shadow-[0_6px_24px_-12px_rgba(11,31,58,0.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-court-blue"
     >
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-court-blue">{tournament.sport}</span>
+      <div className="relative isolate flex h-24 items-end justify-between gap-2 p-3">
+        <PortalPhoto src={sportPhotoFor(tournament.sport, tournament.code)} faded={over} lazy />
+        <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-court-ink">
+          {tournament.sport}
+        </span>
         {tournament.onAir > 0 && (
           <LiveMark
+            inverse
             text={`En vivo · ${String(tournament.onAir)} ${tournament.onAir === 1 ? 'mesa' : 'mesas'}`}
           />
         )}
       </div>
-      <h3 className="font-display text-lg leading-snug font-semibold text-court-ink">
-        {tournament.name}
-      </h3>
-      <div className="flex flex-col gap-1 text-sm text-court-muted">
-        {dates && (
-          <span className="flex items-center gap-2">
-            <CalendarDays className="size-4 shrink-0" aria-hidden="true" />
-            {dates}
-          </span>
+      <div className="flex flex-1 flex-col gap-3 p-5 pt-4">
+        <h3 className="font-display text-lg leading-snug font-semibold text-court-ink">
+          {tournament.name}
+        </h3>
+        <div className="flex flex-col gap-1 text-sm text-court-muted">
+          {dates && (
+            <span className="flex items-center gap-2">
+              <CalendarDays className="size-4 shrink-0" aria-hidden="true" />
+              {dates}
+            </span>
+          )}
+          {tournament.location && (
+            <span className="flex items-center gap-2">
+              <MapPin className="size-4 shrink-0" aria-hidden="true" />
+              <span className="truncate">{tournament.location}</span>
+            </span>
+          )}
+        </div>
+        {shown.length > 0 && (
+          <ul className="flex flex-wrap gap-1.5" aria-label="Categorías">
+            {shown.map((category) => (
+              <li
+                key={category}
+                className="rounded-md bg-court-bg px-2 py-0.5 text-xs text-court-ink"
+              >
+                {category}
+              </li>
+            ))}
+            {more > 0 && <li className="px-1 py-0.5 text-xs text-court-muted">+{more}</li>}
+          </ul>
         )}
-        {tournament.location && (
-          <span className="flex items-center gap-2">
-            <MapPin className="size-4 shrink-0" aria-hidden="true" />
-            <span className="truncate">{tournament.location}</span>
+        <div className="mt-auto flex items-center justify-between border-t border-court-line pt-3 text-sm">
+          <span className="flex items-center gap-1.5 text-court-muted">
+            <Users className="size-4" aria-hidden="true" />
+            {tournament.registered} {tournament.registered === 1 ? 'participante' : 'participantes'}
           </span>
-        )}
-      </div>
-      {shown.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5" aria-label="Categorías">
-          {shown.map((category) => (
-            <li
-              key={category}
-              className="rounded-md bg-court-bg px-2 py-0.5 text-xs text-court-ink"
-            >
-              {category}
-            </li>
-          ))}
-          {more > 0 && <li className="px-1 py-0.5 text-xs text-court-muted">+{more}</li>}
-        </ul>
-      )}
-      <div className="mt-auto flex items-center justify-between border-t border-court-line pt-3 text-sm">
-        <span className="flex items-center gap-1.5 text-court-muted">
-          <Users className="size-4" aria-hidden="true" />
-          {tournament.registered} {tournament.registered === 1 ? 'participante' : 'participantes'}
-        </span>
-        <span className="flex items-center gap-0.5 font-medium text-court-blue">
-          Ver torneo
-          <ChevronRight
-            className="size-4 transition-transform group-hover:translate-x-0.5"
-            aria-hidden="true"
-          />
-        </span>
+          <span className="flex items-center gap-0.5 font-medium text-court-blue">
+            Ver torneo
+            <ChevronRight
+              className="size-4 transition-transform group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
+          </span>
+        </div>
       </div>
     </Link>
   );
@@ -160,19 +172,13 @@ export function PublicTournamentsPage() {
 
   return (
     <div className="min-h-svh bg-court-bg text-court-ink">
-      <header className="bg-court-blue text-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 pt-4 sm:px-6">
-          <span className="flex items-center gap-2 text-sm font-semibold">
-            <span className="size-3 rounded-full bg-court-ball" aria-hidden="true" />
-            {SITE_NAME}
-          </span>
-          <Link
-            to="/"
-            className="text-sm text-white/80 underline-offset-4 hover:text-white hover:underline"
-          >
-            Organiza tu torneo
-          </Link>
-        </div>
+      <header className="relative isolate overflow-hidden text-white">
+        <PortalPhoto src={photo('saque-tenis-de-mesa.jpg')} />
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 bg-linear-to-r from-court-blue via-court-blue/85 to-court-blue/30"
+        />
+        <PortalTopBar fallback="/" />
         <div className="mx-auto max-w-6xl px-4 pt-8 pb-10 sm:px-6 sm:pt-12 sm:pb-14">
           <h1 className="font-poster text-4xl leading-none tracking-wide uppercase sm:text-6xl">
             Resultados de torneos
@@ -266,7 +272,11 @@ export function PublicTournamentsPage() {
             <PortalSection key={when} title={`${title} (${String(here.length)})`}>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {sorted.map((tournament) => (
-                  <TournamentCard key={tournament.code} tournament={tournament} />
+                  <TournamentCard
+                    key={tournament.code}
+                    tournament={tournament}
+                    over={when === 'past'}
+                  />
                 ))}
               </div>
             </PortalSection>

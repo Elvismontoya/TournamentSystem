@@ -1,24 +1,30 @@
 // Pieces of the public pages (their own look, apart from the app's): a scoreboard's tiles, the
-// «en vivo» mark, a section's title, an empty state, a side's name.
+// «en vivo» mark, a section's title, an empty state, a side's name, a header's photo and the
+// ball crossing it.
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useChangeCount } from './useChangeCount.ts';
 
 /**
  * A number on a tile, as a table's scoreboard shows it: `blue` (sets), `ball` (the points of
- * the set being played), `light` (a finished set, or what isn't being played).
+ * the set being played), `light` (a finished set, or what isn't being played). `live`: the
+ * number drops in each time it changes (a live scoreboard), not when the page opens.
  */
 export function ScoreTile({
   value,
   tone = 'blue',
   size = 'md',
   label,
+  live = false,
 }: {
   value: number | string;
   tone?: 'blue' | 'ball' | 'light' | 'win';
   size?: 'sm' | 'md' | 'lg';
   /** What the number is, for screen readers ("Sets", "Puntos"). */
   label?: string;
+  live?: boolean;
 }) {
+  const changes = useChangeCount(value);
   const tones = {
     blue: 'bg-court-deep text-white',
     ball: 'bg-court-ball text-white',
@@ -33,9 +39,15 @@ export function ScoreTile({
   return (
     <span
       aria-label={label === undefined ? undefined : `${label}: ${String(value)}`}
-      className={`inline-grid place-items-center rounded-md font-poster leading-none tabular-nums ${tones[tone]} ${sizes[size]}`}
+      className={`inline-grid place-items-center overflow-hidden rounded-md font-poster leading-none tabular-nums ${tones[tone]} ${sizes[size]}`}
     >
-      {value}
+      {live ? (
+        <span key={changes} className={changes > 0 ? 'motion-safe:animate-score' : undefined}>
+          {value}
+        </span>
+      ) : (
+        value
+      )}
     </span>
   );
 }
@@ -149,5 +161,53 @@ export function PortalLoading({ label }: { label: string }) {
         {label}
       </span>
     </div>
+  );
+}
+
+/**
+ * A header's photo (the sport's), tinted with the page's blue so the white text stays clear on
+ * it: behind everything of its parent, which must be `relative isolate`. `faded`: grey (a
+ * tournament that is over).
+ */
+export function PortalPhoto({
+  src,
+  lazy = false,
+  faded = false,
+}: {
+  src: string;
+  lazy?: boolean;
+  faded?: boolean;
+}) {
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        className={`absolute inset-0 -z-20 ${faded ? 'bg-court-muted' : 'bg-court-blue'}`}
+      />
+      <img
+        src={src}
+        alt=""
+        aria-hidden="true"
+        decoding="async"
+        loading={lazy ? 'lazy' : undefined}
+        className="absolute inset-0 -z-10 size-full object-cover opacity-45 mix-blend-luminosity"
+      />
+    </>
+  );
+}
+
+/**
+ * Tenis de mesa: the orange ball crosses its parent once, bouncing twice on its bottom edge
+ * (the table), with its shadow (the page's one moment, when it opens). Its parent must be
+ * `relative overflow-hidden`; nothing shows under reduced motion.
+ */
+export function CourtRally() {
+  return (
+    <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-2.5">
+      <span className="court-rally relative block w-full">
+        <span className="court-rally-shadow absolute top-0 left-0 block h-1 w-4 -translate-y-0.5 rounded-full bg-court-deep/60 blur-[1px]" />
+        <span className="court-rally-ball absolute bottom-0 left-0 block size-4 rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffd9bf,var(--color-court-ball)_55%,#b4430a)] shadow-[0_2px_6px_rgb(11_31_58/0.35)]" />
+      </span>
+    </span>
   );
 }

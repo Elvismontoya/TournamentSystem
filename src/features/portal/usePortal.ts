@@ -114,7 +114,8 @@ export const usePortal = () => useOutletContext<Portal>();
 
 /**
  * The competition shown in Grupos and Llaves: the one in the address (`?c=`, kept when moving
- * between tabs), else the first one.
+ * between tabs), else the first one. Choosing another one drops the group or match opened
+ * (`?g=`, `?m=`).
  */
 export function useCompetition(portal: Portal): {
   competition: CategoryView | null;
@@ -127,7 +128,10 @@ export function useCompetition(portal: Portal): {
   const choose = (name: string) => {
     const next = new URLSearchParams(params);
     next.set('c', name);
-    setParams(next, { replace: true });
+    // The group or match opened belongs to the competition left.
+    next.delete('g');
+    next.delete('m');
+    setParams(next, { replace: true, preventScrollReset: true });
   };
   return { competition, choose };
 }

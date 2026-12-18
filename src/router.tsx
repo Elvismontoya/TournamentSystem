@@ -208,7 +208,8 @@ export const router = createBrowserRouter([
   {
     // The public pages (players and spectators, without a session), with a look of their own:
     // every public tournament (any sport, with a search), and each one's page, where its QR
-    // goes straight (Inicio, En vivo, Grupos, Llaves, Horario; a player's page).
+    // goes straight (Inicio, En vivo, Grupos, Llaves, Horario; a table's, a match's and a
+    // player's page).
     path: '/resultados',
     lazy: page(
       () => import('./pages/portal/PublicTournamentsPage.tsx'),
@@ -257,6 +258,22 @@ export const router = createBrowserRouter([
         lazy: page(
           () => import('./pages/portal/PortalSchedulePage.tsx'),
           (module) => module.PortalSchedulePage,
+        ),
+      },
+      {
+        // A table's scoreboard, big and point by point, and its matches.
+        path: 'mesa/:table',
+        lazy: page(
+          () => import('./pages/portal/PortalTablePage.tsx'),
+          (module) => module.PortalTablePage,
+        ),
+      },
+      {
+        // A match: its score, sets (an encounter's matches), players, group or bracket.
+        path: 'partido/:key',
+        lazy: page(
+          () => import('./pages/portal/PortalMatchPage.tsx'),
+          (module) => module.PortalMatchPage,
         ),
       },
       {

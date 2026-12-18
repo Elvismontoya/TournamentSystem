@@ -1,8 +1,10 @@
-// Every match of a tournament as the public page lists them (Horario, a player's page): its
-// competition and phase, its two sides, its result and when and where it is played.
+// Every match of a tournament as the public page lists them (Horario, a player's page, a
+// match's own page): its competition and phase, its two sides, its result and when and where
+// it is played.
 import {
   playersOf,
   type CategoryView,
+  type EncounterView,
   type Entrant,
   type MatchResult,
   type MatchSummary,
@@ -25,6 +27,10 @@ export interface PortalMatch {
   schedule: ScheduleView | null;
   /** The tab that shows it. */
   stage: 'grupos' | 'llaves';
+  /** Its group (index in the competition's groups), or null in the bracket. */
+  groupIndex: number | null;
+  /** Equipos: the encounter's lineup and matches; null otherwise. */
+  encounter: EncounterView | null;
 }
 
 const sideOfEntrant = (entrant: Entrant): MatchSide =>
@@ -49,6 +55,8 @@ export function competitionMatches(competition: CategoryView): PortalMatch[] {
         summary: match.summary,
         schedule: match.schedule,
         stage: 'grupos',
+        groupIndex,
+        encounter: match.encounter,
       });
     });
   });
@@ -68,6 +76,8 @@ export function competitionMatches(competition: CategoryView): PortalMatch[] {
         summary: match.summary,
         schedule: match.schedule,
         stage: 'llaves',
+        groupIndex: null,
+        encounter: match.encounter,
       });
     }
   }
