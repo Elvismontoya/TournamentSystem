@@ -27,7 +27,7 @@ interface PairFormModalProps {
   locked?: boolean;
   /** Every registered player (found by name or Nr.). */
   players: Player[];
-  /** Every pair of the tournament (a player has one pair per modality). */
+  /** Every pair of the tournament (a player has one pair per modality and category). */
   pairs: Pair[];
   onClose: () => void;
   /** Saves on the server (the category only when chosen); rejects with ApiError. */
@@ -87,12 +87,21 @@ export function PairFormModal({
     return isNumber(text) ? players.find((player) => player.bib === Number(text)) : undefined;
   };
   const chosen = [playerOf(0), playerOf(1)] as const;
-  /** The pair a player already has in this modality (other than the one being edited). */
+  const [first, second] = chosen;
+  const lowest = first && second ? lowestPairCategory(first, second) : null;
+  // Untouched: the pair's own category (or the competition's), raised to the older player's.
+  const base = pair?.category ?? defaultCategory;
+  const category = chosenCategory ?? (lowest ? older(base, lowest) : base);
+  /**
+   * The pair a player already has in this modality and category (other than the one being
+   * edited): one per category; another category can have another pair.
+   */
   const otherPairOf = (player: Player) =>
     pairs.find(
       (candidate) =>
         candidate.id !== pair?.id &&
         candidate.modality === modality &&
+        candidate.category === category &&
         candidate.members.some((member) => member.id === player.id),
     );
   const pairedWith = (player: Player, other: Pair) =>
@@ -106,7 +115,9 @@ export function PairFormModal({
       if (partner?.id === player.id) return 'Ya es el otro jugador de la pareja.';
       if (player.category === null) return 'No tiene categoría: elígela primero.';
       const other = otherPairOf(player);
-      if (other) return `Ya juega ${modality.toLowerCase()} con ${pairedWith(player, other)}.`;
+      if (other) {
+        return `Ya juega ${modality.toLowerCase()} ${category} con ${pairedWith(player, other)}.`;
+      }
       if (player.gender === null) return 'Falta su género (F o M).';
       if (partner?.gender != null) {
         if (modality === 'Dobles mixtos' && partner.gender === player.gender) {
@@ -132,16 +143,11 @@ export function PairFormModal({
     if (player.category === null) return `${player.name} no tiene categoría: elígela primero.`;
     const other = otherPairOf(player);
     if (other) {
-      return `${player.name} ya juega ${modality.toLowerCase()} con ${pairedWith(player, other)}.`;
+      return `${player.name} ya juega ${modality.toLowerCase()} ${category} con ${pairedWith(player, other)}.`;
     }
     return undefined;
   };
   const problems = [problemOf(0), problemOf(1)] as const;
-  const [first, second] = chosen;
-  const lowest = first && second ? lowestPairCategory(first, second) : null;
-  // Untouched: the pair's own category (or the competition's), raised to the older player's.
-  const base = pair?.category ?? defaultCategory;
-  const category = chosenCategory ?? (lowest ? older(base, lowest) : base);
   /** What is wrong with the two players together, or null. */
   const togetherProblem = (): string | null => {
     if (!first || !second) return null;

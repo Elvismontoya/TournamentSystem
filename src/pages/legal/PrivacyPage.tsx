@@ -118,16 +118,23 @@ const SECTIONS: LegalSection[] = [
             club, y su pareja o equipo cuando juega dobles o por equipos.
           </li>
           <li>
+            Si el organizador lo escribe, el número de documento de identidad del jugador. Sirve
+            solo para no inscribir dos veces a la misma persona cuando llegan las planillas de
+            varias ligas: lo ve únicamente el organizador del torneo y nunca se muestra en las
+            páginas públicas, la transmisión ni los informes.
+          </li>
+          <li>
             Cuando se puedan subir, los logos de los equipos o las delegaciones, que se mostrarán
             junto a su nombre.
           </li>
         </ul>
         <h3>Lo que no pedimos</h3>
         <p>
-          No pedimos documento de identidad, fecha de nacimiento, teléfono, dirección, fotos de
-          personas ni datos de pago. Tampoco datos sensibles (de salud, origen racial o étnico,
-          religión, orientación política, vida sexual o biométricos): te pedimos que no los escribas
-          en los campos de texto libre, como el motivo de una tarjeta.
+          No pedimos fecha de nacimiento, teléfono, dirección, fotos de personas ni datos de pago
+          (el documento del jugador es opcional y solo para lo dicho arriba). Tampoco datos
+          sensibles (de salud, origen racial o étnico, religión, orientación política, vida sexual o
+          biométricos): te pedimos que no los escribas en los campos de texto libre, como el motivo
+          de una tarjeta.
         </p>
       </>
     ),

@@ -30,9 +30,14 @@ export interface Player {
   gender: Gender | null;
   /** Own age category ("U13"…), or null if not given. */
   category: string | null;
-  /** Every category played (own and older ones signed up for). Left out: only the own one. */
+  /**
+   * Every category played in Individual (usually the own one and older ones; it may leave the
+   * own one out: they only play up). Left out: only the own one.
+   */
   categories?: string[];
   modalities: PlayerModalities;
+  /** Identity document (only the organizer sees it); left out: none given. */
+  document?: string | null;
 }
 
 /** The categories a player plays in: the ones signed up for, or just their own. */
@@ -163,24 +168,12 @@ export interface NewPlayer {
   gender: Gender | null;
   /** One of the tournament's categories. */
   category: string;
-  /** Every category played (own first; the others older). Left out: only the own one. */
+  /** Every category played (the own one only if it plays it). Left out: only the own one. */
   categories?: string[];
   /** Plays the individual event. */
   individual: boolean;
-}
-
-/** A player read from a spreadsheet (import preview). */
-export interface ImportedPlayer {
-  name: string;
-  delegation: string;
-  delegationCode?: string | null;
-  ranking: number | null;
-  bib?: number;
-  gender: Gender | null;
-  category: string | null;
-  /** Every category signed up for (X under SUB 15, U19…), own included. */
-  categories?: string[];
-  modalities: PlayerModalities;
+  /** Identity document, as written (the server keeps it without dots nor spaces). */
+  document: string | null;
 }
 
 /** Body of PUT /participantes/:playerId: everything editable (the Nr. is required). */
@@ -192,8 +185,10 @@ export interface PlayerUpdate {
   bib: number;
   gender: Gender | null;
   category: string | null;
-  /** Every category played (own first). Left out: the server keeps the others still allowed. */
+  /** Every category played (the own one only if it plays it). Left out: kept as allowed. */
   categories?: string[];
+  /** Identity document, as written; null: none. */
+  document: string | null;
 }
 /** Points of one set: [first player, second player]; null = not entered yet. */
 export type SetScore = [number | null, number | null];
@@ -833,45 +828,52 @@ export interface TournamentView {
   finished: boolean;
 }
 
-/** A category found in an import file and where its players go. */
-export interface FileCategory {
-  /** As written in the file ("" when the cell is empty). */
+/** A player of a registration file's sheet "Jugadores": `ref` is their number in that file. */
+export interface SheetPlayer {
+  ref: number;
+  /** Their row in the sheet (for the messages). */
+  row: number;
+  document: string | null;
   name: string;
-  count: number;
-  /** Tournament category its players go to; null = not imported (or not assigned yet). */
-  target: string | null;
-  /** False while it isn't assigned (the import can't go on). */
-  assigned: boolean;
+  league: string;
+  code: string | null;
+  gender: string | null;
+  ranking: number | null;
+  category: string | null;
 }
 
-/** File category → tournament category, or null = don't import. */
-export type CategoryMap = Partial<Record<string, string | null>>;
-
-/** Invalid league code of the file → the code written for it (missing = no code). */
-export type CodeMap = Partial<Record<string, string>>;
-
-/** League of the file → the league it really is ("Carmen de viboral" → "El Carmen de Viboral"). */
-export type LeagueMap = Partial<Record<string, string>>;
-
-/** A league of the file to import. */
-export interface FileLeague {
-  /** As most of its players have it written. */
-  name: string;
-  count: number;
-  /** The league its players go to (LeagueMap), or null: it stays as it is. */
-  target: string | null;
-  /** Other leagues (of the file or registered) whose name looks like this one's. */
-  similar: string[];
+/** A row of a modality sheet: a competition (its key) and the file's numbers it takes. */
+export interface SheetEntry {
+  competition: string;
+  /** One number (Individual), two (a pair) or the players of a team. */
+  refs: number[];
+  /** Where it is in the file, for the messages. */
+  where: string;
 }
 
-/** A league code of the file that isn't a valid code (more than 10 letters, spaces…). */
-export interface BadCode {
-  /** As in the file. */
-  code: string;
-  /** Players to import with it. */
-  count: number;
-  /** The valid code written for it, or null: imported without code. */
-  replacement: string | null;
+/** A league's registration file, read (see readRegistrationFile). */
+export interface SheetFile {
+  name: string;
+  players: SheetPlayer[];
+  entries: SheetEntry[];
+}
+
+/** What importing registration files does (or would do, in the preview). */
+export interface SheetImport {
+  /** New players. */
+  added: number;
+  /** Players already registered (same document, or same name and category) who get more. */
+  updated: number;
+  /** New sign-ups to Individual competitions, and new pairs and teams. */
+  individual: number;
+  pairs: number;
+  teams: number;
+  /** Rows registered already as they are (e.g. the same file again). */
+  existing: number;
+  /** What blocks the import: one per problem, saying where it is. */
+  errors: string[];
+  /** What doesn't block it. */
+  notices: string[];
 }
 
 export interface DrawPreview {
@@ -882,54 +884,4 @@ export interface DrawPreview {
   seeds: Participant[];
   /** Match order for each group size present. */
   orders: { size: number; pairs: [number, number][] }[];
-}
-
-export interface ImportPreview {
-  players: ImportedPlayer[];
-  /** One message per row with a problem. */
-  errors: string[];
-  /**
-   * Rows that play nothing of this tournament: no X in IND, and no DB/DX label of a modality
-   * it plays.
-   */
-  skipped: number;
-  /** Players of file categories marked "No importar". */
-  skippedByCategory: number;
-  /** Rows of players already registered (same name and category): not added again. */
-  skippedExisting: number;
-  /**
-   * Players already registered that the file signs up for more: categories newly marked,
-   * individual, or a doubles (DB) / mixed (DX) label they didn't have.
-   */
-  updates: {
-    playerId: string;
-    name: string;
-    add: string[];
-    individual?: true;
-    doubles?: string;
-    mixed?: string;
-    /** Team code given (column TEAM; they had none). */
-    team?: string;
-  }[];
-  /** Pairs the labels form (same delegation, category and DB/DX label). */
-  pairs: { modality: PairModality; category: string; label: string; names: [string, string] }[];
-  /**
-   * Labels that form no pair (alone, three or more, genders…): they don't block the import;
-   * those pairs can be made by hand.
-   */
-  pairNotices: string[];
-  /** Teams the codes form (column TEAM: same delegation, category and code). */
-  teams: { category: string; label: string; delegation: string; names: string[] }[];
-  /** Codes that form no team (too few or too many players, men and women…): made by hand. */
-  teamNotices: string[];
-  /** What the import does on its own, without blocking it (a Nr. already taken, changed). */
-  notices: string[];
-  /** Categories found in the file and where each goes. */
-  fileCategories: FileCategory[];
-  /** League codes of the file that aren't valid: the organizer can write one for each. */
-  badCodes: BadCode[];
-  /** The file's leagues, the ones alike next to each other (missing on an older server). */
-  leagues?: FileLeague[];
-  /** Leagues of the registered players not in the file: a file league can be one of them. */
-  registeredLeagues?: string[];
 }

@@ -11,6 +11,9 @@ interface CategoryChecksProps {
   /** The other categories chosen (only the ones still allowed are shown checked). */
   chosen: string[];
   onChange: (chosen: string[]) => void;
+  /** Plays the own category too (false: only the older ones chosen). */
+  ownPlayed: boolean;
+  onOwnPlayedChange: (played: boolean) => void;
   disabled?: boolean;
 }
 
@@ -18,13 +21,16 @@ interface CategoryChecksProps {
 function CategoryPill({
   name,
   checked,
+  own = false,
   fixed = false,
   disabled = false,
   onToggle,
 }: {
   name: string;
+  /** The player's own category: marked "(la suya)". */
+  own?: boolean;
   checked: boolean;
-  /** The own category: always checked, can't be unchecked. */
+  /** Can't be unchecked (the own category while no older one is chosen). */
   fixed?: boolean;
   disabled?: boolean;
   onToggle?: (checked: boolean) => void;
@@ -55,14 +61,15 @@ function CategoryPill({
         {checked && <Check className={`size-3 ${fixed ? '' : 'animate-check'}`} />}
       </span>
       {name}
-      {fixed && <span className="text-xs text-neutral-300/80">(la suya)</span>}
+      {own && <span className="text-xs text-neutral-300/80">(la suya)</span>}
     </label>
   );
 }
 
 /**
- * The categories a player plays: their own (always) and, checked, the older ones of the
- * tournament they also sign up for. Younger ones aren't offered: nobody plays down.
+ * The categories a player plays: their own and, checked, the older ones of the tournament
+ * they also sign up for. With an older one checked, the own one can be unchecked (they only
+ * play up). Younger ones aren't offered: nobody plays down.
  */
 export function CategoryChecks({
   id,
@@ -70,9 +77,13 @@ export function CategoryChecks({
   own,
   chosen,
   onChange,
+  ownPlayed,
+  onOwnPlayedChange,
   disabled = false,
 }: CategoryChecksProps) {
   const others = own === '' ? [] : olderCategories(categories, own);
+  // With no older one checked, the own one is played (and can't be unchecked).
+  const anyOther = others.some((category) => chosen.includes(category));
   return (
     <fieldset aria-describedby={`${id}-hint`}>
       <legend className="font-display text-sm font-medium text-neutral-300">
@@ -82,7 +93,14 @@ export function CategoryChecks({
         <p className="mt-2 text-sm text-neutral-500">Elige primero su categoría.</p>
       ) : (
         <div className="mt-2 flex flex-wrap gap-2">
-          <CategoryPill name={own} checked fixed />
+          <CategoryPill
+            name={own}
+            own
+            checked={ownPlayed || !anyOther}
+            fixed={!anyOther}
+            disabled={disabled}
+            onToggle={onOwnPlayedChange}
+          />
           {others.map((category) => (
             <CategoryPill
               key={category}
@@ -101,7 +119,7 @@ export function CategoryChecks({
       <p id={`${id}-hint`} className="mt-1.5 text-xs text-neutral-500">
         {own !== '' && others.length === 0
           ? 'El torneo no tiene categorías mayores a la suya.'
-          : 'Puede jugar también categorías mayores a la suya (nunca una menor).'}
+          : 'Puede jugar también categorías mayores a la suya (nunca una menor), o solo las mayores: desmarca la suya.'}
       </p>
     </fieldset>
   );

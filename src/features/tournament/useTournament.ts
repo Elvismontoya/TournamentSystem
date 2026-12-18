@@ -13,18 +13,14 @@ import type {
   PairModality,
   PlayedModality,
   BracketSlot,
-  CategoryMap,
   CategoryView,
-  CodeMap,
   Division,
   DrawPreview,
-  ImportPreview,
   GameResult,
   KnockoutMatchView,
   MatchResult,
   MatchView,
   GivenCard,
-  LeagueMap,
   MatchSchedule,
   ScheduleTarget,
   NewPlayer,
@@ -32,6 +28,8 @@ import type {
   PlayerUpdate,
   Program,
   SettingsUpdate,
+  SheetFile,
+  SheetImport,
   TournamentData,
   TournamentView,
 } from '../../api/types.ts';
@@ -103,19 +101,10 @@ export interface Tournament {
   removeTeam: (teamId: string) => Promise<void>;
   /** Forms the teams of the saved TEAM codes. Throws ApiError. */
   formLabelTeams: () => Promise<{ formed: number; warnings: string[] }>;
-  previewImport: (
-    rows: string[][],
-    categoryMap: CategoryMap,
-    codeMap: CodeMap,
-    leagueMap: LeagueMap,
-  ) => Promise<ImportPreview>;
-  /** Throws ApiError (with one detail per problem). */
-  importPlayers: (
-    rows: string[][],
-    categoryMap: CategoryMap,
-    codeMap: CodeMap,
-    leagueMap: LeagueMap,
-  ) => Promise<void>;
+  /** What importing the leagues' registration files would do (nothing is saved). */
+  previewSheets: (files: SheetFile[]) => Promise<SheetImport>;
+  /** Imports them. Throws ApiError (with one detail per problem). */
+  importSheets: (files: SheetFile[]) => Promise<SheetImport>;
   previewDraw: (groupSize: number) => Promise<DrawPreview>;
   drawGroups: (groupSize: number) => Promise<void>;
   /** Deletes the group draw (only without group results). Throws ApiError. */
@@ -623,13 +612,18 @@ export function useTournament(
         });
         return result;
       },
-      previewImport: (rows, categoryMap, codeMap, leagueMap) =>
-        tournamentsApi.previewImport(id, rows, categoryMap, codeMap, leagueMap),
-      importPlayers: (rows, categoryMap, codeMap, leagueMap) =>
-        mutate(
-          async () =>
-            (await tournamentsApi.importPlayers(id, rows, categoryMap, codeMap, leagueMap)).view,
-        ),
+      previewSheets: (files) => tournamentsApi.previewSheets(id, files),
+      importSheets: async (files) => {
+        // What was imported (the counts), besides the new view.
+        const done: { result?: SheetImport } = {};
+        await mutate(async () => {
+          const { view, ...counts } = await tournamentsApi.importSheets(id, files);
+          done.result = counts;
+          return view;
+        });
+        if (!done.result) throw new Error('No se pudo importar.');
+        return done.result;
+      },
       previewDraw: (groupSize) => tournamentsApi.previewDraw(id, category, groupSize),
       drawGroups: (groupSize) => mutate(() => tournamentsApi.drawGroups(id, category, groupSize)),
       deleteGroupDraw: () => mutate(() => tournamentsApi.deleteGroupDraw(id, category)),

@@ -30,13 +30,19 @@ export const olderCategories = (categories: string[], own: string): string[] =>
   categories.filter((category) => category !== own && categoryAge(category) >= categoryAge(own));
 
 /**
- * The categories sent to the server for a player: the own one first, then the others chosen
- * that are still allowed (in the tournament's order).
+ * The categories sent to the server for a player: the own one first (unless `ownPlayed` is
+ * false: they only play up), then the others chosen that are still allowed (in the
+ * tournament's order). With none of the others, the own one always.
  */
-export const playedCategories = (categories: string[], own: string, chosen: string[]): string[] => [
-  own,
-  ...olderCategories(categories, own).filter((name) => chosen.includes(name)),
-];
+export function playedCategories(
+  categories: string[],
+  own: string,
+  chosen: string[],
+  ownPlayed = true,
+): string[] {
+  const others = olderCategories(categories, own).filter((name) => chosen.includes(name));
+  return [...(ownPlayed || others.length === 0 ? [own] : []), ...others];
+}
 
 /** A player's own category for a pair or team: Libre (Individual only) pairs up in Mayores. */
 export const groupedCategoryOf = (category: string): string =>

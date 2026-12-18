@@ -8,7 +8,12 @@ import { Button } from '../../components/ui/Button.tsx';
 import { Field, Input, Select } from '../../components/ui/form.tsx';
 import { GENDERS } from '../../constants/catalog.ts';
 import { CategoryChecks } from '../../features/participants/CategoryChecks.tsx';
-import { codeOf, codeProblem, MAX_CODE_LENGTH } from '../../features/participants/delegations.ts';
+import {
+  codeOf,
+  codeProblem,
+  documentProblem,
+  MAX_CODE_LENGTH,
+} from '../../features/participants/delegations.ts';
 import { playedCategories } from '../../features/participants/pairs.ts';
 
 interface EditParticipantModalProps {
@@ -22,7 +27,8 @@ interface EditParticipantModalProps {
   onSave: (playerId: string, entry: PlayerUpdate) => Promise<void>;
 }
 
-type FormField = 'name' | 'delegation' | 'code' | 'bib' | 'ranking' | 'gender' | 'category';
+type FormField =
+  'name' | 'document' | 'delegation' | 'code' | 'bib' | 'ranking' | 'gender' | 'category';
 type FormValues = Record<FormField, string>;
 type FormErrors = Partial<Record<FormField, string>>;
 
@@ -36,6 +42,8 @@ function validate(form: FormValues, player: Player, players: Player[]): FormErro
   }
   const code = codeProblem(players, form.delegation, form.code, player.id);
   if (code) errors.code = code;
+  const document = documentProblem(players, form.document, player.id);
+  if (document) errors.document = document;
 
   const bib = Number(form.bib);
   if (form.bib.trim() === '') errors.bib = 'Escribe el número del jugador.';
@@ -69,6 +77,7 @@ export function EditParticipantModal({
   const toast = useToast();
   const [initial] = useState<FormValues>(() => ({
     name: player.name,
+    document: player.document ?? '',
     delegation: player.delegation,
     code: player.delegationCode ?? '',
     bib: String(player.bib),
@@ -77,9 +86,12 @@ export function EditParticipantModal({
     category: player.category ?? '',
   }));
   const [form, setForm] = useState<FormValues>(initial);
-  // The other categories played (checked); the own one always is.
+  // The other categories played (checked), and whether the own one is (not: only plays up).
   const [others, setOthers] = useState(() =>
     categoriesOf(player).filter((name) => name !== player.category),
+  );
+  const [ownPlayed, setOwnPlayed] = useState(
+    () => player.category !== null && categoriesOf(player).includes(player.category),
   );
   const [errors, setErrors] = useState<FormErrors>({});
   const [saving, setSaving] = useState(false);
@@ -88,7 +100,8 @@ export function EditParticipantModal({
       ? [...categories, player.category]
       : categories;
   // Only the allowed ones count: a younger category signed up for before is dropped on saving.
-  const played = form.category === '' ? [] : playedCategories(categories, form.category, others);
+  const played =
+    form.category === '' ? [] : playedCategories(categories, form.category, others, ownPlayed);
 
   const set = (field: FormField) => (event: { target: { value: string } }) => {
     setForm((current) => ({ ...current, [field]: event.target.value }));
@@ -122,6 +135,7 @@ export function EditParticipantModal({
     try {
       await onSave(player.id, {
         name: form.name.trim(),
+        document: form.document.trim() || null,
         delegation: form.delegation.trim(),
         delegationCode: codeOf(form.code),
         bib: Number(form.bib),
@@ -170,6 +184,24 @@ export function EditParticipantModal({
         </Field>
 
         <div className="grid gap-5 sm:grid-cols-2">
+          <Field
+            id="edit-participant-document"
+            label="Documento"
+            hint="Evita inscribirlo dos veces; solo lo ves tú."
+            error={errors.document}
+          >
+            <Input
+              id="edit-participant-document"
+              type="text"
+              autoComplete="off"
+              spellCheck={false}
+              maxLength={40}
+              aria-describedby="edit-participant-document-hint"
+              value={form.document}
+              onChange={set('document')}
+              {...invalid('document', 'edit-participant-document')}
+            />
+          </Field>
           <Field
             id="edit-participant-delegation"
             label="Liga, delegación o club"
@@ -259,6 +291,8 @@ export function EditParticipantModal({
           own={form.category}
           chosen={others}
           onChange={setOthers}
+          ownPlayed={ownPlayed}
+          onOwnPlayedChange={setOwnPlayed}
           disabled={saving}
         />
 

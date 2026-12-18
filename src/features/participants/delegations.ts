@@ -32,6 +32,22 @@ export function knownCode(players: Player[], delegation: string): string | null 
   );
 }
 
+/** A document as the server keeps it: without spaces, dots nor dashes ("1.023.456-7" → "10234567"). */
+export const documentKey = (value: string): string =>
+  value.replaceAll(/[\s.\-_]/g, '').toUpperCase();
+
+/**
+ * What's wrong with a player's document: not letters and numbers (up to 30), or another player
+ * (not `self`) has it. Null when it's fine (or empty).
+ */
+export function documentProblem(players: Player[], value: string, self?: string): string | null {
+  const key = documentKey(value);
+  if (key === '') return null;
+  if (!/^[A-Z0-9]{1,30}$/.test(key)) return 'Solo letras y números (hasta 30).';
+  const owner = players.find((player) => player.id !== self && player.document === key);
+  return owner ? `Ya es el documento de ${owner.name}.` : null;
+}
+
 /**
  * What's wrong with a delegation code: invalid characters, used by another delegation, or the
  * delegation already has another one. Null when it's fine (or empty).

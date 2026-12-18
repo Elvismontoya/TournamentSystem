@@ -31,7 +31,7 @@ import { pairsInBracket } from '../../features/participants/pairs.ts';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
 import { AddParticipantModal } from './AddParticipantModal.tsx';
 import { EditParticipantModal } from './EditParticipantModal.tsx';
-import { ImportParticipantsModal } from './ImportParticipantsModal.tsx';
+import { ImportRegistrationModal } from './ImportRegistrationModal.tsx';
 import { RemoveAllParticipantsModal } from './RemoveAllParticipantsModal.tsx';
 import { RemoveParticipantModal } from './RemoveParticipantModal.tsx';
 import { SegmentedIndicator } from '../../components/ui/SegmentedIndicator.tsx';
@@ -384,8 +384,8 @@ export function ParticipantsPage() {
     updatePlayer,
     removePlayer,
     removeAllPlayers,
-    previewImport,
-    importPlayers,
+    previewSheets,
+    importSheets,
   } = tournament;
   const { players, seedIds, groupStage, knockout, settings, category } = view;
   // A doubles (or team) competition has pairs (teams), not players: every player is listed,
@@ -984,13 +984,13 @@ export function ParticipantsPage() {
         />
       )}
       {openModal === 'import' && (
-        <ImportParticipantsModal
-          open
+        <ImportRegistrationModal
           onClose={closeModal}
-          categories={settings.categories}
+          tournamentName={tournament.data.name}
+          competitions={tournament.data.categories}
           players={view.allPlayers}
-          onPreview={previewImport}
-          onImport={importPlayers}
+          onPreview={previewSheets}
+          onImport={importSheets}
         />
       )}
       {openModal === 'removeAll' && (

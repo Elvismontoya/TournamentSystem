@@ -12,6 +12,7 @@ import { ConsentNote } from '../../features/participants/ConsentNote.tsx';
 import {
   codeOf,
   codeProblem,
+  documentProblem,
   knownCode,
   MAX_CODE_LENGTH,
 } from '../../features/participants/delegations.ts';
@@ -32,7 +33,7 @@ interface AddParticipantModalProps {
   onAdd: (entry: NewPlayer) => Promise<Player>;
 }
 
-type FormField = 'name' | 'delegation' | 'code' | 'ranking' | 'gender' | 'category';
+type FormField = 'name' | 'document' | 'delegation' | 'code' | 'ranking' | 'gender' | 'category';
 type FormValues = Record<FormField, string>;
 type FormErrors = Partial<Record<FormField, string>>;
 
@@ -43,6 +44,8 @@ function validate(form: FormValues, players: Player[]): FormErrors {
   const errors: FormErrors = {};
   if (form.name.trim() === '') errors.name = 'Escribe el nombre del jugador.';
   else if (form.name.trim().length < 3) errors.name = 'El nombre es muy corto.';
+  const document = documentProblem(players, form.document);
+  if (document) errors.document = document;
   if (form.delegation.trim() === '') errors.delegation = DELEGATION_REQUIRED;
   const code = codeProblem(players, form.delegation, form.code);
   if (code) errors.code = code;
@@ -70,6 +73,7 @@ export function AddParticipantModal({
   const toast = useToast();
   const empty: FormValues = {
     name: '',
+    document: '',
     delegation: '',
     code: '',
     ranking: '',
@@ -77,8 +81,10 @@ export function AddParticipantModal({
     category: defaultCategory,
   };
   const [form, setForm] = useState(empty);
-  // The older categories also played (checked); the own one always is.
+  // The older categories also played (checked), and whether the own one is (it may not be,
+  // with an older one checked: they only play up).
   const [others, setOthers] = useState<string[]>([]);
+  const [ownPlayed, setOwnPlayed] = useState(true);
   const [errors, setErrors] = useState<FormErrors>({});
   const [saving, setSaving] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -122,11 +128,12 @@ export function AddParticipantModal({
       return;
     }
     setSaving(true);
-    const played = playedCategories(categories, form.category, others);
+    const played = playedCategories(categories, form.category, others, ownPlayed);
     let added: Player;
     try {
       added = await onAdd({
         name: form.name.trim(),
+        document: form.document.trim() || null,
         delegation: form.delegation.trim(),
         delegationCode: codeOf(form.code),
         ranking: form.ranking.trim() === '' ? null : Number(form.ranking),
@@ -150,11 +157,12 @@ export function AddParticipantModal({
     );
     if (another) {
       // Keep league, gender and categories: the next player is often from the same list.
-      setForm((current) => ({ ...current, name: '', ranking: '' }));
+      setForm((current) => ({ ...current, name: '', document: '', ranking: '' }));
       nameRef.current?.focus();
     } else {
       setForm(empty);
       setOthers([]);
+      setOwnPlayed(true);
       onClose();
     }
   };
@@ -190,6 +198,26 @@ export function AddParticipantModal({
         </Field>
 
         <div className="grid gap-5 sm:grid-cols-2">
+          <Field
+            id="participant-document"
+            label="Documento"
+            hint="Opcional. Evita inscribirlo dos veces; solo lo ves tú."
+            error={errors.document}
+          >
+            <Input
+              id="participant-document"
+              name="document"
+              type="text"
+              autoComplete="off"
+              spellCheck={false}
+              maxLength={40}
+              placeholder="1023456789"
+              aria-describedby="participant-document-hint"
+              value={form.document}
+              onChange={set('document')}
+              {...invalid('document', 'participant-document')}
+            />
+          </Field>
           <Field
             id="participant-delegation"
             label="Liga, delegación o club"
@@ -274,6 +302,8 @@ export function AddParticipantModal({
           own={form.category}
           chosen={others}
           onChange={setOthers}
+          ownPlayed={ownPlayed}
+          onOwnPlayedChange={setOwnPlayed}
           disabled={saving}
         />
 

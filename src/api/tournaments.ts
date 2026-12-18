@@ -3,12 +3,8 @@
 import { request } from './client.ts';
 import type {
   BracketSlot,
-  CategoryMap,
-  CodeMap,
   DrawPreview,
-  ImportPreview,
   GivenCard,
-  LeagueMap,
   MatchSchedule,
   NewPlayer,
   Pair,
@@ -18,6 +14,8 @@ import type {
   Program,
   ScheduleTarget,
   SettingsUpdate,
+  SheetFile,
+  SheetImport,
   Team,
   TournamentData,
   TournamentSummary,
@@ -117,38 +115,14 @@ export const tournamentsApi = {
       `${base(id)}/equipos/desde-etiquetas`,
     ),
 
-  /**
-   * How the server reads the spreadsheet rows (cells of the first sheet), without importing.
-   * `categoryMap` says where each category of the file goes; `codeMap`, the code written for
-   * each invalid league code of the file; `leagueMap`, which leagues of the file are another.
-   */
-  previewImport: (
-    id: string,
-    rows: string[][],
-    categoryMap: CategoryMap,
-    codeMap: CodeMap,
-    leagueMap: LeagueMap,
-  ) =>
-    request<ImportPreview>('POST', `${base(id)}/participantes/importar`, {
-      rows,
-      categoryMap,
-      codeMap,
-      leagueMap,
-      dryRun: true,
-    }),
+  /** What importing the leagues' registration files would do (nothing is saved). */
+  previewSheets: (id: string, files: SheetFile[]) =>
+    request<SheetImport>('POST', `${base(id)}/participantes/planilla`, { files, dryRun: true }),
 
-  importPlayers: (
-    id: string,
-    rows: string[][],
-    categoryMap: CategoryMap,
-    codeMap: CodeMap,
-    leagueMap: LeagueMap,
-  ) =>
-    request<{ view: TournamentData; added: Player[] }>(
-      'POST',
-      `${base(id)}/participantes/importar`,
-      { rows, categoryMap, codeMap, leagueMap },
-    ),
+  importSheets: (id: string, files: SheetFile[]) =>
+    request<SheetImport & { view: TournamentData }>('POST', `${base(id)}/participantes/planilla`, {
+      files,
+    }),
 
   previewDraw: (id: string, category: string, groupSize: number) =>
     request<DrawPreview>(
