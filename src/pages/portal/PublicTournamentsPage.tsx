@@ -51,11 +51,11 @@ function TournamentCard({ tournament, over }: { tournament: PublicListing; over:
   return (
     <Link
       to={publicPath(tournament.code)}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-court-line bg-court-surface transition-[border-color,box-shadow] hover:border-court-blue/50 hover:shadow-[0_6px_24px_-12px_rgba(11,31,58,0.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-court-blue"
+      className="group flex flex-col overflow-hidden rounded-2xl border border-court-line bg-court-surface transition-[border-color,box-shadow,translate] duration-200 hover:-translate-y-0.5 hover:border-court-blue/50 hover:shadow-[0_18px_40px_-20px_rgb(47_91_255/0.5)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-court-blue"
     >
       <div className="relative isolate flex h-24 items-end justify-between gap-2 p-3">
         <PortalPhoto src={sportPhotoFor(tournament.sport, tournament.code)} faded={over} lazy />
-        <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-court-ink">
+        <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-court-bg">
           {tournament.sport}
         </span>
         {tournament.onAir > 0 && (
@@ -101,7 +101,7 @@ function TournamentCard({ tournament, over }: { tournament: PublicListing; over:
             <Users className="size-4" aria-hidden="true" />
             {tournament.registered} {tournament.registered === 1 ? 'participante' : 'participantes'}
           </span>
-          <span className="flex items-center gap-0.5 font-medium text-court-blue">
+          <span className="flex items-center gap-0.5 font-medium text-court-accent">
             Ver torneo
             <ChevronRight
               className="size-4 transition-transform group-hover:translate-x-0.5"
@@ -187,7 +187,7 @@ export function PublicTournamentsPage() {
             Grupos, llaves y partidos en vivo de cada torneo, sin registrarte. Busca el tuyo o
             escanea el QR del torneo.
           </p>
-          <label className="mt-6 flex max-w-xl items-center gap-3 rounded-2xl bg-white px-4 py-3 text-court-ink shadow-[0_10px_30px_-12px_rgba(0,0,0,0.45)] focus-within:ring-4 focus-within:ring-court-ball/50">
+          <label className="mt-6 flex max-w-xl items-center gap-3 rounded-2xl bg-court-surface/85 px-4 py-3 text-court-ink shadow-[0_18px_40px_-16px_rgb(0_0_0/0.8)] ring-1 ring-white/10 backdrop-blur-xl focus-within:ring-4 focus-within:ring-court-ball/50">
             <Search className="size-5 shrink-0 text-court-muted" aria-hidden="true" />
             <span className="sr-only">Buscar torneo</span>
             <input
@@ -206,7 +206,7 @@ export function PublicTournamentsPage() {
                   change('q', '');
                 }}
                 aria-label="Borrar la búsqueda"
-                className="grid size-7 place-items-center rounded-full text-court-muted hover:bg-court-bg"
+                className="grid size-7 place-items-center rounded-full text-court-muted hover:bg-court-raise active:bg-court-raise"
               >
                 <X className="size-4" aria-hidden="true" />
               </button>
@@ -224,9 +224,9 @@ export function PublicTournamentsPage() {
                     onClick={() => {
                       change('deporte', name);
                     }}
-                    className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
+                    className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition active:scale-[0.97] ${
                       chosen
-                        ? 'bg-white text-court-blue'
+                        ? 'bg-white text-court-bg'
                         : 'bg-white/10 text-white ring-1 ring-white/30 hover:bg-white/20'
                     }`}
                   >

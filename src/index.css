@@ -67,21 +67,28 @@
    * light hall (read in a bright venue, on a phone), the table's blue, the ball's orange for
    * what is live, a green for who goes on. Scores in Anton, like a table scoreboard's tiles.
    */
-  --color-court-bg: #eaeff6;
-  --color-court-surface: #ffffff;
-  --color-court-line: #d3dbe7;
-  --color-court-ink: #0b1f3a;
-  --color-court-muted: #52637c;
-  --color-court-blue: #1652c4;
-  --color-court-deep: #0b2f73;
-  --color-court-ball: #f2610c;
+  /* The public results pages: dark, like a live-scores app, with the brand's blue. bg is the
+     page (and the darker inset inside a card), surface a card, raise a card's header or a
+     row on hover. blue and deep fill blocks under white text; accent is the blue for text and
+     links on the dark. ball is what is live (ball-deep under white text); win is a winner. */
+  --color-court-bg: #060a14;
+  --color-court-surface: #0d1322;
+  --color-court-raise: #141c31;
+  --color-court-line: #1f2a42;
+  --color-court-ink: #eef2fa;
+  --color-court-muted: #8d99b0;
+  --color-court-blue: #2f5bff;
+  --color-court-deep: #1d3fbf;
+  --color-court-accent: #84a2ff;
+  --color-court-ball: #ff6b1a;
   /* The ball's orange dark enough to carry white text (5.2:1). */
   --color-court-ball-deep: #c2410c;
-  --color-court-win: #0b7f55;
-  --color-court-win-soft: #e2f4ec;
+  --color-court-win: #15803d;
+  --color-court-win-text: #4ade80;
+  --color-court-win-soft: #0f2a1e;
   /* A champion's trophy and the medals of the podium. */
-  --color-court-gold: #c98a00;
-  --color-court-silver: #8a97a8;
+  --color-court-gold: #e0a000;
+  --color-court-silver: #a3afc2;
   --color-court-bronze: #c7804a;
 
   --font-sans: 'Host Grotesk', ui-sans-serif, system-ui, sans-serif;
@@ -438,7 +445,7 @@
 /* Public page: the side that won the point lights up for a moment. */
 @keyframes point-flash {
   from {
-    background-color: rgb(242 97 12 / 0.18);
+    background-color: rgb(255 107 26 / 0.22);
   }
 }
 .point-flash {
@@ -502,6 +509,20 @@
   }
 }
 
+/* Public page: a live match's dot blinks softly, like a live-scores app's minute mark. */
+@keyframes live-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+.live-blink {
+  animation: live-blink 1.6s ease-in-out infinite;
+}
+
 /* Public page: the «en vivo» dot breathes out a ring, calmly (it shows in several places at
    once, so it must not call for attention like an alarm). */
 @keyframes live-pulse {
@@ -526,6 +547,7 @@
   .point-flash,
   .win-sweep,
   .live-pulse,
+  .live-blink,
   .scroll-hint {
     animation: none;
   }
@@ -1139,7 +1161,7 @@ dialog[open]::backdrop {
   }
   /* The public page (QR): light, whatever the app's theme (also when scrolled past the end). */
   html.portal-page {
-    color-scheme: light;
+    color-scheme: dark;
     background: var(--color-court-bg);
   }
   html.portal-page body {

@@ -1,28 +1,35 @@
 import { ChevronDown } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { PortalMatch } from './matches.ts';
 import { MatchRow } from './MatchRow.tsx';
 
 /**
  * A list of matches (each a MatchRow) that shows its first `limit` and the rest on request, so a
- * table that played all day doesn't make a page endless.
+ * table that played all day doesn't make a page endless. `header`: a bar over the rows (a
+ * competition's name, as a live-scores app heads each league); then the rows name only their
+ * phase.
  */
 export function MatchList({
   matches,
   liveTables,
   showDay = false,
   limit = 5,
+  header,
 }: {
   matches: PortalMatch[];
   liveTables: Map<string, number>;
   showDay?: boolean;
   limit?: number;
+  header?: ReactNode;
 }) {
   const [all, setAll] = useState(false);
   const shown = all ? matches : matches.slice(0, limit);
   const hidden = matches.length - shown.length;
   return (
     <div className="overflow-hidden rounded-2xl border border-court-line bg-court-surface">
+      {header && (
+        <div className="border-b border-court-line bg-court-raise px-4 py-2.5">{header}</div>
+      )}
       <ul className="divide-y divide-court-line">
         {shown.map((match) => (
           <MatchRow
@@ -30,6 +37,7 @@ export function MatchList({
             match={match}
             table={liveTables.get(match.key)}
             showDay={showDay}
+            context={header ? 'phase' : 'full'}
           />
         ))}
       </ul>
@@ -39,7 +47,7 @@ export function MatchList({
           onClick={() => {
             setAll(true);
           }}
-          className="flex w-full items-center justify-center gap-1.5 border-t border-court-line px-4 py-3 text-sm font-semibold text-court-blue hover:bg-court-bg"
+          className="flex w-full items-center justify-center gap-1.5 border-t border-court-line px-4 py-3 text-sm font-semibold text-court-accent hover:bg-court-raise active:bg-court-raise"
         >
           Ver {hidden} {hidden === 1 ? 'partido más' : 'partidos más'}
           <ChevronDown className="size-4" aria-hidden="true" />

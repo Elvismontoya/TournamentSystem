@@ -137,7 +137,7 @@ function BracketMatch({
     <Link
       to={to}
       data-spot={matchKey}
-      className={`${frame} transition-colors hover:border-court-blue/50 focus-visible:border-court-blue`}
+      className={`${frame} transition hover:border-court-blue/50 active:scale-[0.98] focus-visible:border-court-blue`}
     >
       {body}
     </Link>
@@ -168,7 +168,7 @@ function Ranking({ ranking }: { ranking: RankingEntry[] }) {
             <span className="w-12 shrink-0">
               <span
                 className={`inline-grid h-7 min-w-7 place-items-center rounded-full px-1.5 font-poster text-base tabular-nums ${
-                  MEDALS[entry.position] ?? 'text-court-deep'
+                  MEDALS[entry.position] ?? 'text-court-ink'
                 }`}
               >
                 {entry.until === undefined
@@ -189,7 +189,7 @@ function Ranking({ ranking }: { ranking: RankingEntry[] }) {
               onClick={() => {
                 setAll(true);
               }}
-              className="flex w-full items-center justify-center gap-1.5 px-4 py-3 text-sm font-semibold text-court-blue hover:bg-court-bg"
+              className="flex w-full items-center justify-center gap-1.5 px-4 py-3 text-sm font-semibold text-court-accent hover:bg-court-raise active:bg-court-raise"
             >
               Ver toda la clasificación ({hidden} más)
               <ChevronDown className="size-4" aria-hidden="true" />
@@ -287,9 +287,9 @@ function Bracket({
             onClick={() => {
               setChosen({ competition: competition.name, round: tab.id });
             }}
-            className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-semibold transition-colors ${
+            className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-semibold transition active:scale-[0.97] ${
               selected === tab.id
-                ? 'bg-court-ink text-white'
+                ? 'bg-court-ink text-court-bg'
                 : 'bg-court-surface text-court-muted ring-1 ring-court-line'
             }`}
           >
@@ -381,7 +381,7 @@ export function PortalBracketPage() {
       >
         <Link
           to={groupsTab}
-          className="rounded-full bg-court-blue px-4 py-2 text-sm font-semibold text-white hover:bg-court-deep"
+          className="rounded-full bg-court-blue px-4 py-2 text-sm font-semibold text-white hover:bg-court-blue/85 transition active:scale-[0.97]"
         >
           Ver los grupos
         </Link>

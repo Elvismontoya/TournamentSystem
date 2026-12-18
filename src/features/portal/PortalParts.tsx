@@ -26,9 +26,9 @@ export function ScoreTile({
 }) {
   const changes = useChangeCount(value);
   const tones = {
-    blue: 'bg-court-deep text-white',
-    ball: 'bg-court-ball-deep text-white',
-    light: 'bg-court-bg text-court-ink',
+    blue: 'bg-court-blue text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.25)]',
+    ball: 'bg-court-ball text-court-bg shadow-[0_0_18px_rgb(255_107_26/0.35)]',
+    light: 'bg-court-raise text-court-ink',
     win: 'bg-court-win text-white',
   };
   const sizes = {
@@ -68,7 +68,7 @@ export function LiveMark({
     >
       <span className="relative flex size-2">
         <span
-          className={`absolute inline-flex size-full rounded-full opacity-75 motion-safe:animate-ping ${
+          className={`live-pulse absolute inline-flex size-full rounded-full opacity-0 ${
             inverse ? 'bg-court-ball' : 'bg-white'
           }`}
         />
@@ -116,7 +116,7 @@ export function PortalEmpty({
 }) {
   return (
     <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-court-line bg-court-surface px-6 py-10 text-center">
-      <span className="grid size-12 place-items-center rounded-full bg-court-bg text-court-blue">
+      <span className="grid size-12 place-items-center rounded-full bg-court-raise text-court-accent">
         <Icon className="size-6" aria-hidden="true" />
       </span>
       <p className="font-display text-base font-semibold text-court-ink">{title}</p>
@@ -166,8 +166,8 @@ export function PortalLoading({ label }: { label: string }) {
 
 /**
  * A header's photo (the sport's), tinted with the page's blue so the white text stays clear on
- * it: behind everything of its parent, which must be `relative isolate`. `faded`: grey (a
- * tournament that is over).
+ * it: behind everything of its parent, which must be `relative isolate`. It fades in once
+ * loaded (the blue holds its place meanwhile). `faded`: grey (a tournament that is over).
  */
 export function PortalPhoto({
   src,
@@ -190,7 +190,10 @@ export function PortalPhoto({
         aria-hidden="true"
         decoding="async"
         loading={lazy ? 'lazy' : undefined}
-        className="absolute inset-0 -z-10 size-full object-cover opacity-45 mix-blend-luminosity"
+        onLoad={(event) => {
+          event.currentTarget.dataset.loaded = '';
+        }}
+        className="absolute inset-0 -z-10 size-full object-cover opacity-0 mix-blend-luminosity transition-opacity duration-500 ease-out data-loaded:opacity-45"
       />
     </>
   );
@@ -198,12 +201,12 @@ export function PortalPhoto({
 
 /**
  * Tenis de mesa: the orange ball crosses its parent once, bouncing twice on its bottom edge
- * (the table), with its shadow (the page's one moment, when it opens). Its parent must be
- * `relative overflow-hidden`; nothing shows under reduced motion.
+ * (the table: its parent's bottom edge), with its shadow (the page's one moment, when it
+ * opens). Its parent must be `relative overflow-hidden`; nothing shows under reduced motion.
  */
 export function CourtRally() {
   return (
-    <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-2.5">
+    <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0">
       <span className="court-rally relative block w-full">
         <span className="court-rally-shadow absolute top-0 left-0 block h-1 w-4 -translate-y-0.5 rounded-full bg-court-deep/60 blur-[1px]" />
         <span className="court-rally-ball absolute bottom-0 left-0 block size-4 rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffd9bf,var(--color-court-ball)_55%,#b4430a)] shadow-[0_2px_6px_rgb(11_31_58/0.35)]" />

@@ -72,7 +72,7 @@ export function PortalSchedulePage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="sticky top-0 z-10 -mx-4 flex flex-col gap-3 border-b border-court-line bg-court-bg/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+      <div className="sticky top-0 z-10 -mx-4 md:top-[49px] flex flex-col gap-3 border-b border-court-line bg-court-bg/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
         {days.length > 1 && (
           <div
             ref={dayTabs}
@@ -89,9 +89,9 @@ export function PortalSchedulePage() {
                 onClick={() => {
                   setChosenDay(entry);
                 }}
-                className={`shrink-0 rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors ${
+                className={`shrink-0 rounded-xl px-3.5 py-2 text-sm font-semibold transition active:scale-[0.97] ${
                   entry === day
-                    ? 'bg-court-deep text-white'
+                    ? 'bg-court-ink text-court-bg'
                     : 'bg-court-surface text-court-ink ring-1 ring-court-line hover:ring-court-blue/60'
                 }`}
               >

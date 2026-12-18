@@ -1,11 +1,13 @@
 import { Radio } from 'lucide-react';
 import { LiveTableCard } from '../../features/portal/LiveTableCard.tsx';
 import { PortalEmpty, PortalSection } from '../../features/portal/PortalParts.tsx';
+import { useFlipList } from '../../features/portal/useFlipList.ts';
 import { usePortal } from '../../features/portal/usePortal.ts';
 
 /**
  * En vivo of a tournament's public page: every table with a live scoreboard, the ones playing
  * first, each one following its match point by point, with its video on YouTube when it has one.
+ * When a table starts or ends, the cards glide to their new order.
  */
 export function PortalLivePage() {
   const { boards } = usePortal();
@@ -14,6 +16,7 @@ export function PortalLivePage() {
   const sorted = boards.toSorted(
     (a, b) => Number(playing(b)) - Number(playing(a)) || a.table - b.table,
   );
+  const grid = useFlipList<HTMLDivElement>(sorted.map((board) => board.table).join(','));
 
   if (boards.length === 0) {
     return (
@@ -26,7 +29,7 @@ export function PortalLivePage() {
   }
   return (
     <PortalSection title="Mesas">
-      <div className="grid gap-4 md:grid-cols-2">
+      <div ref={grid} className="relative grid gap-4 md:grid-cols-2">
         {sorted.map((board) => (
           <LiveTableCard key={board.table} board={board} />
         ))}

@@ -35,7 +35,7 @@ export function CompetitionBar({
   const shown = competitions.filter((competition) => competition.modality === current.modality);
   const chips = useCenterChosen<HTMLDivElement>(current.name);
   return (
-    <div className="sticky top-0 z-10 -mx-4 flex flex-col gap-2.5 border-b border-court-line bg-court-bg/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+    <div className="sticky top-0 z-10 -mx-4 md:top-[49px] flex flex-col gap-2.5 border-b border-court-line bg-court-bg/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
       {/* The page's own heading, for screen readers: the groups and rounds below are its h3s. */}
       <h2 className="sr-only">
         {current.modality}, {chipLabel(current)}
@@ -57,7 +57,7 @@ export function CompetitionBar({
                   const first = competitions.find((entry) => entry.modality === modality);
                   if (first) onChoose(first.name);
                 }}
-                className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${
+                className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition active:scale-[0.97] ${
                   chosen ? 'bg-court-blue text-white' : 'text-court-muted hover:text-court-ink'
                 }`}
               >
@@ -83,9 +83,9 @@ export function CompetitionBar({
               onClick={() => {
                 onChoose(competition.name);
               }}
-              className={`shrink-0 snap-start rounded-xl border px-3.5 py-2 text-sm font-semibold transition-colors ${
+              className={`shrink-0 snap-start rounded-xl border px-3.5 py-2 text-sm font-semibold transition active:scale-[0.97] ${
                 chosen
-                  ? 'border-court-deep bg-court-deep text-white'
+                  ? 'border-court-ink bg-court-ink text-court-bg'
                   : 'border-court-line bg-court-surface text-court-ink hover:border-court-blue/60'
               }`}
             >

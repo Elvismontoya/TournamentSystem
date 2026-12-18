@@ -43,7 +43,7 @@ function MatchLine({
     <li>
       <Link
         to={to}
-        className="flex flex-col gap-1.5 px-4 py-3 transition-colors hover:bg-court-bg focus-visible:bg-court-bg"
+        className="flex flex-col gap-1.5 px-4 py-3 transition-colors hover:bg-court-raise active:bg-court-raise focus-visible:bg-court-raise"
       >
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-sm">
           <span className="min-w-0">
@@ -51,7 +51,7 @@ function MatchLine({
           </span>
           <span
             className={`rounded-md px-2 py-0.5 font-poster text-lg leading-none tabular-nums ${
-              summary.started ? 'bg-court-deep text-white' : 'text-court-muted'
+              summary.started ? 'bg-court-raise text-court-ink' : 'text-court-muted'
             }`}
           >
             {summary.started ? `${String(summary.sets[0])}–${String(summary.sets[1])}` : 'vs'}
@@ -69,7 +69,40 @@ function MatchLine({
 }
 
 /**
- * A group: its table (the ones going on above the dashed line, green once the group is over)
+ * A side's last results in its group (up to 5, the latest at the right), as small squares: G
+ * green (won), P red (lost); none before its first match is over.
+ */
+function Form({ group, player }: { group: GroupView; player: string }) {
+  const position = group.players.findIndex((entry) => entry.id === player);
+  const results = group.matches
+    .filter((match) => match.summary.finished && match.players.includes(position))
+    .toSorted((a, b) => a.index - b.index)
+    .slice(-5)
+    .map((match) => match.summary.winner === match.players.indexOf(position));
+  if (results.length === 0) return <span className="text-court-muted">–</span>;
+  return (
+    <span
+      className="inline-flex gap-0.5"
+      aria-label={results.map((won) => (won ? 'Ganó' : 'Perdió')).join(', ')}
+    >
+      {results.map((won, index) => (
+        <span
+          key={index}
+          aria-hidden="true"
+          className={`grid size-4.5 place-items-center rounded-[4px] text-[10px] font-bold text-white ${
+            won ? 'bg-court-win' : 'bg-red-600'
+          }`}
+        >
+          {won ? 'G' : 'P'}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/**
+ * A group: its table (the ones going on marked by a strip at the left, blue while it is played and green once
+ * the group is over; each side's last results)
  * and its matches, folded away until asked for. The group opened by a link is marked, with its
  * matches shown.
  */
@@ -104,14 +137,14 @@ function GroupCard({
       }`}
     >
       <header className="flex items-center justify-between gap-2 px-4 pt-4 pb-3">
-        <h3 className="font-poster text-2xl tracking-wide text-court-deep uppercase">
+        <h3 className="font-poster text-2xl tracking-wide text-court-ink uppercase">
           Grupo {group.name}
         </h3>
         {playing > 0 ? (
           <LiveMark />
         ) : (
           <span
-            className={`text-xs font-semibold ${group.complete ? 'text-court-win' : 'text-court-muted'}`}
+            className={`text-xs font-semibold ${group.complete ? 'text-court-win-text' : 'text-court-muted'}`}
           >
             {group.complete
               ? 'Terminado'
@@ -121,7 +154,7 @@ function GroupCard({
       </header>
       <table className="w-full text-sm">
         <thead>
-          <tr className="text-xs text-court-muted">
+          <tr className="bg-court-raise/60 text-xs text-court-muted">
             <th scope="col" className="w-13 py-1.5 pl-4 text-left font-medium">
               #
             </th>
@@ -137,28 +170,43 @@ function GroupCard({
             <th scope="col" className="w-9 py-1.5 text-center font-medium" title="Perdidos">
               P
             </th>
-            <th scope="col" className="w-12 py-1.5 pr-4 text-center font-medium" title="Puntos">
+            <th scope="col" className="w-12 py-1.5 text-center font-medium" title="Puntos">
               Pts
+            </th>
+            <th
+              scope="col"
+              className="hidden w-28 py-1.5 pr-4 text-left font-medium sm:table-cell"
+              title="Últimos resultados"
+            >
+              Forma
             </th>
           </tr>
         </thead>
         <tbody>
-          {group.table.rows.map((row, index) => {
+          {group.table.rows.map((row) => {
             const goesOn = cut > 0 && row.position <= cut;
             const side = sideOf(row.player);
             return (
               <tr
                 key={row.player.id}
-                className={`border-t border-court-line ${goesOn && decided ? 'bg-court-win-soft' : ''} ${
-                  cut > 0 && index === cut - 1 && index < group.table.rows.length - 1
-                    ? 'border-b-2 border-b-court-win/50 border-dashed'
-                    : ''
+                className={`border-t border-court-line transition-colors hover:bg-court-raise/50 ${
+                  goesOn && decided ? 'bg-court-win-soft/60' : ''
                 }`}
               >
-                <td className="py-2.5 pl-4">
+                <td
+                  className={`py-2.5 pl-4 ${
+                    goesOn
+                      ? decided
+                        ? 'shadow-[inset_3px_0_0_var(--color-court-win-text)]'
+                        : 'shadow-[inset_3px_0_0_var(--color-court-blue)]'
+                      : ''
+                  }`}
+                >
                   <span
-                    className={`grid size-6 place-items-center rounded-full text-xs font-semibold ${
-                      goesOn && decided ? 'bg-court-win text-white' : 'bg-court-bg text-court-ink'
+                    className={`grid size-6 place-items-center rounded-md text-xs font-semibold ${
+                      goesOn && decided
+                        ? 'bg-court-win text-white'
+                        : 'bg-court-raise text-court-ink'
                     }`}
                   >
                     {row.position}
@@ -170,14 +218,19 @@ function GroupCard({
                 <td className="py-2.5 text-center tabular-nums">{row.played}</td>
                 <td className="py-2.5 text-center tabular-nums">{row.won}</td>
                 <td className="py-2.5 text-center tabular-nums">{row.lost}</td>
-                <td className="py-2.5 pr-4 text-center font-semibold tabular-nums">{row.points}</td>
+                <td className="py-2.5 text-center font-poster text-base tabular-nums text-court-ink">
+                  {row.points}
+                </td>
+                <td className="hidden py-2.5 pr-4 sm:table-cell">
+                  <Form group={group} player={row.player.id} />
+                </td>
               </tr>
             );
           })}
         </tbody>
       </table>
       <details open={opened || undefined} className="group/matches border-t border-court-line">
-        <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-semibold text-court-blue hover:bg-court-bg [&::-webkit-details-marker]:hidden">
+        <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-semibold text-court-accent hover:bg-court-raise active:bg-court-raise [&::-webkit-details-marker]:hidden">
           Partidos ({group.finished}/{group.total})
           <ChevronDown
             className="size-4 transition-transform group-open/matches:rotate-180"
@@ -266,7 +319,7 @@ export function PortalGroupsPage() {
             pathname: `${publicPath(portal.code)}/llaves`,
             search: `?c=${encodeURIComponent(competition.name)}`,
           }}
-          className="rounded-full bg-court-blue px-4 py-2 text-sm font-semibold text-white hover:bg-court-deep"
+          className="rounded-full bg-court-blue px-4 py-2 text-sm font-semibold text-white hover:bg-court-blue/85 transition active:scale-[0.97]"
         >
           Ver las llaves
         </Link>

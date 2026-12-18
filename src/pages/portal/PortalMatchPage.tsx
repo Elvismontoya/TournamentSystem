@@ -1,4 +1,5 @@
 import { ChevronRight, ExternalLink, SearchX } from 'lucide-react';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   isTeam,
@@ -7,6 +8,7 @@ import {
   type EncounterView,
   type Player,
 } from '../../api/types.ts';
+import { sportPhotoFor } from '../../components/ui/photos.ts';
 import { competitionLabel, scheduleText, setsText, sideOf } from '../../features/portal/format.ts';
 import { playerPath, stageLink, tablePath, watchUrl } from '../../features/portal/links.ts';
 import {
@@ -17,6 +19,7 @@ import {
 import {
   LiveMark,
   PortalEmpty,
+  PortalPhoto,
   PortalSection,
   ScoreTile,
 } from '../../features/portal/PortalParts.tsx';
@@ -208,9 +211,9 @@ function SidePlayers({ match, code }: { match: PortalMatch; code: string }) {
               <li key={player.id}>
                 <Link
                   to={playerPath(code, player.id)}
-                  className="group flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-court-bg"
+                  className="group flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-court-raise active:bg-court-raise"
                 >
-                  <span className="grid h-7 min-w-7 shrink-0 place-items-center rounded-md bg-court-bg px-1 font-poster text-sm text-court-deep tabular-nums">
+                  <span className="grid h-7 min-w-7 shrink-0 place-items-center rounded-md bg-court-bg px-1 font-poster text-sm text-court-ink tabular-nums">
                     {player.bib}
                   </span>
                   <span className="min-w-0 flex-1 truncate font-medium text-court-ink">
@@ -238,6 +241,7 @@ function SidePlayers({ match, code }: { match: PortalMatch; code: string }) {
 export function PortalMatchPage() {
   const { key = '' } = useParams();
   const { code, data, liveTables, boards } = usePortal();
+  const [tab, setTab] = useState<'marcador' | 'jugadores'>('marcador');
   const players = new Map(data.players.map((player) => [player.id, player]));
   const match = tournamentMatches(data.categories).find((candidate) => candidate.key === key);
   if (!match) {
@@ -268,7 +272,16 @@ export function PortalMatchPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <header className="flex flex-col gap-4 rounded-2xl bg-court-deep p-5 text-white sm:p-6">
+      <header className="relative isolate flex flex-col gap-4 overflow-hidden rounded-2xl border border-court-line p-5 text-white sm:p-6">
+        <PortalPhoto src={sportPhotoFor(data.settings.sport, code)} />
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 bg-linear-to-br from-court-bg/60 via-court-bg/80 to-court-bg"
+        />
+        <span
+          aria-hidden="true"
+          className="absolute -top-24 -right-16 -z-10 size-64 rounded-full bg-court-blue/30 blur-3xl"
+        />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-white/80">
             {competitionLabel(match.competition)} · {match.phase}
@@ -317,7 +330,7 @@ export function PortalMatchPage() {
         <div className="-mt-4 flex flex-col gap-2 sm:flex-row">
           <Link
             to={tablePath(code, table)}
-            className="group flex flex-1 items-center gap-3 rounded-2xl bg-court-ball-deep px-5 py-4 text-white transition-colors hover:bg-court-ball-deep/90"
+            className="group flex flex-1 items-center gap-3 rounded-2xl bg-court-ball-deep px-5 py-4 text-white transition hover:bg-court-ball-deep/90 active:scale-[0.98]"
           >
             <span className="min-w-0 flex-1">
               <span className="block font-semibold">Se está jugando en la Mesa {table}</span>
@@ -333,7 +346,7 @@ export function PortalMatchPage() {
               href={watchUrl(youtube)}
               target="_blank"
               rel="noreferrer"
-              className="flex items-center justify-center gap-2 rounded-2xl bg-court-surface px-5 py-4 font-semibold text-court-blue ring-1 ring-court-line transition-colors hover:bg-court-bg"
+              className="flex items-center justify-center gap-2 rounded-2xl bg-court-surface px-5 py-4 font-semibold text-court-accent ring-1 ring-court-line transition hover:bg-court-raise active:scale-[0.98]"
             >
               <ExternalLink className="size-4" aria-hidden="true" />
               Ver en YouTube
@@ -342,17 +355,54 @@ export function PortalMatchPage() {
         </div>
       )}
 
-      {match.encounter ? (
-        <EncounterGames encounter={match.encounter} players={players} />
-      ) : (
-        <SetsTable match={match} />
-      )}
-
-      <SidePlayers match={match} code={code} />
+      <div className="flex flex-col gap-5">
+        <div
+          role="tablist"
+          aria-label="Del partido"
+          className="flex gap-6 border-b border-court-line"
+        >
+          {(
+            [
+              ['marcador', match.encounter ? 'Partidos' : 'Sets'],
+              ['jugadores', 'Jugadores'],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={tab === id}
+              onClick={() => {
+                setTab(id);
+              }}
+              className={`relative -mb-px border-b-2 pb-3 text-sm font-semibold transition-colors ${
+                tab === id
+                  ? 'border-court-ball text-court-ink'
+                  : 'border-transparent text-court-muted hover:text-court-ink'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div role="tabpanel">
+          {tab === 'jugadores' ? (
+            <SidePlayers match={match} code={code} />
+          ) : match.encounter ? (
+            <EncounterGames encounter={match.encounter} players={players} />
+          ) : summary.started ? (
+            <SetsTable match={match} />
+          ) : (
+            <p className="rounded-2xl border border-dashed border-court-line px-4 py-8 text-center text-sm text-court-muted">
+              Los sets aparecen aquí cuando empiece el partido.
+            </p>
+          )}
+        </div>
+      </div>
 
       <Link
         to={stage}
-        className="group flex items-center gap-3 rounded-2xl border border-court-line bg-court-surface px-4 py-3.5 transition-colors hover:border-court-blue/50"
+        className="group flex items-center gap-3 rounded-2xl border border-court-line bg-court-surface px-4 py-3.5 transition hover:border-court-blue/50 active:scale-[0.985]"
       >
         <span className="min-w-0 flex-1">
           <span className="block font-semibold text-court-ink">

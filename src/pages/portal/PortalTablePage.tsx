@@ -12,12 +12,14 @@ import {
   PortalSection,
   ScoreTile,
 } from '../../features/portal/PortalParts.tsx';
+import { ScoreMoment } from '../../features/portal/ScoreMoment.tsx';
 import { useRiseCount } from '../../features/portal/useChangeCount.ts';
 import { usePortal } from '../../features/portal/usePortal.ts';
 
 /**
  * A side on the big scoreboard: who serves, the name, every set's points, sets and points. A
- * point won lights the side up for a moment, and the numbers that change drop in.
+ * point won lights the side up for a moment, and the numbers that change drop in; the winner's
+ * side stays green (filling from the left when the match ends in front of you).
  */
 function BoardSide({ match, side }: { match: LiveMatchView; side: Side }) {
   const { state } = match;
@@ -26,8 +28,15 @@ function BoardSide({ match, side }: { match: LiveMatchView; side: Side }) {
   const serving = !state.finished && state.server?.side === side;
   const total = state.sets.reduce((sum, set) => sum + set[side], 0) + state.points[side];
   const scored = useRiseCount(total);
+  const ended = useRiseCount(state.finished ? 1 : 0);
   return (
     <div className="relative isolate flex items-center gap-3 py-3 sm:gap-4">
+      {won && (
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-y-0 -inset-x-3 -z-20 rounded-xl bg-court-win-soft ${ended > 0 ? 'win-sweep' : ''}`}
+        />
+      )}
       {scored > 0 && (
         <span
           key={scored}
@@ -63,7 +72,7 @@ function BoardSide({ match, side }: { match: LiveMatchView; side: Side }) {
           )}
         </span>
       </span>
-      {won && <Check className="size-6 shrink-0 text-court-win" aria-label="Ganó" />}
+      {won && <Check className="size-6 shrink-0 text-court-win-text" aria-label="Ganó" />}
       <ScoreTile
         value={state.setsWon[side]}
         size="lg"
@@ -113,8 +122,9 @@ export function PortalTablePage() {
   return (
     <div className="flex flex-col gap-8">
       {view ? (
-        <article className="overflow-hidden rounded-2xl border border-court-line bg-court-surface">
-          <header className="flex items-center justify-between gap-2 bg-court-deep px-5 py-3 text-white">
+        <article className="overflow-hidden rounded-2xl border border-court-line bg-linear-to-b from-court-raise to-court-surface shadow-[0_24px_60px_-30px_rgb(47_91_255/0.45)]">
+          <header className="relative flex items-center justify-between gap-2 overflow-hidden bg-linear-to-r from-court-deep via-court-blue to-court-deep px-5 py-3 text-white">
+            {current && <ScoreMoment match={current} big />}
             <h2 className="font-poster text-3xl tracking-wide uppercase">Mesa {view.table}</h2>
             {status === 'live' ? (
               <LiveMark inverse text="En juego" />
@@ -158,14 +168,14 @@ export function PortalTablePage() {
                 <>
                   <Link
                     to={matchPath(code, currentMatch.key)}
-                    className="inline-flex items-center gap-1 rounded-full bg-court-blue px-4 py-2 text-sm font-semibold text-white hover:bg-court-deep"
+                    className="inline-flex items-center gap-1 rounded-full bg-court-blue px-4 py-2 text-sm font-semibold text-white hover:bg-court-blue/85 transition active:scale-[0.97]"
                   >
                     Ver el partido
                     <ChevronRight className="size-4" aria-hidden="true" />
                   </Link>
                   <Link
                     to={stageLink(code, currentMatch)}
-                    className="inline-flex items-center gap-1 rounded-full bg-court-surface px-4 py-2 text-sm font-semibold text-court-blue ring-1 ring-court-line hover:bg-court-bg"
+                    className="inline-flex items-center gap-1 rounded-full bg-court-surface px-4 py-2 text-sm font-semibold text-court-accent ring-1 ring-court-line transition hover:bg-court-raise active:scale-[0.97]"
                   >
                     {currentMatch.groupIndex === null
                       ? 'Ver en las llaves'
@@ -178,7 +188,7 @@ export function PortalTablePage() {
                   href={watchUrl(view.youtube)}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full bg-court-surface px-4 py-2 text-sm font-semibold text-court-blue ring-1 ring-court-line hover:bg-court-bg"
+                  className="inline-flex items-center gap-2 rounded-full bg-court-surface px-4 py-2 text-sm font-semibold text-court-accent ring-1 ring-court-line transition hover:bg-court-raise active:scale-[0.97]"
                 >
                   <ExternalLink className="size-4" aria-hidden="true" />
                   Ver en YouTube

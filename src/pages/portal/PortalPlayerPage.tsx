@@ -57,7 +57,7 @@ export function PortalPlayerPage() {
   return (
     <div className="flex flex-col gap-8">
       <header className="flex items-start gap-4 rounded-2xl bg-court-deep p-5 text-white">
-        <span className="grid h-12 min-w-12 shrink-0 place-items-center rounded-xl bg-white px-2 font-poster text-2xl text-court-deep tabular-nums">
+        <span className="grid h-12 min-w-12 shrink-0 place-items-center rounded-xl bg-white px-2 font-poster text-2xl text-court-bg tabular-nums">
           {player.bib}
         </span>
         <div className="min-w-0">
@@ -94,9 +94,9 @@ export function PortalPlayerPage() {
               <li key={`${competition.name}-${group.name}`}>
                 <Link
                   to={groupLink(code, competition.name, groupIndex)}
-                  className="flex items-center gap-3 px-4 py-3 hover:bg-court-bg"
+                  className="flex items-center gap-3 px-4 py-3 hover:bg-court-raise active:bg-court-raise"
                 >
-                  <span className="font-poster text-2xl text-court-deep tabular-nums">
+                  <span className="font-poster text-2xl text-court-ink tabular-nums">
                     {row.position}.º
                   </span>
                   <span className="min-w-0 flex-1">
