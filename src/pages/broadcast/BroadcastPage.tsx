@@ -292,14 +292,15 @@ function Workspace({ slug, broadcast }: { slug: string; broadcast: Broadcast }) 
                 code={board.code}
                 onRenew={() => act(() => broadcastApi.renewCode(slug, table))}
               />
-              {board.refereeCode && (
-                <RefereeLink
-                  key={`referee-${String(table)}`}
-                  table={table}
-                  code={board.refereeCode}
-                  onRenew={() => act(() => broadcastApi.renewRefereeCode(slug, table))}
-                />
-              )}
+              <RefereeLink
+                key={`referee-${String(table)}`}
+                table={table}
+                code={board.refereeCode}
+                closedAfter={view.refereeClosedAfter ?? null}
+                onRenew={() => act(() => broadcastApi.renewRefereeCode(slug, table))}
+                onRemove={() => act(() => broadcastApi.removeRefereeCode(slug, table))}
+                onRenewAll={broadcast.renewAllRefereeLinks}
+              />
             </div>
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-8">
               <section aria-label={`Marcador de la mesa ${String(table)}`}>

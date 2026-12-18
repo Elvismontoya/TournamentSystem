@@ -41,7 +41,11 @@ export function RefereePage() {
           <EmptyState
             icon={Link2Off}
             title="Este enlace ya no funciona"
-            text="Lo cambiaron o no existe. Pide el nuevo enlace de árbitro a quien lleva la transmisión."
+            text={
+              state.message.includes('terminó')
+                ? 'El torneo ya terminó, así que el enlace de árbitro dejó de funcionar.'
+                : 'Lo cambiaron, lo desactivaron o no existe. Pide el nuevo enlace de árbitro a quien lleva la transmisión.'
+            }
           />
         )}
         {state.status === 'error' && (

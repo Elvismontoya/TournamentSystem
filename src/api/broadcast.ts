@@ -145,6 +145,11 @@ export interface BroadcastView {
   tables: number;
   /** The tables with a scoreboard, in order. */
   boards: BoardView[];
+  /**
+   * The tournament's last day, once it is over (midnight in Colombia): its referee links no
+   * longer work. Null while they work (missing on an older server).
+   */
+  refereeClosedAfter?: string | null;
 }
 
 /** The match to load on a table. */
@@ -268,9 +273,15 @@ export const broadcastApi = {
     request<BoardView>('PUT', `${tableOf(slug, table)}/youtube`, { url }),
   renewCode: (slug: string, table: number) =>
     request<BoardView>('POST', `${tableOf(slug, table)}/codigo`),
-  /** A new referee link for the table: the old one stops working. */
+  /** A new referee link for the table (also after taking it away): the old one stops working. */
   renewRefereeCode: (slug: string, table: number) =>
     request<BoardView>('POST', `${tableOf(slug, table)}/codigo-arbitro`),
+  /** Takes the table's referee link away: none works until a new one is made. */
+  removeRefereeCode: (slug: string, table: number) =>
+    request<BoardView>('DELETE', `${tableOf(slug, table)}/codigo-arbitro`),
+  /** A new referee link for every table (e.g. each morning): the old ones stop working. */
+  renewAllRefereeCodes: (slug: string) =>
+    request<BroadcastView>('POST', `${base(slug)}/codigos-arbitro`),
 };
 
 const refereeBase = (code: string) => `/arbitro/${encodeURIComponent(code)}`;

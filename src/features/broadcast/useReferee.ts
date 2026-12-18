@@ -8,7 +8,9 @@ const messageOf = (error: unknown) =>
   error instanceof ApiError ? error.message : 'Ocurrió un error inesperado.';
 
 /** The link was renewed (or never existed): nothing to do with it any more. */
-const isGone = (error: unknown) => error instanceof ApiError && error.status === 404;
+/** The link no longer works: renewed or taken away (404), or the tournament is over (410). */
+const isGone = (error: unknown) =>
+  error instanceof ApiError && (error.status === 404 || error.status === 410);
 
 export interface Referee {
   board: BoardView;

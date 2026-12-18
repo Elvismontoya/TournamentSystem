@@ -38,6 +38,8 @@ export interface Broadcast {
   dismissSaved: () => void;
   /** Reads the tournament again (a new program, results entered: the queues change). */
   refreshTournament: () => Promise<void>;
+  /** A new referee link for every table (the old ones stop working). False if it failed. */
+  renewAllRefereeLinks: () => Promise<boolean>;
 }
 
 export type BroadcastState =
@@ -158,6 +160,17 @@ export function useBroadcast(slug: string): BroadcastState {
     setSaved(null);
   }, []);
 
+  const renewAllRefereeLinks = useCallback(async () => {
+    try {
+      setView(await broadcastApi.renewAllRefereeCodes(slug));
+      setActionError(null);
+      return true;
+    } catch (error) {
+      setActionError(messageOf(error));
+      return false;
+    }
+  }, [slug]);
+
   if (loadError && (!view || !data)) {
     return {
       status: 'error',
@@ -184,6 +197,7 @@ export function useBroadcast(slug: string): BroadcastState {
       refreshTournament,
       saved,
       dismissSaved,
+      renewAllRefereeLinks,
     },
   };
 }
