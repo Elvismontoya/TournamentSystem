@@ -8,11 +8,27 @@ import {
   Radio,
   RotateCw,
 } from 'lucide-react';
-import { Link, NavLink, Outlet, useParams, useSearchParams } from 'react-router-dom';
+import {
+  Link,
+  NavLink,
+  Outlet,
+  ScrollRestoration,
+  useLocation,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom';
 import { PUBLIC_HOME, publicPath } from '../../api/public.ts';
+import { sportPhotoFor } from '../../components/ui/photos.ts';
 import { datesText } from '../../features/portal/format.ts';
-import { LiveMark, PortalEmpty, PortalLoading } from '../../features/portal/PortalParts.tsx';
+import {
+  CourtRally,
+  LiveMark,
+  PortalEmpty,
+  PortalLoading,
+  PortalPhoto,
+} from '../../features/portal/PortalParts.tsx';
 import { usePortalPage } from '../../features/portal/usePortalPage.ts';
+import { PortalTopBar } from '../../features/portal/PortalTopBar.tsx';
 import { usePortalData } from '../../features/portal/usePortal.ts';
 
 /** The tabs of a tournament's page. */
@@ -45,19 +61,28 @@ function BackToList({ inverse = false }: { inverse?: boolean }) {
  * A tournament's public page (its QR goes straight here): its name, when and where, whether
  * a table is playing, and its tabs (Inicio, En vivo, Grupos, Llaves, Horario: at the top on a computer,
  * at the bottom on a phone, where the thumb is). The competition chosen goes with every tab.
+ * The header shows a photo of the sport; in tenis de mesa a ball crosses it when it opens.
  */
 export function PortalLayout() {
   const { code = '' } = useParams();
   const [params] = useSearchParams();
+  const { pathname } = useLocation();
   const state = usePortalData(code);
+  // «Volver», opened straight: from a table, a match or a player to the tournament; from the
+  // tournament to the list of tournaments.
+  const inner = /\/(mesa|partido|jugador)\//.test(pathname);
+  const back = inner ? publicPath(code) : PUBLIC_HOME;
   usePortalPage(
     state.status === 'ready' ? `${state.portal.data.name} · Resultados` : 'Resultados en vivo',
   );
 
   if (state.status !== 'ready') {
     return (
-      <div className="min-h-svh bg-court-bg px-4 py-6 text-court-ink">
-        <div className="mx-auto max-w-3xl">
+      <div className="min-h-svh bg-court-bg text-court-ink">
+        <div className="bg-court-blue pb-3">
+          <PortalTopBar fallback={PUBLIC_HOME} />
+        </div>
+        <div className="mx-auto max-w-3xl px-4 py-6">
           <BackToList />
           <div className="mt-8">
             {state.status === 'loading' && <PortalLoading label="Cargando el torneo…" />}
@@ -93,6 +118,7 @@ export function PortalLayout() {
     datesText(data.settings.startDate, data.settings.endDate),
     data.settings.location || null,
   ].filter((part): part is string => Boolean(part));
+  const tableTennis = data.settings.sport.toLocaleLowerCase('es').includes('mesa');
   const competition = params.get('c');
   const target = (tab: string) => ({
     pathname: tab === '' ? publicPath(code) : `${publicPath(code)}/${tab}`,
@@ -101,25 +127,34 @@ export function PortalLayout() {
 
   return (
     <div className="min-h-svh bg-court-bg text-court-ink">
-      <header className="bg-court-blue text-white">
-        <div className="mx-auto max-w-6xl px-4 pt-3 sm:px-6">
+      <header className="relative isolate overflow-hidden text-white">
+        <PortalPhoto src={sportPhotoFor(data.settings.sport, code)} />
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 bg-linear-to-b from-court-deep/60 via-court-blue/50 to-court-blue/90"
+        />
+        <PortalTopBar fallback={back} />
+        <div className="mx-auto max-w-6xl px-4 pt-4 sm:px-6">
           <BackToList inverse />
         </div>
-        <div className="mx-auto max-w-6xl px-4 pt-3 pb-4 sm:px-6 md:pb-0">
+        <div className="mx-auto max-w-6xl px-4 pt-2 pb-4 sm:px-6 md:pb-0">
           {/* The table's white edge line around the tournament's name. */}
-          <div className="rounded-2xl px-4 py-4 ring-2 ring-white/80 ring-inset sm:px-6 sm:py-5">
-            <p className="text-xs text-white/80 sm:text-sm">{meta.join(' · ')}</p>
-            <h1 className="mt-1 font-poster text-3xl leading-[0.95] tracking-wide uppercase sm:text-5xl">
-              {data.name}
-            </h1>
-            {playing > 0 && (
-              <div className="mt-3">
-                <LiveMark
-                  inverse
-                  text={`${String(playing)} ${playing === 1 ? 'mesa' : 'mesas'} en juego`}
-                />
-              </div>
-            )}
+          <div className="relative overflow-hidden rounded-2xl px-4 py-4 ring-2 ring-white/80 ring-inset sm:px-6 sm:py-5">
+            {tableTennis && <CourtRally />}
+            <div className="relative">
+              <p className="text-xs text-white/85 sm:text-sm">{meta.join(' · ')}</p>
+              <h1 className="mt-1 font-poster text-3xl leading-[0.95] tracking-wide uppercase sm:text-5xl">
+                {data.name}
+              </h1>
+              {playing > 0 && (
+                <div className="mt-3">
+                  <LiveMark
+                    inverse
+                    text={`${String(playing)} ${playing === 1 ? 'mesa' : 'mesas'} en juego`}
+                  />
+                </div>
+              )}
+            </div>
           </div>
           <nav aria-label="Secciones del torneo" className="mt-4 hidden gap-1 md:flex">
             {TABS.map(({ to, label, icon: Icon }) => (
@@ -141,6 +176,8 @@ export function PortalLayout() {
         </div>
       </header>
 
+      {/* A page opened starts at its top; going back returns to where it was left. */}
+      <ScrollRestoration />
       <main className="mx-auto max-w-6xl px-4 py-6 pb-28 sm:px-6 md:pb-12">
         <Outlet context={portal} />
         <p className="mt-10 text-center text-xs text-court-muted">

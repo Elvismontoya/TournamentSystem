@@ -4,6 +4,7 @@ import { competitionLabel, dayText } from '../../features/portal/format.ts';
 import { byWhen, tournamentMatches } from '../../features/portal/matches.ts';
 import { MatchRow } from '../../features/portal/MatchRow.tsx';
 import { PortalEmpty } from '../../features/portal/PortalParts.tsx';
+import { useCenterChosen } from '../../features/portal/useCenterChosen.ts';
 import { usePortal } from '../../features/portal/usePortal.ts';
 
 /** Today in Colombia (YYYY-MM-DD): the tournament's days are local. */
@@ -12,6 +13,12 @@ const today = () =>
 
 /** The matches without a day (only a time or a table) go under this tab. */
 const NO_DAY = 'sin-dia';
+
+/** "Sáb 5 dic": a day's tab, its first letter up. */
+const dayTab = (iso: string) => {
+  const text = dayText(iso);
+  return text.charAt(0).toLocaleUpperCase('es') + text.slice(1);
+};
 
 /**
  * Horario of a tournament's public page: the program, day by day (today first, when the
@@ -23,6 +30,8 @@ export function PortalSchedulePage() {
   const [chosenDay, setChosenDay] = useState<string | null>(null);
   const [competition, setCompetition] = useState('');
   const [pendingOnly, setPendingOnly] = useState(false);
+  // The day shown is centered among the tabs when the page opens and when another is chosen.
+  const dayTabs = useCenterChosen<HTMLDivElement>(chosenDay);
 
   const scheduled = tournamentMatches(competitions).filter(
     (match) => match.schedule && (match.schedule.date ?? match.schedule.time) !== null,
@@ -66,6 +75,7 @@ export function PortalSchedulePage() {
       <div className="sticky top-0 z-10 -mx-4 flex flex-col gap-3 border-b border-court-line bg-court-bg/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
         {days.length > 1 && (
           <div
+            ref={dayTabs}
             role="tablist"
             aria-label="Días"
             className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0"
@@ -79,13 +89,13 @@ export function PortalSchedulePage() {
                 onClick={() => {
                   setChosenDay(entry);
                 }}
-                className={`shrink-0 rounded-xl px-3.5 py-2 text-sm font-semibold capitalize transition-colors ${
+                className={`shrink-0 rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors ${
                   entry === day
                     ? 'bg-court-deep text-white'
                     : 'bg-court-surface text-court-ink ring-1 ring-court-line hover:ring-court-blue/60'
                 }`}
               >
-                {entry === NO_DAY ? 'Sin día' : dayText(entry)}
+                {entry === NO_DAY ? 'Sin día' : dayTab(entry)}
                 {entry === now && (
                   <span className="ml-1.5 text-xs font-normal opacity-80">hoy</span>
                 )}

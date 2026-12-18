@@ -28,9 +28,13 @@ const dayFormat = new Intl.DateTimeFormat('es-CO', {
   month: 'short',
 });
 
-/** "sáb 14 dic" (an ISO date, in its own day). */
-export const dayText = (iso: string) =>
-  dayFormat.format(new Date(`${iso}T12:00:00`)).replaceAll('.', '');
+/** "sáb 14 dic" (an ISO date, in its own day): short, so it fits a narrow column. */
+export function dayText(iso: string): string {
+  const parts = dayFormat.formatToParts(new Date(`${iso}T12:00:00`));
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((entry) => entry.type === type)?.value.replaceAll('.', '') ?? '';
+  return `${part('weekday')} ${part('day')} ${part('month')}`;
+}
 
 /** "sáb 14 dic · 10:30 · Mesa 2", whatever of it is known; null when nothing is. */
 export function scheduleText(schedule: ScheduleView | null): string | null {
@@ -54,7 +58,10 @@ export function setsText(result: MatchResult, summary: MatchSummary): string | n
 
 /** A participant's name and their league's code ("ANT"), for a line of a list. */
 export function sideOf(participant: Participant): { name: string; code: string | null } {
-  return { name: participantName(participant), code: delegationCodeOf(participant) };
+  const name = participantName(participant);
+  const code = delegationCodeOf(participant);
+  // A team is named after its league ("AMAGÁ"): its code would only repeat it.
+  return { name, code: code !== null && searchKey(code) === searchKey(name) ? null : code };
 }
 
 /** The tournament's dates: "sáb 14 dic", or "sáb 14 dic – dom 15 dic". */

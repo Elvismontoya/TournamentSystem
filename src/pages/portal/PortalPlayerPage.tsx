@@ -1,8 +1,8 @@
-import { ChevronLeft, ChevronRight, UserX } from 'lucide-react';
+import { ChevronRight, UserX } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
-import { publicPath } from '../../api/public.ts';
 import { categoriesOf, playersOf, type Participant, type Player } from '../../api/types.ts';
 import { competitionLabel } from '../../features/portal/format.ts';
+import { groupLink } from '../../features/portal/links.ts';
 import { byWhen, playsMatch, tournamentMatches } from '../../features/portal/matches.ts';
 import { MatchRow } from '../../features/portal/MatchRow.tsx';
 import { PortalEmpty, PortalSection } from '../../features/portal/PortalParts.tsx';
@@ -10,19 +10,6 @@ import { usePortal } from '../../features/portal/usePortal.ts';
 
 const hasPlayer = (participant: Participant, player: Player) =>
   playersOf(participant).some((member) => member.id === player.id);
-
-/** Back to the tournament's Inicio (where the search is). */
-function BackHome({ code }: { code: string }) {
-  return (
-    <Link
-      to={publicPath(code)}
-      className="inline-flex items-center gap-1 text-sm text-court-blue underline-offset-4 hover:underline"
-    >
-      <ChevronLeft className="size-4" aria-hidden="true" />
-      Buscar a otro jugador
-    </Link>
-  );
-}
 
 /**
  * A player's page in a tournament (found with «¿Dónde juegas?»): who they are, what they play
@@ -34,12 +21,7 @@ export function PortalPlayerPage() {
   const { data, code, liveTables } = usePortal();
   const player = data.players.find((candidate) => candidate.id === playerId);
   if (!player) {
-    return (
-      <div className="flex flex-col gap-4">
-        <BackHome code={code} />
-        <PortalEmpty icon={UserX} title="Este jugador no está en el torneo" />
-      </div>
-    );
+    return <PortalEmpty icon={UserX} title="Este jugador no está en el torneo" />;
   }
 
   const matches = tournamentMatches(data.categories)
@@ -61,10 +43,10 @@ export function PortalPlayerPage() {
   ];
   // Where they are in each group they play (their place, played and won).
   const standings = data.categories.flatMap((competition) =>
-    (competition.groupStage?.groups ?? []).flatMap((group) =>
+    (competition.groupStage?.groups ?? []).flatMap((group, groupIndex) =>
       group.table.rows
         .filter((row) => hasPlayer(row.player, player))
-        .map((row) => ({ competition, group, row })),
+        .map((row) => ({ competition, group, groupIndex, row })),
     ),
   );
   const marked = (match: (typeof matches)[number]): [boolean, boolean] => [
@@ -74,7 +56,6 @@ export function PortalPlayerPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <BackHome code={code} />
       <header className="flex items-start gap-4 rounded-2xl bg-court-deep p-5 text-white">
         <span className="grid h-12 min-w-12 shrink-0 place-items-center rounded-xl bg-white px-2 font-poster text-2xl text-court-deep tabular-nums">
           {player.bib}
@@ -109,13 +90,10 @@ export function PortalPlayerPage() {
       {standings.length > 0 && (
         <PortalSection title="En sus grupos">
           <ul className="divide-y divide-court-line overflow-hidden rounded-2xl border border-court-line bg-court-surface">
-            {standings.map(({ competition, group, row }) => (
+            {standings.map(({ competition, group, groupIndex, row }) => (
               <li key={`${competition.name}-${group.name}`}>
                 <Link
-                  to={{
-                    pathname: `${publicPath(code)}/grupos`,
-                    search: `?c=${encodeURIComponent(competition.name)}`,
-                  }}
+                  to={groupLink(code, competition.name, groupIndex)}
                   className="flex items-center gap-3 px-4 py-3 hover:bg-court-bg"
                 >
                   <span className="font-poster text-2xl text-court-deep tabular-nums">

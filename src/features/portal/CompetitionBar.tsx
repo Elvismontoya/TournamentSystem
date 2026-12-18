@@ -1,4 +1,5 @@
 import type { CategoryView, PlayedModality } from '../../api/types.ts';
+import { useCenterChosen } from './useCenterChosen.ts';
 
 const MODALITY_ORDER: PlayedModality[] = ['Individual', 'Dobles', 'Dobles mixtos', 'Equipos'];
 const MODALITY_LABEL: Record<PlayedModality, string> = {
@@ -32,6 +33,7 @@ export function CompetitionBar({
     competitions.some((competition) => competition.modality === modality),
   );
   const shown = competitions.filter((competition) => competition.modality === current.modality);
+  const chips = useCenterChosen<HTMLDivElement>(current.name);
   return (
     <div className="sticky top-0 z-10 -mx-4 flex flex-col gap-2.5 border-b border-court-line bg-court-bg/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
       {modalities.length > 1 && (
@@ -62,9 +64,10 @@ export function CompetitionBar({
         </div>
       )}
       <div
+        ref={chips}
         role="group"
         aria-label="Categoría"
-        className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+        className="-mx-4 flex scroll-px-4 snap-x gap-2 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
       >
         {shown.map((competition) => {
           const chosen = competition.name === current.name;
