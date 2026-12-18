@@ -1,6 +1,7 @@
 import { LogIn, Menu, Plus, Trophy, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
+import { PUBLIC_HOME } from '../api/public.ts';
 import { useAuth } from '../features/auth/authContext.ts';
 import { UserMenu } from './UserMenu.tsx';
 
@@ -120,6 +121,9 @@ export function TopBar({ onLogin, onCreate, onLogout }: Readonly<TopBarProps>) {
                 <SectionLink id={id} label={label} active={active === id} />
               </li>
             ))}
+            <li>
+              <ResultsLink />
+            </li>
           </ul>
         </nav>
 
@@ -215,6 +219,26 @@ function SectionLink({
 }
 
 /**
+ * The public results of every public tournament (their own pages, for players and spectators):
+ * an orange dot, the colour of what is live there.
+ */
+function ResultsLink({
+  onClick,
+  block = false,
+}: Readonly<{ onClick?: () => void; block?: boolean }>) {
+  return (
+    <Link
+      to={PUBLIC_HOME}
+      onClick={onClick}
+      className={`${pill} ${block ? 'w-full rounded-xl py-3' : ''} text-neutral-300 hover:bg-white/5 hover:text-white`}
+    >
+      <span className="size-1.5 rounded-full bg-tertiary-400" aria-hidden="true" />
+      Resultados
+    </Link>
+  );
+}
+
+/**
  * On small screens, the home page's sections (and «Mis torneos») in a panel under the bar.
  * Closes on Escape, on a click outside, or after choosing.
  */
@@ -279,6 +303,9 @@ function MobileMenu({
                 <SectionLink id={id} label={label} active={active === id} onClick={close} block />
               </li>
             ))}
+            <li>
+              <ResultsLink onClick={close} block />
+            </li>
             {showMine && (
               <li className="mt-1 border-t border-white/10 pt-2 sm:hidden">
                 <NavLink

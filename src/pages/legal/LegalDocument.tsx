@@ -1,7 +1,13 @@
 import { FileText } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { isPending, LEGAL_OWNER, LEGAL_PAGES, LEGAL_UPDATED } from '../../constants/legal.ts';
+import {
+  isPending,
+  LEGAL_OWNER,
+  LEGAL_PAGES,
+  LEGAL_UPDATED,
+  LEGAL_VERSION,
+} from '../../constants/legal.ts';
 
 // The layout of the legal documents (privacy, terms, cookies, refunds): the title and its date,
 // a short summary, the numbered clauses (a legal text is cited by its numbers) with an index
@@ -62,7 +68,7 @@ export function LegalDocument({
     <div className="page-container pt-10 pb-20 sm:pt-16 sm:pb-28">
       <header className="max-w-3xl">
         <p className="text-sm text-neutral-400">
-          Última actualización: <time dateTime="2026-12-17">{LEGAL_UPDATED}</time>
+          Última actualización: <time dateTime={LEGAL_VERSION}>{LEGAL_UPDATED}</time>
         </p>
         <h1 className="mt-3 title-page">{title}</h1>
         <div className="mt-5 text-base leading-relaxed text-neutral-200">{intro}</div>

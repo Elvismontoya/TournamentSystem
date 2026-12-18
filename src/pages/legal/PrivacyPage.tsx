@@ -224,7 +224,16 @@ const SECTIONS: LegalSection[] = [
         <ul>
           <li>
             <strong>Tu torneo</strong> solo lo ves tú y las personas con las que compartes su
-            transmisión.
+            transmisión, mientras no lo hagas público.
+          </li>
+          <li>
+            <strong>Si haces público tu torneo</strong> (su enlace y su QR, en «Compartir»), aparece
+            en la página de resultados de {SITE_NAME} y cualquiera puede ver, sin registrarse, su
+            nombre, fechas y lugar, y de cada jugador su nombre, delegación, categoría, ranking,
+            grupos, partidos y resultados. Nunca se publica el documento ni datos de contacto.
+            Puedes desactivarlo cuando quieras: deja de aparecer y su enlace y su QR dejan de
+            funcionar. Hazlo público solo si tienes la autorización de los jugadores (o de sus
+            padres, si son menores).
           </li>
           <li>
             <strong>El marcador en vivo</strong> (el que se pone en la transmisión) lo ve cualquiera

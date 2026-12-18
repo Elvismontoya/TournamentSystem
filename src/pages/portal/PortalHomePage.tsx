@@ -4,6 +4,7 @@ import { publicPath } from '../../api/public.ts';
 import type { CategoryView } from '../../api/types.ts';
 import { competitionLabel, sideOf } from '../../features/portal/format.ts';
 import { LiveTableCard } from '../../features/portal/LiveTableCard.tsx';
+import { PlayerFinder } from '../../features/portal/PlayerFinder.tsx';
 import { PortalEmpty, PortalSection } from '../../features/portal/PortalParts.tsx';
 import { usePortal } from '../../features/portal/usePortal.ts';
 
@@ -57,7 +58,8 @@ function stageOf(competition: CategoryView): {
 }
 
 /**
- * Inicio of a tournament's public page: what is being played right now, the champions so far,
+ * Inicio of a tournament's public page: «¿Dónde juegas?» (a player finds their matches), what
+ * is being played right now, the champions so far,
  * and every competition with where it is (each one goes to its groups or its bracket).
  */
 export function PortalHomePage() {
@@ -67,6 +69,7 @@ export function PortalHomePage() {
 
   return (
     <div className="flex flex-col gap-10">
+      <PlayerFinder />
       {playing.length > 0 && (
         <PortalSection
           title="Ahora en las mesas"

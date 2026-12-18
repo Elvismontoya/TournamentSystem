@@ -64,5 +64,14 @@ export function datesText(start: string | null, end: string | null): string | nu
   return `${dayText(start)} – ${dayText(end)}`;
 }
 
+/** "Ánimo  Cali" → "animo cali": a text to search in (no accents, case nor extra spaces). */
+export const searchKey = (text: string) =>
+  text
+    .normalize('NFD')
+    .replaceAll(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .replaceAll(/\s+/g, ' ')
+    .trim();
+
 /** A scoreboard's reference without the encounter's game ("…|g|0|3|2" → "…|g|0|3"). */
 export const matchKeyOf = (reference: string) => reference.split('|').slice(0, 4).join('|');

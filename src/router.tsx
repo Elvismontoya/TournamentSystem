@@ -208,7 +208,7 @@ export const router = createBrowserRouter([
   {
     // The public pages (players and spectators, without a session), with a look of their own:
     // every public tournament (any sport, with a search), and each one's page, where its QR
-    // goes straight (Inicio, En vivo, Grupos, Llaves).
+    // goes straight (Inicio, En vivo, Grupos, Llaves, Horario; a player's page).
     path: '/resultados',
     lazy: page(
       () => import('./pages/portal/PublicTournamentsPage.tsx'),
@@ -250,6 +250,21 @@ export const router = createBrowserRouter([
         lazy: page(
           () => import('./pages/portal/PortalBracketPage.tsx'),
           (module) => module.PortalBracketPage,
+        ),
+      },
+      {
+        path: 'horario',
+        lazy: page(
+          () => import('./pages/portal/PortalSchedulePage.tsx'),
+          (module) => module.PortalSchedulePage,
+        ),
+      },
+      {
+        // A player's matches, found with «¿Dónde juegas?».
+        path: 'jugador/:playerId',
+        lazy: page(
+          () => import('./pages/portal/PortalPlayerPage.tsx'),
+          (module) => module.PortalPlayerPage,
         ),
       },
     ],

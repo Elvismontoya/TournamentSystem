@@ -1,4 +1,13 @@
-import { ChevronLeft, House, LayoutGrid, Link2Off, Network, Radio, RotateCw } from 'lucide-react';
+import {
+  CalendarClock,
+  ChevronLeft,
+  House,
+  LayoutGrid,
+  Link2Off,
+  Network,
+  Radio,
+  RotateCw,
+} from 'lucide-react';
 import { Link, NavLink, Outlet, useParams, useSearchParams } from 'react-router-dom';
 import { PUBLIC_HOME, publicPath } from '../../api/public.ts';
 import { datesText } from '../../features/portal/format.ts';
@@ -12,6 +21,7 @@ const TABS = [
   { to: 'en-vivo', label: 'En vivo', icon: Radio },
   { to: 'grupos', label: 'Grupos', icon: LayoutGrid },
   { to: 'llaves', label: 'Llaves', icon: Network },
+  { to: 'horario', label: 'Horario', icon: CalendarClock },
 ] as const;
 
 const timeFormat = new Intl.DateTimeFormat('es-CO', { hour: 'numeric', minute: '2-digit' });
@@ -33,7 +43,7 @@ function BackToList({ inverse = false }: { inverse?: boolean }) {
 
 /**
  * A tournament's public page (its QR goes straight here): its name, when and where, whether
- * a table is playing, and its tabs (Inicio, En vivo, Grupos, Llaves: at the top on a computer,
+ * a table is playing, and its tabs (Inicio, En vivo, Grupos, Llaves, Horario: at the top on a computer,
  * at the bottom on a phone, where the thumb is). The competition chosen goes with every tab.
  */
 export function PortalLayout() {
@@ -140,7 +150,7 @@ export function PortalLayout() {
 
       <nav
         aria-label="Secciones del torneo"
-        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-court-line bg-court-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-court-line bg-court-surface pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         {TABS.map(({ to, label, icon: Icon }) => (
           <NavLink

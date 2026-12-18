@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../api/client.ts';
 import { publicApi, publicPath, type PublicListing } from '../../api/public.ts';
 import { SITE_NAME } from '../../constants/legal.ts';
-import { datesText } from '../../features/portal/format.ts';
+import { datesText, searchKey } from '../../features/portal/format.ts';
 import {
   LiveMark,
   PortalEmpty,
@@ -19,15 +19,6 @@ const REFRESH_MS = 60_000;
 /** Today in Colombia (YYYY-MM-DD): the tournaments' dates are local. */
 const today = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
-
-/** "Ánimo  Cali" → "animo cali": a text to search in. */
-const searchKey = (text: string) =>
-  text
-    .normalize('NFD')
-    .replaceAll(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .replaceAll(/\s+/g, ' ')
-    .trim();
 
 type When = 'now' | 'upcoming' | 'past';
 
