@@ -1,7 +1,6 @@
 import { Pause, Play } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
-import { Eyebrow, LiveDot, MaskLine } from './parts.tsx';
-import { revealTiming, useSeen } from './reveal.ts';
+import { Eyebrow, LiveDot } from './parts.tsx';
 import { prefersReducedMotion } from './useScrollProgress.ts';
 
 // The sports, one at a time on a full-width frame that takes turns by itself: every few seconds
@@ -81,8 +80,6 @@ export function SportsGallery({ sports, photos }: { sports: Sport[]; photos: str
   // The sport in view, the one it covered (still open below it while the new one opens) and
   // how many turns there have been (0: the first sport shows without opening).
   const [turn, setTurn] = useState({ active: 0, previous: -1, count: 0 });
-  // The title rises into place the first time the section comes into view (see reveal.ts).
-  const [titleRef, titleSeen] = useSeen(0.3);
   const running = onScreen && tabVisible && !userPaused;
 
   const show = (index: number) => {
@@ -127,16 +124,14 @@ export function SportsGallery({ sports, photos }: { sports: Sport[]; photos: str
       className="relative isolate h-[calc(100svh-4rem)] max-h-[56rem] min-h-[34rem] scroll-mt-16 overflow-hidden"
     >
       <div className="pointer-events-none absolute inset-x-0 top-0 z-30 bg-linear-to-b from-neutral-950/80 to-transparent pt-10 pb-24">
-        <div ref={titleRef} className={`page-container reveal ${titleSeen ? 'seen' : ''}`}>
-          <div className="reveal-child" style={revealTiming({ i: 0 })}>
-            <Eyebrow>Deportes</Eyebrow>
-          </div>
+        <div className="page-container">
+          <Eyebrow>Deportes</Eyebrow>
           <h2
             id="deportes-titulo"
             className="mt-3 text-4xl leading-[1.05] font-medium text-white sm:text-5xl"
           >
-            <MaskLine step={1}>Hoy tenis de mesa.</MaskLine>
-            <MaskLine step={2}>Mañana, tu deporte.</MaskLine>
+            <span className="block">Hoy tenis de mesa.</span>
+            <span className="block">Mañana, tu deporte.</span>
           </h2>
         </div>
       </div>
@@ -175,7 +170,7 @@ export function SportsGallery({ sports, photos }: { sports: Sport[]; photos: str
                 }}
                 aria-current={index === turn.active ? 'true' : undefined}
                 className={`flex w-full items-center gap-3 rounded-md py-0.5 text-left transition-colors duration-300 hover:text-white ${
-                  index === turn.active ? 'font-semibold text-white' : 'text-neutral-400'
+                  index === turn.active ? 'font-semibold text-white' : 'text-neutral-300'
                 }`}
               >
                 <span className="font-mono text-xs font-normal tabular-nums">

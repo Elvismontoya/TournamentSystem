@@ -29,7 +29,7 @@ export function MaskLine({ children, step = 0 }: { children: ReactNode; step?: n
 
 export function Eyebrow({ children }: { children: ReactNode }) {
   return (
-    <p className="font-display text-xs font-semibold tracking-[0.2em] text-neutral-400 uppercase">
+    <p className="font-display text-xs font-semibold tracking-[0.2em] text-neutral-300 uppercase">
       {children}
     </p>
   );

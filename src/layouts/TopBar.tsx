@@ -84,7 +84,7 @@ function useScrollToHash(): void {
 }
 
 const pill =
-  'flex items-center gap-2 rounded-full px-4 py-2 font-display text-xs font-semibold tracking-wider uppercase transition-colors';
+  'flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 font-display text-xs font-semibold tracking-wider uppercase transition-colors';
 
 export function TopBar({ onLogin, onCreate, onLogout }: Readonly<TopBarProps>) {
   const { user, checking } = useAuth();
@@ -114,7 +114,9 @@ export function TopBar({ onLogin, onCreate, onLogout }: Readonly<TopBarProps>) {
           </span>
         </Link>
 
-        <nav aria-label="Secciones" className="hidden flex-1 justify-center md:flex">
+        {/* The sections only where they fit on one line beside the actions (a session adds
+            «Mis torneos»): narrower screens open them from the menu button. */}
+        <nav aria-label="Secciones" className="hidden flex-1 justify-center xl:flex">
           <ul className="flex items-center gap-1">
             {SECTIONS.map(({ id, label }) => (
               <li key={id}>
@@ -127,7 +129,7 @@ export function TopBar({ onLogin, onCreate, onLogout }: Readonly<TopBarProps>) {
           </ul>
         </nav>
 
-        <nav aria-label="Principal" className="ml-auto flex items-center gap-2 sm:gap-3 md:ml-0">
+        <nav aria-label="Principal" className="ml-auto flex items-center gap-2 sm:gap-3 xl:ml-0">
           {user && (
             <NavLink
               to="/mis-torneos"
@@ -239,7 +241,7 @@ function ResultsLink({
 }
 
 /**
- * On small screens, the home page's sections (and «Mis torneos») in a panel under the bar.
+ * Below a wide screen, the home page's sections (and «Mis torneos») in a panel under the bar.
  * Closes on Escape, on a click outside, or after choosing.
  */
 function MobileMenu({
@@ -273,7 +275,7 @@ function MobileMenu({
   }, [open]);
 
   return (
-    <div ref={container} className="md:hidden">
+    <div ref={container} className="xl:hidden">
       <button
         ref={trigger}
         type="button"

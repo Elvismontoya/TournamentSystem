@@ -1,10 +1,10 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 
-// The home page's entrance animations. A block marked `reveal` gets `seen` the first time it
-// comes into view; index.css turns that into the motion: the block itself (a `reveal-*`
-// variant) and the pieces inside it (`reveal-child`, `mask`, `reveal-wipe`…), each waiting
-// `--after` plus `--i` steps of 90ms, so the pieces of a section come in one after another.
-// Under reduced motion index.css shows everything at once.
+// The home page's few scroll moments (the stadium photo, the steps' line, the closing lights).
+// A block marked `reveal` gets `seen` the first time it comes into view; index.css turns that
+// into the motion of the pieces inside it (`reveal-child`, `mask`), each waiting `--after` plus
+// `--i` steps of 90ms, so they come in one after another. Under reduced motion index.css shows
+// everything at once.
 
 /**
  * True once the element has come into view (it stays true). Returns a callback ref, so it fits

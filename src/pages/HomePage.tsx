@@ -3,11 +3,8 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Layers,
   ListOrdered,
-  Network,
   QrCode,
-  Repeat,
   Share2,
   Shuffle,
   Smartphone,
@@ -27,6 +24,7 @@ import {
 import { Link, useOutletContext } from 'react-router-dom';
 import { LiveBadge } from '../components/LiveBadge.tsx';
 import { Card } from '../components/ui/Card.tsx';
+import { FormatsShowcase } from '../features/home/FormatsShowcase.tsx';
 import { Eyebrow, LiveDot, MaskLine } from '../features/home/parts.tsx';
 import { revealTiming, useSeen } from '../features/home/reveal.ts';
 import { SportsGallery, type Sport } from '../features/home/SportsGallery.tsx';
@@ -50,7 +48,7 @@ const BallsScene = lazy(() => import('../features/home/BallsScene.tsx'));
 const SPORTS: Sport[] = [
   {
     name: 'Tenis de mesa',
-    detail: 'Individual · grupos y llaves, al mejor de 3, 5 o 7 sets',
+    detail: 'Individual, dobles y equipos · al mejor de 1 a 9 sets',
     photo: 'tenis-de-mesa-raquetas.jpg',
     available: true,
     whole: true,
@@ -126,55 +124,31 @@ const STEPS = [
   },
 ];
 
-const FORMATS: { name: string; text: string; icon: LucideIcon; soon?: boolean }[] = [
-  {
-    name: 'Grupos + eliminación',
-    text: 'Fase de grupos y los mejores pasan al cuadro principal, como en un open de tenis de mesa.',
-    icon: ListOrdered,
-  },
-  {
-    name: 'Eliminación directa',
-    text: 'Cuadro de 16, 32 o 64 con pases directos (byes) automáticos.',
-    icon: Network,
-  },
-  {
-    name: 'Todos contra todos',
-    text: 'Liga donde cada participante enfrenta a todos los demás.',
-    icon: Repeat,
-  },
-  {
-    name: 'Doble eliminación y suizo',
-    text: 'Formatos avanzados para torneos competitivos.',
-    icon: Layers,
-    soon: true,
-  },
-];
-
 // Answers describe what the platform does today: table tennis, individual category.
 const FAQS = [
   {
     q: '¿Qué deportes puedo organizar?',
-    a: 'Por ahora, tenis de mesa. Fútbol, baloncesto, voleibol y otros deportes llegarán más adelante, cada uno con su propia forma de puntuar.',
+    a: 'Por ahora, tenis de mesa. Fútbol, baloncesto y voleibol llegarán después, cada uno con su forma de puntuar.',
   },
   {
-    q: '¿Qué categorías puedo crear?',
-    a: 'Por ahora, torneos individuales (un jugador contra otro), por categorías de edad y por rama: masculino, femenino o mixto. Dobles y equipos llegarán más adelante.',
+    q: '¿Qué modalidades y categorías hay?',
+    a: 'Individual, dobles, dobles mixtos y equipos; por edad (de U11 a Mayores, y Libre) y por rama: masculino, femenino o mixto.',
   },
   {
     q: '¿Cómo se arman los grupos?',
-    a: 'Los mejores del ranking encabezan un grupo cada uno y el resto se reparte en serpiente por ranking (ida y vuelta), separando a los jugadores de la misma delegación siempre que se pueda. Los grupos son de 3 a 6 jugadores.',
+    a: 'Los mejores del ranking encabezan un grupo cada uno y el resto se reparte en serpiente, separando a los de la misma delegación cuando se puede.',
   },
   {
     q: '¿Cómo se calculan las tablas?',
-    a: 'Por defecto, 2 puntos por victoria, 1 por derrota y 0 si no se presenta (W.O.); se puede cambiar en la configuración. Si hay empate, cuentan solo los partidos entre los empatados: primero los puntos, luego el cociente de sets y luego el de puntos. Si siguen empatados, se sortea.',
+    a: 'Por defecto, 2 puntos por victoria, 1 por derrota y 0 por W.O. En un empate cuentan los partidos entre los empatados: puntos, sets y luego puntos de juego.',
   },
   {
     q: '¿Cómo funcionan las llaves?',
-    a: 'Pasan el 1.º y el 2.º de cada grupo. Los primeros son cabezas de serie y cada 2.º va a la mitad contraria de su 1.º, así que solo podrían volver a cruzarse en la final. El ganador de cada partido avanza solo y puedes elegir si se juega el partido por el 3.er puesto.',
+    a: 'Pasan uno o dos por grupo. Cada 2.º va a la mitad contraria de su 1.º, así que solo podrían cruzarse en la final. El partido por el 3.er puesto es opcional.',
   },
   {
-    q: '¿Los partidos son al mejor de cuántos sets?',
-    a: 'Tú lo eliges: al mejor de 1, 3, 5, 7 o 9 sets, por separado para los grupos y para las llaves. Los sets son a 11 puntos con 2 de diferencia.',
+    q: '¿Al mejor de cuántos sets?',
+    a: 'Tú eliges: al mejor de 1, 3, 5, 7 o 9 sets, aparte para los grupos y las llaves. Los sets son a 11 con 2 de diferencia.',
   },
 ];
 
@@ -246,37 +220,28 @@ function useLiveGame(): { a: number; b: number; over: boolean } {
 const delay = (ms: number): CSSProperties => ({ animationDelay: `${String(ms)}ms` });
 
 /**
- * A block that comes into place the first time it comes into view (see features/home/reveal.ts):
- * it rises (`rise`), comes from the left (`left`), straightens up from tilted back (`tilt`),
- * opens from the middle (`open`) or stays still while its pieces move (`static`).
+ * The closing section's words: they come in (each piece on its own, see .reveal-child and
+ * .mask in index.css) once the section says so, after its floodlights switch on.
  */
 function Reveal({
   children,
   className = '',
   after = 0,
-  as: Tag = 'div',
-  variant = 'rise',
   shown,
 }: {
   children: ReactNode;
   className?: string;
-  /** Delay (ms) after coming into view, to stagger blocks side by side. */
+  /** Delay (ms) after `shown`. */
   after?: number;
-  /** "li" inside a list. */
-  as?: 'div' | 'li';
-  variant?: 'rise' | 'left' | 'tilt' | 'open' | 'static';
-  /** When it comes in, if the section decides it (instead of the block's own view). */
-  shown?: boolean;
+  shown: boolean;
 }) {
-  const [ref, seen] = useSeen();
   return (
-    <Tag
-      ref={shown === undefined ? ref : undefined}
+    <div
       style={revealTiming({ after })}
-      className={`reveal reveal-${variant} ${(shown ?? seen) ? 'seen' : ''} ${className}`}
+      className={`reveal ${shown ? 'seen' : ''} ${className}`}
     >
       {children}
-    </Tag>
+    </div>
   );
 }
 
@@ -454,17 +419,8 @@ function CompareSports() {
         <LiveDot />
         Tenis de mesa<span className="hidden sm:inline"> · disponible</span>
       </span>
-      {/* The divider and its round handle. */}
-      <div
-        aria-hidden="true"
-        style={{ left: `${String(position)}%` }}
-        className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-white"
-      >
-        <span className="absolute top-1/2 left-1/2 grid size-12 -translate-1/2 grid-cols-2 place-items-center rounded-full bg-white px-1.5 text-neutral-950 shadow-xl">
-          <ChevronLeft className="size-4" />
-          <ChevronRight className="size-4" />
-        </span>
-      </div>
+      {/* The slider itself is invisible over the whole frame (drag anywhere); the arrow keys
+          move it too, and then its handle shows a ring. */}
       <input
         type="range"
         min={0}
@@ -477,8 +433,19 @@ function CompareSports() {
           stopDemo();
           setPosition(Number(event.target.value));
         }}
-        className="absolute inset-0 size-full cursor-ew-resize opacity-0"
+        className="peer absolute inset-0 size-full cursor-ew-resize opacity-0"
       />
+      {/* The divider and its round handle (over the slider, letting the pointer through). */}
+      <div
+        aria-hidden="true"
+        style={{ left: `${String(position)}%` }}
+        className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-white peer-focus-visible:[&>span]:ring-4 peer-focus-visible:[&>span]:ring-primary-400"
+      >
+        <span className="absolute top-1/2 left-1/2 grid size-12 -translate-1/2 grid-cols-2 place-items-center rounded-full bg-white px-1.5 text-neutral-950 shadow-xl">
+          <ChevronLeft className="size-4" />
+          <ChevronRight className="size-4" />
+        </span>
+      </div>
     </div>
   );
 }
@@ -562,13 +529,9 @@ export function HomePage() {
                 heroStill ? '' : 'hero-copy'
               }`}
             >
-              <p className="inline-flex animate-enter items-center gap-2 rounded-full border border-white/15 bg-neutral-950/50 px-4 py-1.5 text-xs font-semibold tracking-[0.18em] text-neutral-200 uppercase backdrop-blur-md">
-                <LiveDot />
-                Tenis de mesa · más deportes pronto
-              </p>
               <h1
                 style={delay(100)}
-                className="mt-8 animate-enter font-poster text-[clamp(3.5rem,17vw,11.5rem)] leading-[0.98] tracking-tight text-white uppercase lg:text-[clamp(5rem,8.5vw,10rem)]"
+                className="animate-enter font-poster text-[clamp(3.5rem,17vw,11.5rem)] leading-[0.98] tracking-tight text-white uppercase lg:text-[clamp(5rem,8.5vw,10rem)]"
               >
                 Del sorteo
                 <br />
@@ -576,11 +539,14 @@ export function HomePage() {
                   a la final
                 </span>
               </h1>
+              {/* What it is, for whom, and the one hard fact, in plain words under the poster. */}
               <p
                 style={delay(200)}
-                className="mt-6 animate-enter font-display text-sm font-semibold tracking-[0.35em] text-neutral-200 uppercase italic text-on-photo sm:text-base"
+                className="mt-6 max-w-xl animate-enter text-lg text-neutral-100 text-on-photo sm:text-xl"
               >
-                Grupos · Llaves · Resultados en vivo
+                Organiza tu torneo de tenis de mesa de principio a fin: inscripciones, grupos,
+                llaves y resultados en vivo en el celular de todos. Gratis mientras estamos en
+                construcción.
               </p>
               <div
                 style={delay(300)}
@@ -630,24 +596,22 @@ export function HomePage() {
               heroStill ? '' : 'hero-fade'
             }`}
           >
-            <ChevronDown className="size-6 animate-bounce motion-reduce:animate-none" />
+            <ChevronDown className="scroll-hint size-6" />
           </a>
         </div>
       </section>
 
       {/* The product next to a photo: text on the left, the live preview over the photo. */}
       <section id="producto" className="page-container scroll-mt-16 py-24 lg:py-32">
-        <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
-          <Reveal variant="static">
-            <p
-              className="reveal-child max-w-md text-lg text-neutral-300"
-              style={revealTiming({ i: 0 })}
-            >
+        {/* minmax(0, 1fr): on a narrow phone the preview's content can't widen the column. */}
+        <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-12 lg:grid-cols-2 lg:gap-20">
+          <div>
+            <p className="max-w-md text-lg text-neutral-300">
               Para clubes, ligas, colegios y federaciones: del primer inscrito a la última
               medalla, sin hojas de cálculo.
             </p>
             <h2 className="mt-10 max-w-xl text-4xl leading-[1.05] font-medium sm:text-5xl 2xl:text-6xl">
-              <MaskLine step={1}>Tu torneo, de la planilla al celular</MaskLine>
+              Tu torneo, de la planilla al celular
             </h2>
             <ul className="mt-8 grid max-w-xl gap-3 text-neutral-300 sm:grid-cols-2">
               {[
@@ -655,32 +619,28 @@ export function HomePage() {
                 'Grupos con cabezas de serie',
                 'Desempates calculados solos',
                 'Planillas listas para imprimir',
-              ].map((item, index) => (
-                <li
-                  key={item}
-                  className="reveal-child flex items-center gap-2 text-sm"
-                  style={revealTiming({ i: 3 + index })}
-                >
+              ].map((item) => (
+                <li key={item} className="flex items-center gap-2 text-sm">
                   <span className="size-1.5 rounded-full bg-secondary-400" aria-hidden="true" />
                   {item}
                 </li>
               ))}
             </ul>
-            <div className="reveal-child mt-10 flex flex-wrap gap-4" style={revealTiming({ i: 8 })}>
+            <div className="mt-10 flex flex-wrap gap-4">
               <button type="button" onClick={openCreateTournament} className={pillPrimary}>
                 Crear mi torneo
                 <ArrowRight className="size-4" aria-hidden="true" />
               </button>
             </div>
-          </Reveal>
+          </div>
 
-          <Reveal variant="static" after={120} className="relative">
-            <div className="grain reveal-wipe relative aspect-[4/3] overflow-hidden rounded-3xl border border-white/10 sm:aspect-square">
+          <div className="relative">
+            <div className="grain relative aspect-[4/3] overflow-hidden rounded-3xl border border-white/10 sm:aspect-square">
               <img
                 src={`${PHOTOS}/saque-tenis-de-mesa.jpg`}
                 alt="Un jugador de tenis de mesa, concentrado, con la pelota en la mano a punto de sacar."
                 loading="lazy"
-                className="reveal-zoom size-full object-cover object-top sm:object-[50%_60%]"
+                className="size-full object-cover object-top sm:object-[50%_60%]"
               />
               <div
                 aria-hidden="true"
@@ -688,34 +648,30 @@ export function HomePage() {
               />
             </div>
             {/* On a phone the preview sits under the photo, overlapping its bottom a little. */}
-            <div
-              style={revealTiming({ i: 8 })}
-              className="reveal-slide relative mx-3 -mt-20 sm:absolute sm:right-6 sm:bottom-6 sm:mx-0 sm:mt-0 sm:w-[24rem] lg:right-auto lg:-left-20 xl:-left-36 min-[87.5rem]:-left-48 2xl:-left-56"
+            <div className="relative mx-3 -mt-20 sm:absolute sm:right-6 sm:bottom-6 sm:mx-0 sm:mt-0 sm:w-[24rem] lg:right-auto lg:-left-20 xl:-left-36 min-[87.5rem]:-left-48 2xl:-left-56"
             >
               <LivePreview />
             </div>
-          </Reveal>
+          </div>
         </div>
       </section>
 
       {/* Drag to compare: one system, any sport. */}
       <section className="page-container pb-24 lg:pb-32">
-        <Reveal variant="static" className="mx-auto max-w-2xl text-center">
-          <div className="reveal-child" style={revealTiming({ i: 0 })}>
-            <Eyebrow>Arrastra para comparar</Eyebrow>
-          </div>
+        <div className="mx-auto max-w-2xl text-center">
+          <Eyebrow>Arrastra para comparar</Eyebrow>
           <h2 className="mt-3 text-4xl leading-[1.05] font-medium sm:text-5xl">
-            <MaskLine step={1}>Un sistema, cualquier deporte</MaskLine>
+            Un sistema, cualquier deporte
           </h2>
-          <p className="reveal-child mt-4 text-neutral-400" style={revealTiming({ i: 3 })}>
+          <p className="mt-4 text-neutral-300">
             Cada deporte con su forma de puntuar: sets en el tenis de mesa, cuartos en el
             baloncesto. El sorteo, las tablas y las llaves funcionan igual.
           </p>
-        </Reveal>
+        </div>
         {/* Wider than the page's column: it takes back most of the container's side padding. */}
-        <Reveal variant="open" after={150} className="-mx-2 mt-12 sm:-mx-3 lg:-mx-6 2xl:-mx-10">
+        <div className="-mx-2 mt-12 sm:-mx-3 lg:-mx-6 2xl:-mx-10">
           <CompareSports />
-        </Reveal>
+        </div>
         <div className="mt-10 flex flex-wrap justify-center gap-4">
           <button type="button" onClick={openCreateTournament} className={pillPrimary}>
             Empieza con tenis de mesa
@@ -744,7 +700,7 @@ export function HomePage() {
           className="absolute inset-0 -z-10 bg-canvas/50 bg-linear-to-r from-canvas via-canvas/85 to-canvas/30 sm:bg-transparent"
         />
         <div className="page-container py-24 text-on-photo lg:py-36">
-          <Reveal variant="left" className="max-w-2xl">
+          <div className="max-w-2xl">
             <Eyebrow>Funciones</Eyebrow>
             <h2 className="mt-3 text-4xl leading-[1.05] font-medium sm:text-5xl 2xl:text-6xl">
               Tu torneo, en vivo para todos
@@ -753,18 +709,18 @@ export function HomePage() {
               Olvídate de las planillas sueltas: la plataforma calcula grupos, desempates y cruces
               por ti, y todos lo siguen desde su celular.
             </p>
-          </Reveal>
+          </div>
           <ul className="mt-12 grid max-w-3xl gap-x-10 gap-y-8 sm:grid-cols-2">
-            {FEATURES.map(({ title, text, icon: Icon }, index) => (
-              <Reveal key={title} as="li" after={index * 90} className="flex gap-4">
-                <span className="pulse-ring relative grid size-11 shrink-0 place-items-center rounded-full bg-primary-500/20 text-primary-200 ring-1 ring-primary-400/40 backdrop-blur-md">
+            {FEATURES.map(({ title, text, icon: Icon }) => (
+              <li key={title} className="flex gap-4">
+                <span className="relative grid size-11 shrink-0 place-items-center rounded-full bg-primary-500/20 text-primary-200 ring-1 ring-primary-400/40 backdrop-blur-md">
                   <Icon className="size-5" aria-hidden="true" />
                 </span>
                 <div>
                   <h3 className="font-semibold text-white">{title}</h3>
                   <p className="mt-1 text-sm text-neutral-200">{text}</p>
                 </div>
-              </Reveal>
+              </li>
             ))}
           </ul>
         </div>
@@ -772,14 +728,12 @@ export function HomePage() {
 
       {/* How it works: the page's moment (a line runs through the steps once in view). */}
       <section id="como-funciona" className="page-container scroll-mt-16 py-24 lg:py-32">
-        <Reveal variant="static" className="mx-auto max-w-2xl text-center">
-          <div className="reveal-child" style={revealTiming({ i: 0 })}>
-            <Eyebrow>Cómo funciona</Eyebrow>
-          </div>
+        <div className="mx-auto max-w-2xl text-center">
+          <Eyebrow>Cómo funciona</Eyebrow>
           <h2 className="mt-3 text-4xl leading-[1.05] font-medium sm:text-5xl">
-            <MaskLine step={1}>Listo en tres pasos</MaskLine>
+            Listo en tres pasos
           </h2>
-        </Reveal>
+        </div>
         {/* Each step's words rise just as its number pops, following the line. */}
         <ol
           ref={stepsRef}
@@ -807,12 +761,12 @@ export function HomePage() {
               </span>
               <div className="reveal-child" style={revealTiming({ after: 260 + index * 350 })}>
                 <h3 className="text-xl font-semibold">{step.title}</h3>
-                <p className="mt-2 text-neutral-400">{step.text}</p>
+                <p className="mt-2 text-neutral-300">{step.text}</p>
               </div>
             </li>
           ))}
         </ol>
-        <div className="mt-14 flex flex-wrap justify-center gap-x-8 gap-y-3 text-sm text-neutral-400">
+        <div className="mt-14 flex flex-wrap justify-center gap-x-8 gap-y-3 text-sm text-neutral-300">
           <span className="flex items-center gap-2">
             <Smartphone className="size-4 text-secondary-400" aria-hidden="true" />
             Resultados desde el celular
@@ -828,76 +782,31 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Formats */}
-      <section className="border-y border-white/5 bg-neutral-900/40">
-        <div className="page-container py-24 lg:py-32">
-          <Reveal variant="static" className="max-w-2xl">
-            <div className="reveal-child" style={revealTiming({ i: 0 })}>
-              <Eyebrow>Formatos</Eyebrow>
-            </div>
-            <h2 className="mt-3 text-4xl leading-[1.05] font-medium sm:text-5xl">
-              <MaskLine step={1}>El formato que tu torneo necesita</MaskLine>
-            </h2>
-          </Reveal>
-          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {FORMATS.map(({ name, text, icon: Icon, soon }, index) => (
-              <Reveal key={name} variant="tilt" after={index * 110} className="h-full">
-                <div
-                  className={`lift flex h-full flex-col gap-4 rounded-3xl border bg-neutral-950/60 p-6 ${
-                    soon ? 'border-dashed border-white/15' : 'border-white/10'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <Icon className="size-7 text-primary-300" aria-hidden="true" />
-                    {soon && (
-                      <span className="rounded-full bg-tertiary-500/15 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-tertiary-400 uppercase">
-                        Pronto
-                      </span>
-                    )}
-                  </div>
-                  <h3 className="text-lg font-semibold">{name}</h3>
-                  <p className="text-sm text-neutral-400">{text}</p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* Formats: choose one, see its drawing and its rules. */}
+      <FormatsShowcase />
 
-      {/* FAQ */}
-      <section className="mx-auto max-w-3xl px-4 py-24 sm:px-6 lg:py-32">
-        <Reveal variant="static" className="text-center">
-          <div className="reveal-child" style={revealTiming({ i: 0 })}>
-            <Eyebrow>Preguntas frecuentes</Eyebrow>
-          </div>
-          <h2 className="mt-3 text-4xl leading-[1.05] font-medium sm:text-5xl">
-            <MaskLine step={1}>¿Tienes dudas?</MaskLine>
-          </h2>
-        </Reveal>
-        {/* The rules between the questions are drawn one by one, each question rising after
-            its rule. */}
-        <Reveal variant="static" className="relative mt-12 flex flex-col">
-          {FAQS.map(({ q, a }, index) => (
-            <details
-              key={q}
-              style={revealTiming({ i: index + 1 })}
-              className="group draw-rule-top py-5"
-            >
-              <summary className="reveal-child flex cursor-pointer list-none items-center justify-between gap-4 font-display text-lg font-medium text-white">
+      {/* FAQ: the heading on the left, the questions on the right (one column on a phone). */}
+      <section className="page-container grid grid-cols-[minmax(0,1fr)] gap-10 py-24 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-16 lg:py-32">
+        <div>
+          <Eyebrow>Preguntas frecuentes</Eyebrow>
+          <h2 className="mt-3 text-4xl leading-[1.05] font-medium sm:text-5xl">¿Tienes dudas?</h2>
+          <p className="mt-4 max-w-sm text-neutral-300">
+            Lo que más preguntan quienes organizan su primer torneo aquí.
+          </p>
+        </div>
+        <div className="flex flex-col border-b border-white/10">
+          {FAQS.map(({ q, a }) => (
+            <details key={q} className="group border-t border-white/10 py-5">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-display text-lg font-medium text-white [&::-webkit-details-marker]:hidden">
                 {q}
-                <span className="grid size-8 shrink-0 place-items-center rounded-full border border-white/15 text-neutral-400 transition group-open:rotate-180 group-open:border-primary-400 group-open:text-primary-200">
+                <span className="grid size-8 shrink-0 place-items-center rounded-full border border-white/15 text-neutral-300 transition group-open:rotate-180 group-open:border-primary-400 group-open:text-primary-200">
                   <ChevronDown className="size-4" aria-hidden="true" />
                 </span>
               </summary>
-              <p className="reveal-child mt-3 pr-12 text-neutral-400">{a}</p>
+              <p className="mt-3 pr-12 text-neutral-300">{a}</p>
             </details>
           ))}
-          <span
-            aria-hidden="true"
-            style={revealTiming({ i: FAQS.length + 1 })}
-            className="draw-rule absolute inset-x-0 bottom-0"
-          />
-        </Reveal>
+        </div>
       </section>
 
       {/* Closing call, under the floodlights. */}
@@ -913,7 +822,6 @@ export function HomePage() {
           className="absolute inset-0 -z-10 bg-linear-to-b from-canvas via-canvas/60 to-canvas"
         />
         <Reveal
-          variant="static"
           shown={lightsOn}
           after={750}
           className="page-container flex flex-col items-center py-28 text-center lg:py-40"
@@ -939,11 +847,9 @@ export function HomePage() {
 
       <footer className="border-t border-white/10">
         <div className="page-container py-14">
-          <Reveal variant="static">
-            <p className="font-poster text-[clamp(2.5rem,8vw,6rem)] leading-none tracking-tight text-white/90 uppercase">
-              <MaskLine>Tournament System</MaskLine>
-            </p>
-          </Reveal>
+          <p className="font-poster text-[clamp(2.5rem,8vw,6rem)] leading-none tracking-tight text-white/90 uppercase">
+            Tournament System
+          </p>
           <div className="mt-8 flex flex-wrap items-end justify-between gap-6 text-sm text-neutral-500">
             <div>
               <p className="text-neutral-300 italic">Hecho para quienes organizan.</p>

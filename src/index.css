@@ -445,12 +445,92 @@
   animation: point-flash 1.1s ease-out;
 }
 
+/* Home page: the arrow under the hero sinks a little and comes back, slowly, as a hint to
+   scroll (in place of a bounce). Still under reduced motion. */
+@keyframes scroll-hint {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(5px);
+  }
+}
+.scroll-hint {
+  animation: scroll-hint 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+/* Public page: a set or the match just won. The notice drops over the table's header like a
+   broadcast's banner, stays long enough to read, and goes back up. */
+@keyframes score-moment {
+  0% {
+    transform: translateY(-100%);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  9%,
+  93.75% {
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  100% {
+    transform: translateY(-100%);
+  }
+}
+.score-moment {
+  animation: score-moment 3.2s both;
+}
+/* The winner's row fills with green from its name's side when the match ends. */
+@keyframes win-sweep {
+  from {
+    transform: scaleX(0);
+  }
+}
+.win-sweep {
+  transform-origin: left;
+  animation: win-sweep 600ms cubic-bezier(0.23, 1, 0.32, 1) 120ms backwards;
+}
+
+/* Without movement: the notice only fades in and out; the rest just appears. */
+@keyframes score-moment-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  8%,
+  94% {
+    opacity: 1;
+  }
+}
+
+/* Public page: the «en vivo» dot breathes out a ring, calmly (it shows in several places at
+   once, so it must not call for attention like an alarm). */
+@keyframes live-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  70%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+.live-pulse {
+  animation: live-pulse 2s cubic-bezier(0.23, 1, 0.32, 1) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .court-rally {
     display: none;
   }
-  .point-flash {
+  .point-flash,
+  .win-sweep,
+  .live-pulse,
+  .scroll-hint {
     animation: none;
+  }
+  .score-moment {
+    animation-name: score-moment-fade;
   }
 }
 
@@ -495,88 +575,26 @@
 }
 
 /*
- * Home: entrance animations (see features/home/reveal.ts). A `reveal` block gets `seen` the
- * first time it comes into view. Its variant moves the block itself; the pieces inside it move
- * on their own, each `--after` plus `--i` steps of 90ms late. Only transform, opacity,
- * clip-path and filter, and every hidden state lives under no-preference: with reduced motion
- * nothing is ever hidden. Once in place nothing keeps a transform (see the entrances above).
+ * Home: what comes in on scroll is kept to the page's three moments: the stadium's photo
+ * settling, the line through the steps, and the closing floodlights with their words (see
+ * features/home/reveal.ts). A `reveal` block gets `seen` the first time it comes into view; its
+ * pieces move each `--after` plus `--i` steps of 90ms late. Only transform, opacity and filter,
+ * and every hidden state lives under no-preference: with reduced motion nothing is ever hidden.
  */
 .mask {
   display: block;
-  /* Room for descenders, without moving the layout. */
-  padding-bottom: 0.12em;
-  margin-bottom: -0.12em;
+  /* Room for the tall poster capitals and for descenders, without moving the layout. */
+  padding-block: 0.08em 0.12em;
+  margin-block: -0.08em -0.12em;
   overflow: hidden;
 }
 .mask-inner {
   display: block;
 }
-/* The rules drawn between the questions (a top rule on each, and one closing the list). */
-.draw-rule-top {
-  position: relative;
-}
-.draw-rule-top::before,
-.draw-rule {
-  height: 1px;
-  background: rgb(255 255 255 / 0.1);
-  transform-origin: left;
-}
-.draw-rule-top::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-}
-/* A ring around a feature's icon, pulsing once as it comes in. */
-.pulse-ring::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 9999px;
-  box-shadow: 0 0 0 2px var(--color-primary-400);
-  opacity: 0;
-  pointer-events: none;
-}
 
 @media (prefers-reduced-motion: no-preference) {
-  /* The block itself: rises (the default), from the left, tilted back, or opening from the
-   * middle (the comparator). "static" leaves the block still and only moves its pieces. */
-  .reveal-rise,
-  .reveal-left,
-  .reveal-tilt {
-    transition:
-      opacity 700ms var(--ease-out-soft) var(--after, 0ms),
-      transform 700ms var(--ease-out-soft) var(--after, 0ms);
-  }
-  .reveal-rise:not(.seen) {
-    opacity: 0;
-    transform: translateY(28px);
-  }
-  .reveal-left:not(.seen) {
-    opacity: 0;
-    transform: translateX(-40px);
-  }
-  .reveal-tilt {
-    transform-origin: 50% 100%;
-    transition-duration: 900ms;
-  }
-  .reveal-tilt:not(.seen) {
-    opacity: 0;
-    transform: perspective(900px) rotateX(24deg) translateY(40px) scale(0.96);
-  }
-  /* The opening clips what is inside, not the block: a block clipped to nothing never counts
-   * as in view, so it would never be seen. */
-  .reveal-open > * {
-    clip-path: inset(0 0 0 0 round 1.5rem);
-    transition: clip-path 1100ms var(--ease-out-soft) var(--after, 0ms);
-  }
-  .reveal-open:not(.seen) > * {
-    clip-path: inset(0 50% 0 50% round 1.5rem);
-  }
-
   /* Pieces: rise and fade in, one after another. */
-  .reveal-child,
-  .reveal-slide,
-  .pulse-ring {
+  .reveal-child {
     transition:
       opacity 650ms var(--ease-out-soft) calc(var(--after, 0ms) + var(--i, 0) * 90ms),
       transform 650ms var(--ease-out-soft) calc(var(--after, 0ms) + var(--i, 0) * 90ms);
@@ -585,52 +603,12 @@
     opacity: 0;
     transform: translateY(18px);
   }
-  /* Slides in from the side (the live match card, over the photo). */
-  .reveal-slide {
-    transition-duration: 800ms;
-  }
-  .reveal:not(.seen) .reveal-slide {
-    opacity: 0;
-    transform: translateX(-56px);
-  }
   /* A headline line rises from behind its slot. */
   .mask-inner {
     transition: transform 950ms var(--ease-out-soft) calc(var(--after, 0ms) + var(--i, 0) * 90ms);
   }
   .reveal:not(.seen) .mask-inner {
     transform: translateY(110%);
-  }
-  /* A photo uncovered from the bottom up, settling from a little closer. */
-  .reveal-wipe {
-    clip-path: inset(0 0 0 0 round 1.5rem);
-    transition: clip-path 1200ms var(--ease-out-soft) var(--after, 0ms);
-  }
-  .reveal:not(.seen) .reveal-wipe {
-    clip-path: inset(100% 0 0 0 round 1.5rem);
-  }
-  .reveal-zoom {
-    transition: transform 1800ms var(--ease-out-soft) var(--after, 0ms);
-  }
-  .reveal:not(.seen) .reveal-zoom {
-    transform: scale(1.15);
-  }
-  /* A rule drawn from left to right, just before its question comes in. */
-  .draw-rule-top::before,
-  .draw-rule {
-    transition: transform 900ms var(--ease-out-soft)
-      calc(var(--after, 0ms) + var(--i, 0) * 90ms - 80ms);
-  }
-  .reveal:not(.seen) .draw-rule-top::before,
-  .reveal:not(.seen) .draw-rule {
-    transform: scaleX(0);
-  }
-  /* A feature's icon: it pops in and its ring pulses once. */
-  .reveal:not(.seen) .pulse-ring {
-    opacity: 0;
-    transform: scale(0.5);
-  }
-  .reveal.seen .pulse-ring::after {
-    animation: ring-pulse 1200ms var(--ease-out-soft) calc(var(--after, 0ms) + 350ms);
   }
 
   /* A section's background photo settling from a little closer as it comes into view. */
@@ -646,17 +624,6 @@
   }
   .lights.on {
     animation: lights-on 1700ms ease-out;
-  }
-}
-
-@keyframes ring-pulse {
-  from {
-    opacity: 0.8;
-    transform: scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: scale(1.9);
   }
 }
 
