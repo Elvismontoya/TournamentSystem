@@ -18,6 +18,7 @@ import { Card } from '../../components/ui/Card.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Field, Input } from '../../components/ui/form.tsx';
 import { Loader } from '../../components/ui/Loader.tsx';
+import { BackButton } from '../../components/ui/BackButton.tsx';
 import { PhotoBanner } from '../../components/ui/PhotoBanner.tsx';
 import { photo } from '../../components/ui/photos.ts';
 import { useAuth } from '../../features/auth/authContext.ts';
@@ -421,6 +422,7 @@ function ProfileContent() {
   return (
     <>
       <PhotoBanner src={photo('reflectores.jpg')} compact>
+        <BackButton fallback="/" className="mb-4" />
         <div className="flex items-center gap-4">
           <span className="grid size-16 shrink-0 place-items-center rounded-full bg-primary-500/25 font-display text-xl font-bold text-primary-100 ring-2 ring-primary-400/50">
             {initials(name)}

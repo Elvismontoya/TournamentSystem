@@ -20,6 +20,7 @@ import { DEFAULT_TONE, PILL_TONES } from '../../constants/colors.ts';
 import { MODALITY_ICONS } from '../../constants/icons.ts';
 import { Loader } from '../../components/ui/Loader.tsx';
 import { useAuth } from '../../features/auth/authContext.ts';
+import { BackButton } from '../../components/ui/BackButton.tsx';
 import { PhotoBanner } from '../../components/ui/PhotoBanner.tsx';
 import { photo, sportPhoto } from '../../components/ui/photos.ts';
 import type { AppLayoutContext } from '../../layouts/AppLayout.tsx';
@@ -213,6 +214,7 @@ function TournamentList() {
   return (
     <>
       <PhotoBanner src={photo('estadio-noche.jpg')}>
+        <BackButton fallback="/" className="mb-4" />
         <p className="font-display text-xs font-semibold tracking-[0.2em] text-neutral-200 uppercase">
           Panel del organizador
         </p>

@@ -1,6 +1,7 @@
 import { FileText } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { BackButton } from '../../components/ui/BackButton.tsx';
 import {
   isPending,
   LEGAL_OWNER,
@@ -67,6 +68,7 @@ export function LegalDocument({
   return (
     <div className="page-container pt-10 pb-20 sm:pt-16 sm:pb-28">
       <header className="max-w-3xl">
+        <BackButton fallback="/" className="mb-5" />
         <p className="text-sm text-neutral-400">
           Última actualización: <time dateTime={LEGAL_VERSION}>{LEGAL_UPDATED}</time>
         </p>

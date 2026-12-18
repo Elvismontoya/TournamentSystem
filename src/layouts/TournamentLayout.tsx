@@ -37,6 +37,7 @@ import { ButtonLink } from '../components/ui/ButtonLink.tsx';
 import { useAuth } from '../features/auth/authContext.ts';
 import type { AppLayoutContext } from './AppLayout.tsx';
 import { PhotoBanner } from '../components/ui/PhotoBanner.tsx';
+import { BackButton } from '../components/ui/BackButton.tsx';
 import { sportPhoto } from '../components/ui/photos.ts';
 import { Button } from '../components/ui/Button.tsx';
 import { EmptyState } from '../components/ui/EmptyState.tsx';
@@ -226,18 +227,21 @@ function TournamentPages() {
       {/* The tournament's banner: its sport's photo (behind the top bar), the name as a
           poster headline. */}
       <PhotoBanner src={sportPhoto(settings.sport)} compact>
-        <nav
-          aria-label="Ruta de navegación"
-          className="flex items-center gap-1 text-[11px] font-semibold tracking-[0.18em] uppercase"
-        >
-          <Link to="/mis-torneos" className="text-neutral-300 hover:text-white">
-            Mis torneos
-          </Link>
-          <ChevronRight className="size-3.5 text-neutral-400" aria-hidden="true" />
-          <span aria-current="page" className="truncate text-neutral-200">
-            {name}
-          </span>
-        </nav>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <BackButton fallback="/mis-torneos" />
+          <nav
+            aria-label="Ruta de navegación"
+            className="flex min-w-0 items-center gap-1 text-[11px] font-semibold tracking-[0.18em] uppercase"
+          >
+            <Link to="/mis-torneos" className="text-neutral-300 hover:text-white">
+              Mis torneos
+            </Link>
+            <ChevronRight className="size-3.5 shrink-0 text-neutral-400" aria-hidden="true" />
+            <span aria-current="page" className="truncate text-neutral-200">
+              {name}
+            </span>
+          </nav>
+        </div>
         {/* One slim row: the name and its state, then the details (they wrap when narrow). */}
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
           <h1 className="title-page">{name}</h1>

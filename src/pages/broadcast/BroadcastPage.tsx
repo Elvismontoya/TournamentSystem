@@ -23,6 +23,7 @@ import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Loader } from '../../components/ui/Loader.tsx';
 import { PhotoBanner } from '../../components/ui/PhotoBanner.tsx';
+import { BackButton } from '../../components/ui/BackButton.tsx';
 import { sportPhoto } from '../../components/ui/photos.ts';
 import { useAuth } from '../../features/auth/authContext.ts';
 import { LiveScoreboard } from '../../features/broadcast/LiveScoreboard.tsx';
@@ -181,18 +182,21 @@ function Workspace({ slug, broadcast }: { slug: string; broadcast: Broadcast }) 
   return (
     <>
       <PhotoBanner src={sportPhoto(data.settings.sport)} compact>
-        <nav
-          aria-label="Ruta de navegación"
-          className="flex items-center gap-1 text-[11px] font-semibold tracking-[0.18em] uppercase"
-        >
-          <Link to="/transmisiones" className="text-neutral-300 hover:text-white">
-            Mis transmisiones
-          </Link>
-          <ChevronRight className="size-3.5 text-neutral-400" aria-hidden="true" />
-          <span aria-current="page" className="truncate text-neutral-200">
-            {view.tournament}
-          </span>
-        </nav>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <BackButton fallback="/transmisiones" />
+          <nav
+            aria-label="Ruta de navegación"
+            className="flex min-w-0 items-center gap-1 text-[11px] font-semibold tracking-[0.18em] uppercase"
+          >
+            <Link to="/transmisiones" className="text-neutral-300 hover:text-white">
+              Mis transmisiones
+            </Link>
+            <ChevronRight className="size-3.5 shrink-0 text-neutral-400" aria-hidden="true" />
+            <span aria-current="page" className="truncate text-neutral-200">
+              {view.tournament}
+            </span>
+          </nav>
+        </div>
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
           <h1 className="title-page">{view.tournament}</h1>
           <Badge tone="primary">{view.role === 'organizer' ? 'Organizador' : 'Transmisión'}</Badge>
