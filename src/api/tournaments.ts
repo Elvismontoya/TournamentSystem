@@ -80,13 +80,6 @@ export const tournamentsApi = {
   removePair: (id: string, pairId: string) =>
     request<TournamentData>('DELETE', `${base(id)}/parejas/${encodeURIComponent(pairId)}`),
 
-  /** Forms the pairs the registered players' DB/DX labels give (those without a pair). */
-  formLabelPairs: (id: string) =>
-    request<{ view: TournamentData; formed: number; warnings: string[] }>(
-      'POST',
-      `${base(id)}/parejas/desde-etiquetas`,
-    ),
-
   /**
    * A team made by hand (2 to 4 players, as the system allows; all men or all women), in the
    * category chosen: without one, the oldest of its players' own ones.
@@ -107,13 +100,6 @@ export const tournamentsApi = {
   /** Dissolves a team (its players stay registered); not once it is in its groups. */
   removeTeam: (id: string, teamId: string) =>
     request<TournamentData>('DELETE', `${base(id)}/equipos/${encodeURIComponent(teamId)}`),
-
-  /** Forms the teams the registered players' TEAM codes give (those in no team yet). */
-  formLabelTeams: (id: string) =>
-    request<{ view: TournamentData; formed: number; warnings: string[] }>(
-      'POST',
-      `${base(id)}/equipos/desde-etiquetas`,
-    ),
 
   /** What importing the leagues' registration files would do (nothing is saved). */
   previewSheets: (id: string, files: SheetFile[]) =>

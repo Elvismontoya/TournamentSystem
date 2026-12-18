@@ -1,14 +1,4 @@
-import {
-  Info,
-  LoaderCircle,
-  Lock,
-  Pencil,
-  Tags,
-  Trash2,
-  TriangleAlert,
-  Users,
-  X,
-} from 'lucide-react';
+import { Info, LoaderCircle, Lock, Pencil, Trash2, Users, X } from 'lucide-react';
 import { useState } from 'react';
 import { ApiError } from '../../api/client.ts';
 import {
@@ -29,19 +19,14 @@ import { groupedCategories } from '../../constants/catalog.ts';
 import { DIVISION_TONE } from '../../constants/colors.ts';
 import { PlayerBib } from '../../features/groupStage/PlayerBadges.tsx';
 import { delegationCodeOf } from '../../features/participants/delegations.ts';
-import {
-  groupedCategoryOf,
-  pairCompetitionName,
-  pairsInBracket,
-  unpairedLabels,
-} from '../../features/participants/pairs.ts';
+import { pairCompetitionName, pairsInBracket } from '../../features/participants/pairs.ts';
 import { competitionTitle } from '../../features/print/report.ts';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
 import { PairFormModal } from './PairFormModal.tsx';
 
 // Doubles and mixed doubles have no groups: in their place (the "Parejas" section) the pairs
-// of the modality shown are formed, every category at once: from the DB/DX labels of the list
-// or by hand, in the category chosen. After the draw of their bracket a pair can only change
+// of the modality shown are listed, every category at once: from the leagues' registration
+// files, or formed here by hand in the category chosen. After the draw of their bracket a pair can only change
 // a player; separating it needs the draw deleted first.
 
 const iconButtonClass =
@@ -136,10 +121,6 @@ function RemovePairModal({
   );
 }
 
-/** A player's label in this modality ("DM1", "DX2"), or null. */
-const labelOf = (player: Player, modality: PairModality) =>
-  modality === 'Dobles mixtos' ? player.modalities.mixed : player.modalities.doubles;
-
 /** Division of a doubles pair or player (by gender); mixed doubles is one list. */
 const divisionOf = (modality: PairModality, gender: Player['gender']): Division | null => {
   if (modality === 'Dobles mixtos') return 'Mixto';
@@ -166,8 +147,6 @@ interface PairList {
   /** Competition key, to choose it in the header. */
   key: string;
   pairs: Pair[];
-  /** Players with this modality's label and no pair yet. */
-  waiting: Player[];
 }
 
 function PairRow({
@@ -200,7 +179,7 @@ function PairRow({
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm text-neutral-100">{participantName(pair)}</p>
         <p className="truncate text-xs text-neutral-500">
-          {[delegation, pair.label ?? 'a mano', ranking === null ? null : `${String(ranking)} pts`]
+          {[delegation, ranking === null ? null : `${String(ranking)} pts`]
             .filter(Boolean)
             .join(' · ')}
         </p>
@@ -242,16 +221,11 @@ function PairRow({
 
 /**
  * Parejas (doubles and mixed doubles): every category of the modality shown, with its pairs
- * (by division in doubles), the players with a label still waiting for a partner, and the
- * buttons to form pairs from the labels or by hand.
+ * (by division in doubles), and the button to form one by hand.
  */
 export function PairsPage({ tournament }: { tournament: Tournament }) {
-  const { view, data, canEdit, selectCategory, addPair, updatePair, removePair, formLabelPairs } =
-    tournament;
-  const toast = useToast();
+  const { view, data, canEdit, selectCategory, addPair, updatePair, removePair } = tournament;
   const [open, setOpen] = useState<OpenModal>(null);
-  const [forming, setForming] = useState(false);
-  const [formed, setFormed] = useState<{ formed: number; warnings: string[] } | null>(null);
 
   const modality: PairModality =
     view.competition.modality === 'Dobles mixtos' ? 'Dobles mixtos' : 'Dobles';
@@ -259,7 +233,6 @@ export function PairsPage({ tournament }: { tournament: Tournament }) {
   const outside = new Set(data.categories.flatMap((c) => c.withoutBracket.map((p) => p.id)));
   const known = new Set(data.categories.map((c) => c.name));
   const pairsOfModality = data.pairs.filter((pair) => pair.modality === modality);
-  const paired = new Set(pairsOfModality.flatMap((pair) => pair.members.map((m) => m.id)));
   const divisions: Division[] =
     modality === 'Dobles mixtos' ? ['Mixto'] : ['Femenino', 'Masculino'];
 
@@ -273,39 +246,11 @@ export function PairsPage({ tournament }: { tournament: Tournament }) {
             pair.category === category && divisionOf(modality, pair.members[0].gender) === division,
         )
         .sort(byRanking),
-      waiting: data.players.filter(
-        (player) =>
-          labelOf(player, modality) !== null &&
-          !paired.has(player.id) &&
-          player.category !== null &&
-          groupedCategoryOf(player.category) === category &&
-          divisionOf(modality, player.gender) === division,
-      ),
     }));
     return { category, lists, total: lists.reduce((sum, list) => sum + list.pairs.length, 0) };
   });
   const total = pairsOfModality.length;
   const withPairs = cards.filter((card) => card.total > 0).length;
-  const waitingLabels = unpairedLabels(data.players, data.pairs);
-
-  const formFromLabels = async () => {
-    setForming(true);
-    try {
-      const result = await formLabelPairs();
-      setFormed(result);
-      if (result.formed === 0 && result.warnings.length === 0) {
-        toast.success('Nada que formar', 'Todos los jugadores con etiqueta ya tienen pareja.');
-      }
-    } catch (failure) {
-      toast.error(
-        'No se pudieron formar las parejas',
-        failure instanceof ApiError ? failure.message : 'Ocurrió un error inesperado.',
-      );
-    } finally {
-      setForming(false);
-    }
-  };
-
   return (
     <div className="page-stack">
       <SectionHeader
@@ -315,25 +260,6 @@ export function PairsPage({ tournament }: { tournament: Tournament }) {
       >
         {canEdit && (
           <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outlined"
-              disabled={forming || waitingLabels === 0}
-              title={
-                waitingLabels === 0
-                  ? 'No hay jugadores con etiqueta DB/DX sin pareja.'
-                  : 'Forma las parejas de las etiquetas DB/DX de la lista (dobles y mixtos).'
-              }
-              onClick={() => {
-                void formFromLabels();
-              }}
-            >
-              {forming ? (
-                <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Tags className="size-4" aria-hidden="true" />
-              )}
-              Formar desde etiquetas
-            </Button>
             <Button
               onClick={() => {
                 setOpen({ kind: 'add', category: view.competition.category });
@@ -345,41 +271,6 @@ export function PairsPage({ tournament }: { tournament: Tournament }) {
           </div>
         )}
       </SectionHeader>
-
-      {formed && (formed.formed > 0 || formed.warnings.length > 0) && (
-        <div
-          role="status"
-          className="flex flex-col gap-2 rounded-xl border border-white/10 bg-neutral-900/60 px-4 py-3 text-sm"
-        >
-          <div className="flex items-start justify-between gap-3">
-            <p className="text-neutral-200">
-              {formed.formed === 1
-                ? 'Se formó 1 pareja desde las etiquetas.'
-                : `Se formaron ${String(formed.formed)} parejas desde las etiquetas.`}
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setFormed(null);
-              }}
-              className={iconButtonClass}
-              aria-label="Cerrar aviso"
-            >
-              <X className="size-4" aria-hidden="true" />
-            </button>
-          </div>
-          {formed.warnings.length > 0 && (
-            <ul className="flex flex-col gap-1 text-amber-200">
-              {formed.warnings.map((warning) => (
-                <li key={warning} className="flex gap-2">
-                  <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                  {warning}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
 
       <div className="grid gap-4 xl:grid-cols-2">
         {cards.map(({ category, lists, total: count }) => (
@@ -456,19 +347,6 @@ export function PairsPage({ tournament }: { tournament: Tournament }) {
                       })}
                     </ol>
                   )}
-                  {list.waiting.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1.5 border-t border-white/5 px-3 py-2">
-                      <span className="text-xs text-neutral-500">Con etiqueta y sin pareja:</span>
-                      {list.waiting.map((player) => (
-                        <span
-                          key={player.id}
-                          className="rounded-full bg-neutral-800 px-2 py-0.5 text-xs text-neutral-300"
-                        >
-                          {player.bib} {player.name} · {labelOf(player, modality)}
-                        </span>
-                      ))}
-                    </div>
-                  )}
                 </div>
               );
             })}
@@ -479,8 +357,8 @@ export function PairsPage({ tournament }: { tournament: Tournament }) {
       <p className="flex gap-2 text-sm text-neutral-400">
         <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         La pareja juega la categoría que elijas: la suya o una mayor (nadie juega en una categoría
-        menor que la propia). Las formadas desde las etiquetas juegan la de sus jugadores. Con la
-        llave sorteada solo se cambia a un jugador; para separarla, primero borra el sorteo.
+        menor que la propia). Con la llave sorteada solo se cambia a un jugador; para separarla,
+        primero borra el sorteo.
       </p>
 
       {open?.kind === 'add' && (

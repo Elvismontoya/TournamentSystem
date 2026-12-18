@@ -1,6 +1,6 @@
 import { Check, ChevronDown, Lock } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { categoriesOf, type Division, type Player, type PlayedModality } from '../../api/types.ts';
+import type { Division } from '../../api/types.ts';
 import { DivisionMark } from '../../components/ui/DivisionMark.tsx';
 import { MODALITIES } from '../../constants/catalog.ts';
 import { DIVISION_TONE } from '../../constants/colors.ts';
@@ -16,61 +16,13 @@ const DIVISION_ORDER: Division[] = ['Masculino', 'Femenino', 'Mixto'];
 const sumRegistered = (competitions: { registered: number }[]) =>
   competitions.reduce((total, competition) => total + competition.registered, 0);
 
-/** Does the player sign up for that modality (doubles, mixed and teams: with a code)? */
-function playsModality(player: Player, modality: PlayedModality): boolean {
-  const { modalities } = player;
-  if (modality === 'Individual') return modalities.individual;
-  if (modality === 'Dobles') return modalities.doubles !== null;
-  if (modality === 'Dobles mixtos') return modalities.mixed !== null;
-  return modalities.team !== null;
-}
-
-/**
- * Has the competition anyone: players, pairs or teams registered, or (doubles and teams) players
- * signed up for it whose pairs or teams aren't formed yet. A player already in a pair (team) of
- * the modality plays it there: their other categories (individual ones) don't count. A player
- * whose team isn't formed yet counts only in their own category, not the ones they play up in.
- */
-function hasPlayers(
-  competition: {
-    modality: PlayedModality;
-    category: string;
-    division: Division;
-    registered: number;
-  },
-  players: Player[],
-  /** Ids of the players already in a pair or team of the competition's modality. */
-  grouped: Set<string>,
-): boolean {
-  if (competition.registered > 0) return true;
-  const gender =
-    competition.division === 'Masculino' ? 'M' : competition.division === 'Femenino' ? 'F' : null;
-  return players.some(
-    (player) =>
-      playsModality(player, competition.modality) &&
-      !grouped.has(player.id) &&
-      (competition.modality === 'Equipos'
-        ? player.category === competition.category
-        : categoriesOf(player).includes(competition.category)) &&
-      (gender === null || player.gender === gender),
-  );
-}
-
-/** The competitions of a modality that have anyone (see hasPlayers). */
+/** The competitions of a modality that have anyone: players, pairs or teams registered. */
 function peopledOf(
   competitions: Tournament['competitions'],
   modality: string,
-  data: Tournament['data'],
 ): Tournament['competitions'] {
-  // Who already plays the modality in a pair or team (in its category, not in the others).
-  const grouped = new Set(
-    [...data.pairs, ...data.teams]
-      .filter((group) => group.modality === modality)
-      .flatMap((group) => group.members.map((member) => member.id)),
-  );
   return competitions.filter(
-    (competition) =>
-      competition.modality === modality && hasPlayers(competition, data.players, grouped),
+    (competition) => competition.modality === modality && competition.registered > 0,
   );
 }
 
@@ -197,7 +149,7 @@ export function CompetitionPicker({ tournament }: { tournament: Tournament }) {
   // players (pairs, teams) — and the one shown, even empty. With nobody registered in the
   // modality yet, all of them (there is nothing else to choose from).
   const allOfModality = competitions.filter((competition) => competition.modality === modality);
-  const peopled = peopledOf(competitions, modality, data);
+  const peopled = peopledOf(competitions, modality);
   const ofModality =
     peopled.length > 0
       ? allOfModality.filter(
@@ -244,7 +196,7 @@ export function CompetitionPicker({ tournament }: { tournament: Tournament }) {
                 onSelect={() => {
                   // Among its categories with anyone (all of them if none has): the same
                   // category and division, else the same category, else the first one.
-                  const peopledThere = peopledOf(competitions, item.name, data);
+                  const peopledThere = peopledOf(competitions, item.name);
                   const pool = peopledThere.length > 0 ? peopledThere : offered;
                   const next =
                     pool.find(

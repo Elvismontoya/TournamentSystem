@@ -1,14 +1,4 @@
-import {
-  Info,
-  LoaderCircle,
-  Lock,
-  Pencil,
-  Tags,
-  Trash2,
-  TriangleAlert,
-  UsersRound,
-  X,
-} from 'lucide-react';
+import { Info, LoaderCircle, Lock, Pencil, Trash2, UsersRound, X } from 'lucide-react';
 import { useState } from 'react';
 import { Navigate, useOutletContext } from 'react-router-dom';
 import { ApiError } from '../../api/client.ts';
@@ -30,18 +20,13 @@ import { groupedCategories } from '../../constants/catalog.ts';
 import { DIVISION_TONE } from '../../constants/colors.ts';
 import { PlayerBib } from '../../features/groupStage/PlayerBadges.tsx';
 import { delegationCodeOf } from '../../features/participants/delegations.ts';
-import { groupedCategoryOf } from '../../features/participants/pairs.ts';
-import {
-  teamCompetitionName,
-  teamlessCodes,
-  teamsInGroups,
-} from '../../features/participants/teams.ts';
+import { teamCompetitionName, teamsInGroups } from '../../features/participants/teams.ts';
 import { competitionTitle } from '../../features/print/report.ts';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
 import { TeamFormModal } from './TeamFormModal.tsx';
 
-// Equipos: the teams of every category, men's and women's apart (never mixed). Formed from the
-// TEAM codes of the list or by hand, in the category chosen. Once in its groups a team can only
+// Equipos: the teams of every category, men's and women's apart (never mixed). From the
+// leagues' registration files, or formed here by hand in the category chosen. Once in its groups a team can only
 // replace players; dissolving it needs it out of its group first.
 
 const iconButtonClass =
@@ -176,11 +161,7 @@ function TeamRow({
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-neutral-100">{team.name}</p>
         <p className="truncate text-xs text-neutral-500">
-          {[
-            delegationCodeOf(team),
-            team.label ? `código ${team.label}` : 'a mano',
-            ranking === null ? null : `${String(ranking)} pts`,
-          ]
+          {[delegationCodeOf(team), ranking === null ? null : `${String(ranking)} pts`]
             .filter(Boolean)
             .join(' · ')}
         </p>
@@ -224,17 +205,13 @@ function TeamRow({
 }
 
 /**
- * Equipos: every category with its teams (women's and men's apart), the players with a TEAM
- * code still in no team, and the buttons to form teams from the codes or by hand.
+ * Equipos: every category with its teams (women's and men's apart), and the button to form
+ * one by hand.
  */
 export function TeamsPage() {
   const tournament = useOutletContext<Tournament>();
-  const { view, data, canEdit, selectCategory, addTeam, updateTeam, removeTeam, formLabelTeams } =
-    tournament;
-  const toast = useToast();
+  const { view, data, canEdit, selectCategory, addTeam, updateTeam, removeTeam } = tournament;
   const [open, setOpen] = useState<OpenModal>(null);
-  const [forming, setForming] = useState(false);
-  const [formed, setFormed] = useState<{ formed: number; warnings: string[] } | null>(null);
 
   // Only for a team competition (another modality chosen in the header goes to its groups).
   if (!isTeamCompetition(view.competition)) {
@@ -245,7 +222,6 @@ export function TeamsPage() {
   const { min, max, positions } = teamSize(system);
   const inGroups = teamsInGroups(data);
   const known = new Set(data.categories.map((c) => c.name));
-  const inTeam = new Set(data.teams.flatMap((team) => team.members.map((m) => m.id)));
   const divisions = teamDivisions(view.settings.divisions);
   const byRanking = (a: Team, b: Team) =>
     (participantRanking(b, positions) ?? -1) - (participantRanking(a, positions) ?? -1) ||
@@ -262,39 +238,11 @@ export function TeamsPage() {
             divisionOf(team.members.at(0)?.gender ?? null) === division,
         )
         .sort(byRanking),
-      waiting: data.players.filter(
-        (player) =>
-          player.modalities.team !== null &&
-          !inTeam.has(player.id) &&
-          player.category !== null &&
-          groupedCategoryOf(player.category) === category &&
-          divisionOf(player.gender) === division,
-      ),
     }));
     return { category, lists, total: lists.reduce((sum, list) => sum + list.teams.length, 0) };
   });
   const total = data.teams.length;
   const withTeams = cards.filter((card) => card.total > 0).length;
-  const waitingCodes = teamlessCodes(data.players, data.teams);
-
-  const formFromCodes = async () => {
-    setForming(true);
-    try {
-      const result = await formLabelTeams();
-      setFormed(result);
-      if (result.formed === 0 && result.warnings.length === 0) {
-        toast.success('Nada que formar', 'Todos los jugadores con código TEAM ya tienen equipo.');
-      }
-    } catch (failure) {
-      toast.error(
-        'No se pudieron formar los equipos',
-        failure instanceof ApiError ? failure.message : 'Ocurrió un error inesperado.',
-      );
-    } finally {
-      setForming(false);
-    }
-  };
-
   const sizeText = min === max ? String(min) : `${String(min)} a ${String(max)}`;
   return (
     <div className="page-stack">
@@ -306,25 +254,6 @@ export function TeamsPage() {
         {canEdit && (
           <div className="flex flex-wrap gap-2">
             <Button
-              variant="outlined"
-              disabled={forming || waitingCodes === 0}
-              title={
-                waitingCodes === 0
-                  ? 'No hay jugadores con código TEAM sin equipo.'
-                  : 'Forma los equipos de los códigos TEAM de la lista.'
-              }
-              onClick={() => {
-                void formFromCodes();
-              }}
-            >
-              {forming ? (
-                <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Tags className="size-4" aria-hidden="true" />
-              )}
-              Formar desde códigos
-            </Button>
-            <Button
               onClick={() => {
                 setOpen({ kind: 'add', category: view.competition.category });
               }}
@@ -335,41 +264,6 @@ export function TeamsPage() {
           </div>
         )}
       </SectionHeader>
-
-      {formed && (formed.formed > 0 || formed.warnings.length > 0) && (
-        <div
-          role="status"
-          className="flex flex-col gap-2 rounded-xl border border-white/10 bg-neutral-900/60 px-4 py-3 text-sm"
-        >
-          <div className="flex items-start justify-between gap-3">
-            <p className="text-neutral-200">
-              {formed.formed === 1
-                ? 'Se formó 1 equipo desde los códigos.'
-                : `Se formaron ${String(formed.formed)} equipos desde los códigos.`}
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setFormed(null);
-              }}
-              className={iconButtonClass}
-              aria-label="Cerrar aviso"
-            >
-              <X className="size-4" aria-hidden="true" />
-            </button>
-          </div>
-          {formed.warnings.length > 0 && (
-            <ul className="flex flex-col gap-1 text-amber-200">
-              {formed.warnings.map((warning) => (
-                <li key={warning} className="flex gap-2">
-                  <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                  {warning}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
 
       <div className="grid gap-4 xl:grid-cols-2">
         {cards.map(({ category, lists, total: count }) => (
@@ -444,19 +338,6 @@ export function TeamsPage() {
                         );
                       })}
                     </ol>
-                  )}
-                  {list.waiting.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1.5 border-t border-white/5 px-3 py-2">
-                      <span className="text-xs text-neutral-500">Con código y sin equipo:</span>
-                      {list.waiting.map((player) => (
-                        <span
-                          key={player.id}
-                          className="rounded-full bg-neutral-800 px-2 py-0.5 text-xs text-neutral-300"
-                        >
-                          {player.bib} {player.name} · {player.modalities.team}
-                        </span>
-                      ))}
-                    </div>
                   )}
                 </div>
               );

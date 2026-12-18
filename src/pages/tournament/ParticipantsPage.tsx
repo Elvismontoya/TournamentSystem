@@ -432,9 +432,14 @@ export function ParticipantsPage() {
     setDownloading(true);
     setDownloadError(null);
     downloadPlayers(
-      view.allPlayers,
-      settings.categories,
-      settings.divisions.includes('Mixto'),
+      {
+        players: view.allPlayers,
+        pairs: view.allPairs,
+        teams: view.allTeams,
+        categories: settings.categories,
+        modalities: settings.modalities,
+        mixed: settings.divisions.includes('Mixto'),
+      },
       `participantes-${view.id}.xlsx`,
     )
       .catch(() => {

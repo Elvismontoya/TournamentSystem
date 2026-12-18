@@ -123,7 +123,6 @@ function PairList({
           const seed = seedIds.indexOf(pair.id);
           const position = positionOf(pair);
           const outside = withoutBracket.some((candidate) => candidate.id === pair.id);
-          const label = 'label' in pair ? pair.label : null;
           return (
             <li key={pair.id} className="flex items-center gap-3 px-5 py-2.5 text-sm">
               <span
@@ -142,7 +141,6 @@ function PairList({
                   <span className="truncate text-neutral-100">{participantName(pair)}</span>
                   <span className="truncate text-xs text-neutral-500">
                     {participantDelegation(pair)}
-                    {label && ` · ${label}`}
                   </span>
                 </span>
               </span>
@@ -334,8 +332,8 @@ export function BracketsPage() {
           title={`Aún no hay ${noun.many}`}
           text={
             teams
-              ? 'Arma los equipos en Equipos, a mano o desde la columna TEAM de la lista. Con 1 o 2 equipos se juega la final directamente; con 3 o más, grupos y llaves.'
-              : `En ${view.competition.modality.toLowerCase()} no hay grupos: las parejas van directo a la llave. Ármalas en Parejas, a mano o desde las etiquetas DB/DX de la lista.`
+              ? 'Los equipos llegan con las planillas de las ligas, o ármalos a mano en Equipos. Con 1 o 2 equipos se juega la final directamente; con 3 o más, grupos y llaves.'
+              : `En ${view.competition.modality.toLowerCase()} no hay grupos: las parejas van directo a la llave. Llegan con las planillas de las ligas, o ármalas a mano en Parejas.`
           }
         >
           <ButtonLink to={noun.section} relative="path" variant="soft">

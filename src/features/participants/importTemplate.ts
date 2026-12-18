@@ -1,7 +1,7 @@
 // What the Excel files share: the leagues offered (the usual ones plus the tournament's), the
-// light-blue headers, lists to choose from, and the player list's columns (the downloaded list
-// of players, exportPlayers.ts). The registration template is registrationTemplate.ts. ExcelJS
-// (MIT) writes them; it is loaded only when a file is downloaded.
+// light-blue headers and lists to choose from. The registration template is
+// registrationTemplate.ts and the participant list exportPlayers.ts. ExcelJS (MIT) writes them;
+// it is loaded only when a file is downloaded.
 
 import type * as ExcelJS from 'exceljs';
 import type { Player } from '../../api/types.ts';
@@ -58,63 +58,8 @@ export const DEFAULT_LEAGUES: League[] = [
   { name: 'ZORROS', code: 'ZORROS' },
 ];
 
-/** Columns of the federation's spreadsheet, in the template's order. */
-export const HEADERS = [
-  'NUMBER',
-  'NOMBRE',
-  'LIGA',
-  'CÓDIGO',
-  'GÉNERO',
-  'RK_POINTS',
-  'IND',
-  'DB',
-  'DX',
-  'TEAM',
-  // The player's own category (the import also reads it as CATEG); the others take an X.
-  'CATEGORÍA PROPIA DEL JUGADOR',
-] as const;
-/** Widths (in characters), narrow: the headers wrap ("CATEGORÍA PROPIA / DEL JUGADOR"). */
-const WIDTHS = [10, 30, 17, 11, 9, 12, 5, 6, 6, 7, 17];
-/** Columns centered (short values: F/M, X, DF1, 101, U15). */
-const CENTERED: readonly string[] = [
-  'CÓDIGO',
-  'GÉNERO',
-  'RK_POINTS',
-  'IND',
-  'DB',
-  'DX',
-  'TEAM',
-  'CATEGORÍA PROPIA DEL JUGADOR',
-];
-/** A category column, as wide as its title ("U11", "MAYORES"): it only holds an X. */
-const signUpWidth = (header: string) => Math.max(6, header.length + 3);
-
 export const LIGHT_BLUE = 'FFBDD7EE';
-/** The own category's header: a stronger blue, apart from the categories with an X. */
-const OWN_CATEGORY_BLUE = 'FF9BC2E6';
 export const BORDER_GRAY = 'FF9DB3C8';
-
-/**
- * A sheet of players (the template's, the example's, the downloaded list's) with `signUps`
- * category columns after the template's: narrow columns, the short ones centered, the
- * header wrapped in two lines and the own category's in a stronger blue. Call it once its
- * rows are added (the cells already there are centered too).
- */
-export function stylePlayerSheet(sheet: ExcelJS.Worksheet, signUps: string[]) {
-  const centered = [
-    ...HEADERS.flatMap((header, index) => (CENTERED.includes(header) ? [index + 1] : [])),
-    ...signUps.map((_, index) => HEADERS.length + index + 1),
-  ];
-  for (const column of centered) {
-    sheet.getColumn(column).alignment = { vertical: 'middle', horizontal: 'center' };
-  }
-  styleHeader(sheet, [...WIDTHS, ...signUps.map(signUpWidth)], 32);
-  sheet.getCell(1, HEADERS.length).fill = {
-    type: 'pattern',
-    pattern: 'solid',
-    fgColor: { argb: OWN_CATEGORY_BLUE },
-  };
-}
 
 /**
  * The template's leagues: the usual ones and the tournament's, each once (compared ignoring

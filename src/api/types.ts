@@ -6,15 +6,9 @@ export type Gender = 'F' | 'M';
 /** Division by gender ("rama"): men's, women's, or mixed (both together). */
 export type Division = 'Masculino' | 'Femenino' | 'Mixto';
 
-/**
- * What each player plays. Doubles, mixed doubles and teams hold the code shared by the
- * partners/teammates ("DF1", "DX2", "201"); null = doesn't play it.
- */
+/** What each player plays on their own: Individual (or not: only doubles or teams). */
 export interface PlayerModalities {
   individual: boolean;
-  doubles: string | null;
-  mixed: string | null;
-  team: string | null;
 }
 
 export interface Player {
@@ -60,8 +54,6 @@ export interface Pair {
   id: string;
   modality: PairModality;
   category: string;
-  /** Its label in the federation's list ("DM1", "DX2"); null when made by hand. */
-  label: string | null;
   members: [Player, Player];
 }
 
@@ -73,8 +65,6 @@ export interface Team {
   id: string;
   modality: typeof TEAM_MODALITY;
   category: string;
-  /** Its code in the federation's list (column TEAM, "101"); null when made by hand. */
-  label: string | null;
   /** "ANTIOQUIA", or "ANTIOQUIA 2" when the delegation has more than one in its competition. */
   name: string;
   members: Player[];
@@ -126,10 +116,10 @@ export function participantName(participant: Participant): string {
 
 /**
  * Nr. of a player, or of both players of a pair ("12 / 15"): pairs have no Nr. of their own.
- * A team has none either: its code ("101"), or nothing.
+ * A team has none either.
  */
 export function participantBib(participant: Participant): string {
-  if (isTeam(participant)) return participant.label ?? '';
+  if (isTeam(participant)) return '';
   return playersOf(participant)
     .map((player) => String(player.bib))
     .join(' / ');

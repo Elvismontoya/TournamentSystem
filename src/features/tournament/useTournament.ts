@@ -88,8 +88,6 @@ export interface Tournament {
   updatePair: (pairId: string, playerIds: [string, string], category?: string) => Promise<void>;
   /** Separates a pair. Throws ApiError (it is in a drawn bracket). */
   removePair: (pairId: string) => Promise<void>;
-  /** Forms the pairs of the saved DB/DX labels. Throws ApiError. */
-  formLabelPairs: () => Promise<{ formed: number; warnings: string[] }>;
   /**
    * A team made by hand, in the category chosen (default: the oldest of its players' own ones).
    * Throws ApiError (genders, already in a team, too few players…) for the form.
@@ -99,8 +97,6 @@ export interface Tournament {
   updateTeam: (teamId: string, playerIds: string[], category?: string) => Promise<void>;
   /** Dissolves a team. Throws ApiError (it is in its groups). */
   removeTeam: (teamId: string) => Promise<void>;
-  /** Forms the teams of the saved TEAM codes. Throws ApiError. */
-  formLabelTeams: () => Promise<{ formed: number; warnings: string[] }>;
   /** What importing the leagues' registration files would do (nothing is saved). */
   previewSheets: (files: SheetFile[]) => Promise<SheetImport>;
   /** Imports them. Throws ApiError (with one detail per problem). */
@@ -587,31 +583,11 @@ export function useTournament(
       updatePair: (pairId, playerIds, pairCategory) =>
         mutate(() => tournamentsApi.updatePair(id, pairId, playerIds, pairCategory)),
       removePair: (pairId) => mutate(() => tournamentsApi.removePair(id, pairId)),
-      formLabelPairs: async () => {
-        const result = { formed: 0, warnings: [] as string[] };
-        await mutate(async () => {
-          const response = await tournamentsApi.formLabelPairs(id);
-          result.formed = response.formed;
-          result.warnings = response.warnings;
-          return response.view;
-        });
-        return result;
-      },
       addTeam: (playerIds, teamCategory) =>
         mutate(async () => (await tournamentsApi.addTeam(id, playerIds, teamCategory)).view),
       updateTeam: (teamId, playerIds, teamCategory) =>
         mutate(() => tournamentsApi.updateTeam(id, teamId, playerIds, teamCategory)),
       removeTeam: (teamId) => mutate(() => tournamentsApi.removeTeam(id, teamId)),
-      formLabelTeams: async () => {
-        const result = { formed: 0, warnings: [] as string[] };
-        await mutate(async () => {
-          const response = await tournamentsApi.formLabelTeams(id);
-          result.formed = response.formed;
-          result.warnings = response.warnings;
-          return response.view;
-        });
-        return result;
-      },
       previewSheets: (files) => tournamentsApi.previewSheets(id, files),
       importSheets: async (files) => {
         // What was imported (the counts), besides the new view.

@@ -39,13 +39,6 @@ export function teamsInGroups(data: TournamentData): Set<string> {
   return ids;
 }
 
-/** Players with a TEAM code (from the list) who are in no team yet. */
-export function teamlessCodes(players: Player[], teams: Team[]): number {
-  const inTeam = new Set(teams.flatMap((team) => team.members.map((member) => member.id)));
-  return players.filter((player) => player.modalities.team !== null && !inTeam.has(player.id))
-    .length;
-}
-
 /** What is wrong with these players as a team (as the server checks it), or null. */
 export function teamProblem(system: TeamSystem, players: Player[]): string | null {
   const { min, max } = teamSize(system);

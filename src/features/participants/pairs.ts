@@ -1,6 +1,6 @@
 // Pairs of doubles and mixed doubles: how they are named and where they are.
 
-import type { Pair, PairModality, Player, TournamentData } from '../../api/types.ts';
+import type { Pair, Player, TournamentData } from '../../api/types.ts';
 import { CATEGORIES, FREE_CATEGORY } from '../../constants/catalog.ts';
 
 /** "Dobles femenino · U13", "Dobles mixtos · U15". */
@@ -67,18 +67,4 @@ export function pairsInBracket(data: TournamentData): Set<string> {
     }
   }
   return ids;
-}
-
-/** Players with a DB or DX label (from the list) who have no pair in that modality yet. */
-export function unpairedLabels(players: Player[], pairs: Pair[]): number {
-  const paired = (modality: PairModality, player: Player) =>
-    pairs.some(
-      (pair) =>
-        pair.modality === modality && pair.members.some((member) => member.id === player.id),
-    );
-  return players.filter(
-    (player) =>
-      (player.modalities.doubles !== null && !paired('Dobles', player)) ||
-      (player.modalities.mixed !== null && !paired('Dobles mixtos', player)),
-  ).length;
 }

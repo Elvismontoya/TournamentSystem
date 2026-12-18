@@ -560,7 +560,6 @@ function sideParticipant(
     id: ids.join('+'),
     modality: 'Dobles',
     category: team.category,
-    label: null,
     members: [first, second],
   };
   return pair;
