@@ -149,9 +149,9 @@ const RANKING_SHOWN = 8;
 
 /** The podium's medals: gold, silver and bronze (both third places). */
 const MEDALS: Partial<Record<number, string>> = {
-  1: 'bg-court-gold text-white',
-  2: 'bg-court-silver text-white',
-  3: 'bg-court-bronze text-white',
+  1: 'bg-court-gold text-court-ink',
+  2: 'bg-court-silver text-court-ink',
+  3: 'bg-court-bronze text-court-ink',
 };
 
 /** The final ranking: each place (shared ones "5 a 8", the podium with its medal) and how far they went. */

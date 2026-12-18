@@ -75,12 +75,14 @@
   --color-court-blue: #1652c4;
   --color-court-deep: #0b2f73;
   --color-court-ball: #f2610c;
+  /* The ball's orange dark enough to carry white text (5.2:1). */
+  --color-court-ball-deep: #c2410c;
   --color-court-win: #0b7f55;
   --color-court-win-soft: #e2f4ec;
   /* A champion's trophy and the medals of the podium. */
   --color-court-gold: #c98a00;
   --color-court-silver: #8a97a8;
-  --color-court-bronze: #b0642a;
+  --color-court-bronze: #c7804a;
 
   --font-sans: 'Host Grotesk', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Host Grotesk', ui-sans-serif, system-ui, sans-serif;

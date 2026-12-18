@@ -36,6 +36,10 @@ export function CompetitionBar({
   const chips = useCenterChosen<HTMLDivElement>(current.name);
   return (
     <div className="sticky top-0 z-10 -mx-4 flex flex-col gap-2.5 border-b border-court-line bg-court-bg/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+      {/* The page's own heading, for screen readers: the groups and rounds below are its h3s. */}
+      <h2 className="sr-only">
+        {current.modality}, {chipLabel(current)}
+      </h2>
       {modalities.length > 1 && (
         <div
           role="group"

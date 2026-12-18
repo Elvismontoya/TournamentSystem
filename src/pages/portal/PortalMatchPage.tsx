@@ -317,7 +317,7 @@ export function PortalMatchPage() {
         <div className="-mt-4 flex flex-col gap-2 sm:flex-row">
           <Link
             to={tablePath(code, table)}
-            className="group flex flex-1 items-center gap-3 rounded-2xl bg-court-ball px-5 py-4 text-white transition-colors hover:bg-court-ball/90"
+            className="group flex flex-1 items-center gap-3 rounded-2xl bg-court-ball-deep px-5 py-4 text-white transition-colors hover:bg-court-ball-deep/90"
           >
             <span className="min-w-0 flex-1">
               <span className="block font-semibold">Se está jugando en la Mesa {table}</span>

@@ -27,7 +27,7 @@ export function ScoreTile({
   const changes = useChangeCount(value);
   const tones = {
     blue: 'bg-court-deep text-white',
-    ball: 'bg-court-ball text-white',
+    ball: 'bg-court-ball-deep text-white',
     light: 'bg-court-bg text-court-ink',
     win: 'bg-court-win text-white',
   };
@@ -63,7 +63,7 @@ export function LiveMark({
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
-        inverse ? 'bg-white text-court-ball' : 'bg-court-ball text-white'
+        inverse ? 'bg-white text-court-ball-deep' : 'bg-court-ball-deep text-white'
       }`}
     >
       <span className="relative flex size-2">
