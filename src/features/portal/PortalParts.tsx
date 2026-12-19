@@ -190,6 +190,11 @@ export function PortalPhoto({
         aria-hidden="true"
         decoding="async"
         loading={lazy ? 'lazy' : undefined}
+        // Already in the cache (the card seen in the list): shown at once, so a view
+        // transition into this header finds the photo there.
+        ref={(img) => {
+          if (img?.complete) img.dataset.loaded = '';
+        }}
         onLoad={(event) => {
           event.currentTarget.dataset.loaded = '';
         }}

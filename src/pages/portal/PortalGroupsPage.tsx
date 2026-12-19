@@ -11,6 +11,7 @@ import {
 } from '../../api/types.ts';
 import { CompetitionBar } from '../../features/portal/CompetitionBar.tsx';
 import { scheduleText, setsText, sideOf } from '../../features/portal/format.ts';
+import { growInto, MATCH_HERO } from '../../features/portal/heroTransition.ts';
 import { matchPath, scrollToSpot } from '../../features/portal/links.ts';
 import { LiveMark, PortalEmpty, SideName } from '../../features/portal/PortalParts.tsx';
 import { useCompetition, usePortal } from '../../features/portal/usePortal.ts';
@@ -43,6 +44,8 @@ function MatchLine({
     <li>
       <Link
         to={to}
+        viewTransition
+        onClick={growInto(MATCH_HERO)}
         className="flex flex-col gap-1.5 px-4 py-3 transition-colors hover:bg-court-raise active:bg-court-raise focus-visible:bg-court-raise"
       >
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-sm">

@@ -13,7 +13,9 @@ import {
   PortalPhoto,
   PortalSection,
 } from '../../features/portal/PortalParts.tsx';
+import { cachedListing, keepListing } from '../../features/portal/portalCache.ts';
 import { PortalTopBar } from '../../features/portal/PortalTopBar.tsx';
+import { transitionName } from '../../features/navigation/viewTransition.ts';
 import { usePortalPage } from '../../features/portal/usePortalPage.ts';
 
 /** The list is read again every minute (tables go on air, tournaments finish). */
@@ -42,7 +44,8 @@ const SECTIONS: { when: When; title: string }[] = [
 
 /**
  * One tournament of the list: a photo of its sport (grey once it is over), what it is, when and
- * where, and its categories.
+ * where, and its categories. Opening it, the card grows into the tournament's header (a view
+ * transition: both carry the same name), and going back to the list shrinks it into its card.
  */
 function TournamentCard({ tournament, over }: { tournament: PublicListing; over: boolean }) {
   const dates = datesText(tournament.startDate, tournament.endDate);
@@ -51,7 +54,9 @@ function TournamentCard({ tournament, over }: { tournament: PublicListing; over:
   return (
     <Link
       to={publicPath(tournament.code)}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-court-line bg-court-surface transition-[border-color,box-shadow,translate] duration-200 hover:-translate-y-0.5 hover:border-court-blue/50 hover:shadow-[0_18px_40px_-20px_rgb(47_91_255/0.5)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-court-blue"
+      viewTransition
+      style={{ viewTransitionName: transitionName('torneo', tournament.code) }}
+      className="portal-hero group flex flex-col overflow-hidden rounded-2xl border border-court-line bg-court-surface transition-[border-color,box-shadow,translate] duration-200 hover:-translate-y-0.5 hover:border-court-blue/50 hover:shadow-[0_18px_40px_-20px_rgb(47_91_255/0.5)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-court-blue"
     >
       <div className="relative isolate flex h-24 items-end justify-between gap-2 p-3">
         <PortalPhoto src={sportPhotoFor(tournament.sport, tournament.code)} faded={over} lazy />
@@ -122,7 +127,8 @@ function TournamentCard({ tournament, over }: { tournament: PublicListing; over:
  */
 export function PublicTournamentsPage() {
   usePortalPage(`Resultados en vivo · ${SITE_NAME}`);
-  const [list, setList] = useState<PublicListing[] | null>(null);
+  // The list as last read shows at once (coming back from a tournament), and is read again.
+  const [list, setList] = useState<PublicListing[] | null>(cachedListing);
   const [error, setError] = useState<string | null>(null);
   const [params, setParams] = useSearchParams();
   const query = params.get('q') ?? '';
@@ -134,6 +140,7 @@ export function PublicTournamentsPage() {
       publicApi.tournaments().then(
         (loaded) => {
           if (!active) return;
+          keepListing(loaded);
           setList(loaded);
           setError(null);
         },

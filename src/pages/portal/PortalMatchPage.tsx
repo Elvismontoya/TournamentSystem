@@ -10,6 +10,7 @@ import {
 } from '../../api/types.ts';
 import { sportPhotoFor } from '../../components/ui/photos.ts';
 import { competitionLabel, scheduleText, setsText, sideOf } from '../../features/portal/format.ts';
+import { MATCH_HERO } from '../../features/portal/heroTransition.ts';
 import { playerPath, stageLink, tablePath, watchUrl } from '../../features/portal/links.ts';
 import {
   tournamentMatches,
@@ -272,7 +273,11 @@ export function PortalMatchPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <header className="relative isolate flex flex-col gap-4 overflow-hidden rounded-2xl border border-court-line p-5 text-white sm:p-6">
+      {/* The row tapped grows into it (heroTransition). */}
+      <header
+        style={{ viewTransitionName: MATCH_HERO }}
+        className="portal-hero relative isolate flex flex-col gap-4 overflow-hidden rounded-2xl border border-court-line p-5 text-white sm:p-6"
+      >
         <PortalPhoto src={sportPhotoFor(data.settings.sport, code)} />
         <span
           aria-hidden="true"

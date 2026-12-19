@@ -12,6 +12,7 @@ import {
   Radio,
   RotateCw,
 } from 'lucide-react';
+import type { ReactNode } from 'react';
 import {
   Link,
   NavLink,
@@ -23,7 +24,9 @@ import {
 } from 'react-router-dom';
 import { PUBLIC_HOME, publicPath } from '../../api/public.ts';
 import { sportPhotoFor } from '../../components/ui/photos.ts';
+import { transitionName } from '../../features/navigation/viewTransition.ts';
 import { datesText } from '../../features/portal/format.ts';
+import { listedTournament } from '../../features/portal/portalCache.ts';
 import {
   CourtRally,
   LiveMark,
@@ -52,6 +55,7 @@ function BackToList({ inverse = false }: { inverse?: boolean }) {
   return (
     <Link
       to={PUBLIC_HOME}
+      viewTransition
       className={`inline-flex items-center gap-1 text-sm underline-offset-4 hover:underline ${
         inverse ? 'text-white/85 hover:text-white' : 'text-court-accent'
       }`}
@@ -59,6 +63,102 @@ function BackToList({ inverse = false }: { inverse?: boolean }) {
       <ChevronLeft className="size-4" aria-hidden="true" />
       Todos los torneos
     </Link>
+  );
+}
+
+/**
+ * A tournament's header: the sport's photo darkened into the page, when and where, whether a
+ * table is playing, and the name over the table's white line (in tenis de mesa a ball crosses
+ * it). It carries the name its card in the list carries, so the card grows into it (index.css,
+ * portal-hero). Also drawn while the tournament loads, with what the list said of it.
+ */
+function PortalHeader({
+  code,
+  name,
+  sport,
+  dates,
+  location,
+  playing,
+  home,
+  back,
+  aside,
+}: {
+  code: string;
+  name: string;
+  sport: string;
+  dates: string | null;
+  location: string;
+  playing: number;
+  /** Inicio: the name at its biggest, with `aside` beside it. */
+  home: boolean;
+  /** Where the top bar's «Volver» goes when the page was opened straight. */
+  back: string;
+  aside?: ReactNode;
+}) {
+  const meta = [
+    { icon: Trophy, text: sport },
+    dates && { icon: CalendarDays, text: dates },
+    location && { icon: MapPin, text: location },
+  ].filter((part) => Boolean(part)) as { icon: LucideIcon; text: string }[];
+  const tableTennis = sport.toLocaleLowerCase('es').includes('mesa');
+  return (
+    <header
+      style={{ viewTransitionName: transitionName('torneo', code) }}
+      className="portal-hero relative isolate overflow-hidden text-white"
+    >
+      <PortalPhoto src={sportPhotoFor(sport, code)} />
+      {/* Dark over the photo, melting into the page at the bottom; a glow of the brand's
+          blue behind the name. */}
+      <span
+        aria-hidden="true"
+        className="absolute inset-0 -z-10 bg-linear-to-b from-court-bg/70 via-court-bg/55 to-court-bg"
+      />
+      <span
+        aria-hidden="true"
+        className="absolute -top-24 -left-24 -z-10 size-[28rem] rounded-full bg-court-blue/25 blur-3xl"
+      />
+      <PortalTopBar fallback={back} />
+      <div className="mx-auto max-w-6xl px-4 pt-3 sm:px-6">
+        <BackToList inverse />
+      </div>
+      <div className="mx-auto max-w-6xl px-4 pt-5 pb-8 sm:px-6 sm:pt-8 sm:pb-10">
+        <div
+          className={`grid gap-6 ${home ? 'lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-end lg:gap-10' : ''}`}
+        >
+          {/* The name stands on the table's white edge line; in tenis de mesa the ball
+              crosses the page bouncing on it. */}
+          <div className="relative overflow-hidden border-b-2 border-white/70 pb-4">
+            {tableTennis && <CourtRally />}
+            <ul className="relative flex flex-wrap gap-2 text-xs font-semibold">
+              {meta.map(({ icon: Icon, text }) => (
+                <li
+                  key={text}
+                  className="flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-white/90 ring-1 ring-white/15 backdrop-blur-md"
+                >
+                  <Icon className="size-3.5" aria-hidden="true" />
+                  {text}
+                </li>
+              ))}
+              {playing > 0 && (
+                <li>
+                  <LiveMark
+                    text={`${String(playing)} ${playing === 1 ? 'mesa' : 'mesas'} en juego`}
+                  />
+                </li>
+              )}
+            </ul>
+            <h1
+              className={`relative mt-4 font-poster leading-[0.92] tracking-wide text-balance break-words uppercase ${
+                home ? 'text-[clamp(2.75rem,7vw,5.5rem)]' : 'text-[clamp(2.25rem,5vw,3.75rem)]'
+              }`}
+            >
+              {name}
+            </h1>
+          </div>
+          {aside}
+        </div>
+      </div>
+    </header>
   );
 }
 
@@ -85,13 +185,29 @@ export function PortalLayout() {
   );
 
   if (state.status !== 'ready') {
+    // Coming from the list, its card already said what the tournament is: its header shows
+    // at once (and the card grows into it); opened straight (a QR), a plain dark bar.
+    const listed = state.status === 'loading' ? listedTournament(code) : null;
     return (
       <div className="min-h-svh bg-court-bg text-court-ink">
-        <div className="bg-court-blue pb-3">
-          <PortalTopBar fallback={PUBLIC_HOME} />
-        </div>
+        {listed ? (
+          <PortalHeader
+            code={code}
+            name={listed.name}
+            sport={listed.sport}
+            dates={datesText(listed.startDate, listed.endDate)}
+            location={listed.location}
+            playing={listed.onAir}
+            home={home}
+            back={back}
+          />
+        ) : (
+          <div className="pb-3">
+            <PortalTopBar fallback={PUBLIC_HOME} />
+          </div>
+        )}
         <div className="mx-auto max-w-3xl px-4 py-6">
-          <BackToList />
+          {!listed && <BackToList />}
           <div className="mt-8">
             {state.status === 'loading' && <PortalLoading label="Cargando el torneo…" />}
             {state.status === 'gone' && (
@@ -122,12 +238,6 @@ export function PortalLayout() {
   const { data, boards } = portal;
   const playing = boards.filter((board) => board.current && !board.current.state.finished).length;
   const dates = datesText(data.settings.startDate, data.settings.endDate);
-  const meta = [
-    { icon: Trophy, text: data.settings.sport },
-    dates && { icon: CalendarDays, text: dates },
-    data.settings.location && { icon: MapPin, text: data.settings.location },
-  ].filter((part) => Boolean(part)) as { icon: LucideIcon; text: string }[];
-  const tableTennis = data.settings.sport.toLocaleLowerCase('es').includes('mesa');
   const competition = params.get('c');
   const target = (tab: string) => ({
     pathname: tab === '' ? publicPath(code) : `${publicPath(code)}/${tab}`,
@@ -136,60 +246,17 @@ export function PortalLayout() {
 
   return (
     <div className="min-h-svh bg-court-bg text-court-ink">
-      <header className="relative isolate overflow-hidden text-white">
-        <PortalPhoto src={sportPhotoFor(data.settings.sport, code)} />
-        {/* Dark over the photo, melting into the page at the bottom; a glow of the brand's
-            blue behind the name. */}
-        <span
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-linear-to-b from-court-bg/70 via-court-bg/55 to-court-bg"
-        />
-        <span
-          aria-hidden="true"
-          className="absolute -top-24 -left-24 -z-10 size-[28rem] rounded-full bg-court-blue/25 blur-3xl"
-        />
-        <PortalTopBar fallback={back} />
-        <div className="mx-auto max-w-6xl px-4 pt-3 sm:px-6">
-          <BackToList inverse />
-        </div>
-        <div className="mx-auto max-w-6xl px-4 pt-5 pb-8 sm:px-6 sm:pt-8 sm:pb-10">
-          <div
-            className={`grid gap-6 ${home ? 'lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-end lg:gap-10' : ''}`}
-          >
-            {/* The name stands on the table's white edge line; in tenis de mesa the ball
-                crosses the page bouncing on it. */}
-            <div className="relative overflow-hidden border-b-2 border-white/70 pb-4">
-              {tableTennis && <CourtRally />}
-              <ul className="relative flex flex-wrap gap-2 text-xs font-semibold">
-                {meta.map(({ icon: Icon, text }) => (
-                  <li
-                    key={text}
-                    className="flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-white/90 ring-1 ring-white/15 backdrop-blur-md"
-                  >
-                    <Icon className="size-3.5" aria-hidden="true" />
-                    {text}
-                  </li>
-                ))}
-                {playing > 0 && (
-                  <li>
-                    <LiveMark
-                      text={`${String(playing)} ${playing === 1 ? 'mesa' : 'mesas'} en juego`}
-                    />
-                  </li>
-                )}
-              </ul>
-              <h1
-                className={`relative mt-4 font-poster leading-[0.92] tracking-wide text-balance break-words uppercase ${
-                  home ? 'text-[clamp(2.75rem,7vw,5.5rem)]' : 'text-[clamp(2.25rem,5vw,3.75rem)]'
-                }`}
-              >
-                {data.name}
-              </h1>
-            </div>
-            {home && <PlayerFinder code={code} players={data.players} />}
-          </div>
-        </div>
-      </header>
+      <PortalHeader
+        code={code}
+        name={data.name}
+        sport={data.settings.sport}
+        dates={dates}
+        location={data.settings.location}
+        playing={playing}
+        home={home}
+        back={back}
+        aside={home && <PlayerFinder code={code} players={data.players} />}
+      />
 
       {/* The tabs, on a computer: they stay at the top while the page scrolls. */}
       <nav
@@ -202,6 +269,7 @@ export function PortalLayout() {
               key={label}
               to={target(to)}
               end={to === ''}
+              viewTransition
               className={({ isActive }) =>
                 `relative flex items-center gap-2 px-4 py-3.5 text-sm font-semibold transition-colors ${
                   isActive ? 'text-court-ink' : 'text-court-muted hover:text-court-ink'
@@ -242,6 +310,7 @@ export function PortalLayout() {
             key={label}
             to={target(to)}
             end={to === ''}
+            viewTransition
             className={({ isActive }) =>
               `relative flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold active:bg-court-raise ${
                 isActive ? 'text-court-ink' : 'text-court-muted'

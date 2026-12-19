@@ -4,6 +4,7 @@ import type { Side } from '../../api/broadcast.ts';
 import { competitionLabel, dayText, sideOf } from './format.ts';
 import { matchPath, watchUrl } from './links.ts';
 import type { MatchSide, PortalMatch } from './matches.ts';
+import { growInto, MATCH_HERO } from './heroTransition.ts';
 import { usePortal } from './usePortal.ts';
 
 /**
@@ -128,8 +129,11 @@ export function MatchRow({
       {live && (
         <span aria-hidden="true" className="absolute inset-y-0 left-0 w-0.5 bg-court-ball" />
       )}
+      {/* Tapped, the row grows into the match's header (heroTransition). */}
       <Link
         to={matchPath(code, match.key)}
+        viewTransition
+        onClick={growInto(MATCH_HERO)}
         className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-court-raise focus-visible:bg-court-raise active:bg-court-raise"
       >
         {/* How it is: live, over, or when and where. */}

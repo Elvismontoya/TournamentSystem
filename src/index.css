@@ -927,6 +927,42 @@ dialog[open]::backdrop {
 }
 
 /*
+ * The public pages (html.portal-page) change by view transitions too: the page crossfades (the
+ * old one leaves quicker than the new one comes), and what was tapped grows into the page it
+ * opens (portal-hero: a tournament's card into its header, a match's row into the match's
+ * header; back to the list, the header shrinks into its card). The curve settles without
+ * bouncing, like a spring with no overshoot; both pictures fill the moving box (cropped), so
+ * the card's photo and the header's blend while it grows. Under reduced motion it all just
+ * changes (below).
+ */
+.portal-hero {
+  view-transition-class: portal-hero;
+}
+html.portal-page::view-transition-old(root) {
+  animation: fade-out 150ms ease-out both;
+}
+html.portal-page::view-transition-new(root) {
+  animation: fade-in 260ms var(--ease-out-soft) both;
+}
+::view-transition-group(*.portal-hero) {
+  overflow: clip;
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+::view-transition-old(*.portal-hero),
+::view-transition-new(*.portal-hero) {
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+::view-transition-old(*.portal-hero) {
+  animation: fade-out 220ms ease-out both;
+}
+::view-transition-new(*.portal-hero) {
+  animation: fade-in 300ms var(--ease-out-soft) both;
+}
+
+/*
  * Standings (Grupos, Clasificación) show what changed since they were last seen (see
  * seenStandings): a row whose place changed blinks once; in the final ranking the rows that
  * moved also slide from their old line (--shift lines away, one row height each); a group row

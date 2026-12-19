@@ -5,6 +5,7 @@ import { ApiError } from '../../api/client.ts';
 import { publicApi, type PublicTournament } from '../../api/public.ts';
 import type { CategoryView } from '../../api/types.ts';
 import { matchKeyOf } from './format.ts';
+import { cachedTournament, keepTournament } from './portalCache.ts';
 
 /** A tournament's public page: what every tab of it reads. */
 export interface Portal {
@@ -44,11 +45,14 @@ function liveTablesOf(boards: BoardView[]): Map<string, number> {
 
 /**
  * A tournament's public page by its code: the tournament and its tables' scoreboards, read
- * again every 30 seconds and whenever the page comes back to the front (a phone unlocked).
+ * again every 30 seconds and whenever the page comes back to the front (a phone unlocked). A
+ * tournament already seen while the page is open shows at once, as last read, and is read again.
  */
 export function usePortalData(code: string): PortalState {
-  const [data, setData] = useState<PublicTournament | null>(null);
-  const [boards, setBoards] = useState<BoardView[]>([]);
+  const [data, setData] = useState<PublicTournament | null>(
+    () => cachedTournament(code)?.data ?? null,
+  );
+  const [boards, setBoards] = useState<BoardView[]>(() => cachedTournament(code)?.boards ?? []);
   const [updatedAt, setUpdatedAt] = useState(() => new Date());
   const [failure, setFailure] = useState<{ gone: boolean; message: string } | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -59,6 +63,7 @@ export function usePortalData(code: string): PortalState {
       Promise.all([publicApi.tournament(code), publicApi.boards(code)]).then(
         ([tournament, tables]) => {
           if (!active) return;
+          keepTournament(code, tournament, tables);
           setData(tournament);
           setBoards(tables);
           setUpdatedAt(new Date());
