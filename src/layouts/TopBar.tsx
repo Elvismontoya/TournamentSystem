@@ -96,7 +96,9 @@ export function TopBar({ onLogin, onCreate, onLogout }: Readonly<TopBarProps>) {
   return (
     <header
       className={`sticky top-0 z-20 transition-[background-color,box-shadow] duration-300 ${
-        scrolled ? 'bg-canvas/85 shadow-lg shadow-black/25 backdrop-blur-xl' : 'bg-transparent'
+        scrolled
+          ? 'edge-fade bg-canvas/85 backdrop-blur-xl [--edge:rgb(15_20_48/0.85)]'
+          : 'bg-transparent'
       }`}
     >
       <div className="page-container flex h-16 items-center gap-3">
@@ -294,41 +296,41 @@ function MobileMenu({
         )}
       </button>
 
-      {open && (
-        <div
-          id="menu-secciones"
-          className="absolute inset-x-0 top-full animate-pop border-b border-white/10 bg-canvas/95 shadow-2xl shadow-black/50 backdrop-blur-xl"
-        >
-          <ul className="page-container flex flex-col gap-1 py-3">
-            {SECTIONS.map(({ id, label }) => (
-              <li key={id}>
-                <SectionLink id={id} label={label} active={active === id} onClick={close} block />
-              </li>
-            ))}
-            <li>
-              <ResultsLink onClick={close} block />
+      {/* Always here, hidden when closed: it unfolds from under the bar and folds back. */}
+      <div
+        id="menu-secciones"
+        data-closed={open ? undefined : ''}
+        className="popover-surface absolute inset-x-0 top-full z-10 origin-top border-b border-white/10 bg-canvas/95 shadow-2xl shadow-black/50 backdrop-blur-xl"
+      >
+        <ul className="page-container flex flex-col gap-1 py-3">
+          {SECTIONS.map(({ id, label }) => (
+            <li key={id}>
+              <SectionLink id={id} label={label} active={active === id} onClick={close} block />
             </li>
-            {showMine && (
-              <li className="mt-1 border-t border-white/10 pt-2 sm:hidden">
-                <NavLink
-                  to="/mis-torneos"
-                  onClick={close}
-                  className={({ isActive }) =>
-                    `${pill} w-full rounded-xl py-3 ${
-                      isActive
-                        ? 'bg-white/10 text-white'
-                        : 'text-neutral-300 hover:bg-white/5 hover:text-white'
-                    }`
-                  }
-                >
-                  <span className="size-1.5 rounded-full bg-secondary-400" aria-hidden="true" />
-                  Mis torneos
-                </NavLink>
-              </li>
-            )}
-          </ul>
-        </div>
-      )}
+          ))}
+          <li>
+            <ResultsLink onClick={close} block />
+          </li>
+          {showMine && (
+            <li className="mt-1 border-t border-white/10 pt-2 sm:hidden">
+              <NavLink
+                to="/mis-torneos"
+                onClick={close}
+                className={({ isActive }) =>
+                  `${pill} w-full rounded-xl py-3 ${
+                    isActive
+                      ? 'bg-white/10 text-white'
+                      : 'text-neutral-300 hover:bg-white/5 hover:text-white'
+                  }`
+                }
+              >
+                <span className="size-1.5 rounded-full bg-secondary-400" aria-hidden="true" />
+                Mis torneos
+              </NavLink>
+            </li>
+          )}
+        </ul>
+      </div>
     </div>
   );
 }

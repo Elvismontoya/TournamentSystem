@@ -84,39 +84,39 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
         {initials(user.name)}
       </button>
 
-      {open && (
-        <div
-          role="menu"
-          aria-label="Cuenta"
-          className="absolute right-0 mt-2 w-56 animate-pop overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/95 py-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl"
-        >
-          <div className="border-b border-white/10 px-4 py-3">
-            <p className="truncate font-display text-sm font-medium text-white">{user.name}</p>
-            <p className="truncate text-xs text-neutral-500">{user.email}</p>
-          </div>
-          {items.map(({ label, icon: Icon, soon, onSelect, danger }) => (
-            <button
-              key={label}
-              type="button"
-              role="menuitem"
-              disabled={soon}
-              onClick={() => {
-                setOpen(false);
-                onSelect?.();
-              }}
-              className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors disabled:cursor-not-allowed ${
-                danger
-                  ? 'text-red-300 hover:bg-red-500/10'
-                  : 'text-neutral-200 hover:bg-neutral-800 disabled:text-neutral-500 disabled:hover:bg-transparent'
-              }`}
-            >
-              <Icon className="size-4 shrink-0" aria-hidden="true" />
-              <span className="flex-1">{label}</span>
-              {soon && <span className="text-[11px] text-neutral-500">Próximamente</span>}
-            </button>
-          ))}
+      {/* Always here, hidden when closed: it grows from the button and goes back into it. */}
+      <div
+        role="menu"
+        aria-label="Cuenta"
+        data-closed={open ? undefined : ''}
+        className="popover-surface absolute right-0 z-30 mt-2 w-56 origin-top-right overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/95 py-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl"
+      >
+        <div className="border-b border-white/10 px-4 py-3">
+          <p className="truncate font-display text-sm font-medium text-white">{user.name}</p>
+          <p className="truncate text-xs text-neutral-500">{user.email}</p>
         </div>
-      )}
+        {items.map(({ label, icon: Icon, soon, onSelect, danger }) => (
+          <button
+            key={label}
+            type="button"
+            role="menuitem"
+            disabled={soon}
+            onClick={() => {
+              setOpen(false);
+              onSelect?.();
+            }}
+            className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors disabled:cursor-not-allowed ${
+              danger
+                ? 'text-red-300 hover:bg-red-500/10'
+                : 'text-neutral-200 hover:bg-neutral-800 disabled:text-neutral-500 disabled:hover:bg-transparent'
+            }`}
+          >
+            <Icon className="size-4 shrink-0" aria-hidden="true" />
+            <span className="flex-1">{label}</span>
+            {soon && <span className="text-[11px] text-neutral-500">Próximamente</span>}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

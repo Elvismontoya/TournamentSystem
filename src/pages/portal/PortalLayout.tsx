@@ -194,7 +194,7 @@ export function PortalLayout() {
       {/* The tabs, on a computer: they stay at the top while the page scrolls. */}
       <nav
         aria-label="Secciones del torneo"
-        className="sticky top-0 z-20 hidden border-b border-court-line bg-court-bg/85 backdrop-blur-xl md:block"
+        className="edge-fade sticky top-0 z-20 hidden bg-court-bg/85 [--edge:rgb(6_10_20/0.85)] backdrop-blur-xl md:block"
       >
         <div className="mx-auto flex max-w-6xl gap-1 px-4 sm:px-6">
           {TABS.map(({ to, label, icon: Icon }) => (

@@ -55,7 +55,7 @@ export function Modal({
       ref={dialogRef}
       aria-labelledby={titleId}
       onClose={onClose}
-      className={`m-auto w-[calc(100%-2rem)] ${WIDTH[size]} max-h-[calc(100dvh-2rem)] animate-pop overflow-y-auto overscroll-contain rounded-3xl border border-white/10 bg-neutral-900 p-0 text-neutral-200 shadow-2xl shadow-black/60 backdrop:bg-black/75 backdrop:backdrop-blur-sm`}
+      className={`m-auto w-[calc(100%-2rem)] ${WIDTH[size]} modal-surface max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-3xl border border-white/10 bg-neutral-900 p-0 text-neutral-200 shadow-2xl shadow-black/60`}
     >
       {media && (
         <div className="grain relative isolate flex h-36 items-end overflow-hidden px-6 pb-5 sm:h-44 sm:px-7">

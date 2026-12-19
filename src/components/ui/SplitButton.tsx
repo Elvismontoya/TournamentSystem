@@ -94,29 +94,29 @@ export function SplitButton({
         </button>
       </div>
 
-      {open && (
-        <div
-          role="menu"
-          aria-label={menuLabel}
-          className="absolute top-full right-0 z-20 mt-2 w-72 animate-pop overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/95 py-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl"
-        >
-          {options.map(({ label: text, description, onSelect }) => (
-            <button
-              key={text}
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                onSelect();
-              }}
-              className="flex w-full flex-col items-start gap-0.5 px-4 py-2.5 text-left transition-colors hover:bg-neutral-800"
-            >
-              <span className="text-sm text-neutral-100">{text}</span>
-              {description && <span className="text-xs text-neutral-500">{description}</span>}
-            </button>
-          ))}
-        </div>
-      )}
+      {/* Always here, hidden when closed: it grows from the arrow and goes back into it. */}
+      <div
+        role="menu"
+        aria-label={menuLabel}
+        data-closed={open ? undefined : ''}
+        className="popover-surface absolute top-full right-0 z-20 mt-2 w-72 origin-top-right overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/95 py-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl"
+      >
+        {options.map(({ label: text, description, onSelect }) => (
+          <button
+            key={text}
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              onSelect();
+            }}
+            className="flex w-full flex-col items-start gap-0.5 px-4 py-2.5 text-left transition-colors hover:bg-neutral-800"
+          >
+            <span className="text-sm text-neutral-100">{text}</span>
+            {description && <span className="text-xs text-neutral-500">{description}</span>}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

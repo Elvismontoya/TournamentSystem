@@ -85,16 +85,16 @@ function Menu({
           aria-hidden="true"
         />
       </button>
-      {open && (
-        <div
-          role="menu"
-          className="absolute left-0 z-20 mt-2 min-w-52 animate-pop overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/95 py-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl"
-        >
-          {children(() => {
-            setOpen(false);
-          })}
-        </div>
-      )}
+      {/* Always here, hidden when closed: it grows from the button and goes back into it. */}
+      <div
+        role="menu"
+        data-closed={open ? undefined : ''}
+        className="popover-surface absolute left-0 z-20 mt-2 min-w-52 origin-top-left overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/95 py-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl"
+      >
+        {children(() => {
+          setOpen(false);
+        })}
+      </div>
     </div>
   );
 }

@@ -280,7 +280,7 @@ function TournamentPages() {
       {!onSummary && (
         <div
           ref={pickerRef}
-          className="sticky top-[65px] z-[15] -mt-6 bg-canvas/60 py-3 backdrop-blur-xl sm:-mt-8"
+          className="edge-fade sticky top-[65px] z-[15] -mt-6 bg-canvas/60 py-3 [--edge:rgb(15_20_48/0.6)] backdrop-blur-xl sm:-mt-8"
         >
           <div className="page-container flex flex-wrap items-center gap-x-4 gap-y-2">
             <CompetitionPicker tournament={tournament} />

@@ -209,6 +209,108 @@
   }
 }
 
+/*
+ * A menu that opens from its button (popover-surface): always in the page, shown or hidden by
+ * data-closed. It grows from its button's corner (an origin-* class on it) and goes back the
+ * same way, a little faster than it came; being transitions, a click halfway turns it around
+ * from where it is. Hidden (visibility), it can't be reached by Tab or a screen reader.
+ */
+.popover-surface {
+  transition:
+    opacity 180ms var(--ease-out-soft),
+    scale 180ms var(--ease-out-soft),
+    translate 180ms var(--ease-out-soft),
+    visibility 180ms;
+}
+.popover-surface[data-closed] {
+  opacity: 0;
+  scale: 0.96;
+  translate: 0 -4px;
+  visibility: hidden;
+  pointer-events: none;
+  transition-duration: 130ms;
+}
+
+/*
+ * The modal (modal-surface, a <dialog>): it rises in with its backdrop and sinks back the same
+ * way when it closes (it stays in the top layer until it is out). Browsers that can't animate
+ * the close just close it.
+ */
+.modal-surface {
+  transition:
+    opacity 240ms var(--ease-out-soft),
+    scale 240ms var(--ease-out-soft),
+    translate 240ms var(--ease-out-soft),
+    overlay 240ms allow-discrete,
+    display 240ms allow-discrete;
+}
+.modal-surface:not([open]) {
+  opacity: 0;
+  scale: 0.97;
+  translate: 0 12px;
+  transition-duration: 170ms;
+}
+@starting-style {
+  .modal-surface[open] {
+    opacity: 0;
+    scale: 0.97;
+    translate: 0 12px;
+  }
+}
+.modal-surface::backdrop {
+  background-color: rgb(0 0 0 / 0.75);
+  backdrop-filter: blur(4px);
+  transition:
+    background-color 240ms ease-out,
+    backdrop-filter 240ms ease-out,
+    overlay 240ms allow-discrete,
+    display 240ms allow-discrete;
+}
+.modal-surface[open]::backdrop {
+  animation: none;
+}
+.modal-surface:not([open])::backdrop {
+  background-color: rgb(0 0 0 / 0);
+  backdrop-filter: blur(0);
+  transition-duration: 170ms;
+}
+@starting-style {
+  .modal-surface[open]::backdrop {
+    background-color: rgb(0 0 0 / 0);
+    backdrop-filter: blur(0);
+  }
+}
+
+/* Under reduced motion they only fade: nothing grows, rises or sinks. */
+@media (prefers-reduced-motion: reduce) {
+  .popover-surface[data-closed],
+  .modal-surface:not([open]) {
+    scale: 1;
+    translate: none;
+  }
+  @starting-style {
+    .modal-surface[open] {
+      scale: 1;
+      translate: none;
+    }
+  }
+}
+
+/*
+ * The edge of a bar that stays on top (edge-fade): instead of a line under it, what scrolls
+ * beneath fades out into it. Over the plain background it can't be seen; --edge is the colour
+ * of the bar's own background (the app's by default). The bar must be positioned (sticky).
+ */
+.edge-fade::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  height: 0.875rem;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--edge, var(--color-canvas)), transparent);
+}
+
 /* ---------- Controls ---------- */
 
 /* In the components layer: a utility given to one button (absolute, a transform…) still wins. */
@@ -297,28 +399,36 @@
 /* ---------- Home page ---------- */
 
 /*
- * The app's background (every page): the cobalt glow at the top and lights drifting slowly
- * behind everything. Soft radial gradients, not blur filters, so moving them stays cheap.
+ * The app's background (every page): the cobalt glow at the top and soft lights behind
+ * everything. They don't move by themselves (a background that keeps moving tires the eye);
+ * they only shift a little as the page scrolls, each at its own pace, so the page has depth.
+ * Soft radial gradients, not blur filters, so moving them stays cheap.
  */
-@keyframes drift-a {
+@keyframes light-up {
   to {
-    transform: translate(10vw, 14vh) scale(1.15);
+    transform: translateY(-10vh);
   }
 }
-@keyframes drift-b {
+@keyframes light-down {
   to {
-    transform: translate(-12vw, -10vh) scale(0.9);
-  }
-}
-@keyframes drift-c {
-  to {
-    transform: translate(8vw, -12vh) scale(1.1);
+    transform: translateY(8vh);
   }
 }
 .app-light {
   position: absolute;
   border-radius: 9999px;
-  will-change: transform;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .app-light {
+      animation: light-up linear both;
+      animation-timeline: scroll(root);
+    }
+    .app-light-b,
+    .app-light-d {
+      animation-name: light-down;
+    }
+  }
 }
 .app-light-a {
   top: -18rem;
@@ -326,7 +436,6 @@
   width: 52rem;
   height: 52rem;
   background: radial-gradient(closest-side, rgb(31 45 230 / 0.28), transparent);
-  animation: drift-a 18s ease-in-out infinite alternate;
 }
 .app-light-b {
   top: 8rem;
@@ -335,7 +444,6 @@
   height: 44rem;
   /* Green light (top right): a subtle touch next to the cobalt ones. */
   background: radial-gradient(closest-side, rgb(34 197 94 / 0.18), transparent);
-  animation: drift-b 22s ease-in-out infinite alternate;
 }
 .app-light-c {
   bottom: -20rem;
@@ -343,7 +451,6 @@
   width: 48rem;
   height: 48rem;
   background: radial-gradient(closest-side, rgb(61 79 240 / 0.16), transparent);
-  animation: drift-c 26s ease-in-out infinite alternate;
 }
 /* Second green light (lower left), smaller and softer than the first. */
 .app-light-d {
@@ -352,7 +459,6 @@
   width: 38rem;
   height: 38rem;
   background: radial-gradient(closest-side, rgb(34 197 94 / 0.14), transparent);
-  animation: drift-b 30s ease-in-out infinite alternate-reverse;
 }
 
 /* A point scored in the live preview: the number pops and glows. */
@@ -1328,6 +1434,41 @@ dialog[open]::backdrop {
   .celebration[open],
   .celebration[open]::backdrop {
     animation: none;
+  }
+}
+
+/*
+ * Reduced transparency: glass surfaces turn solid (no blur, the background's colour at full);
+ * the public pages take their own surface.
+ */
+@media (prefers-reduced-transparency: reduce) {
+  [class*=' backdrop-blur'],
+  [class^='backdrop-blur'] {
+    backdrop-filter: none !important;
+    background-color: var(--color-neutral-900) !important;
+  }
+  html.portal-page [class*=' backdrop-blur'],
+  html.portal-page [class^='backdrop-blur'] {
+    background-color: var(--color-court-surface) !important;
+  }
+  .modal-surface::backdrop {
+    backdrop-filter: none;
+    background-color: rgb(0 0 0 / 0.9);
+  }
+}
+
+/* More contrast: lighter secondary text and clearer edges. */
+@media (prefers-contrast: more) {
+  :root {
+    --color-neutral-400: #b9c0cf;
+    --color-neutral-500: #a9b1c2;
+  }
+  html.portal-page {
+    --color-court-muted: #b8c2d6;
+    --color-court-line: #3d4b6a;
+  }
+  [class*='border-white/'] {
+    border-color: rgb(255 255 255 / 0.35);
   }
 }
 
