@@ -17,10 +17,9 @@ type Confirming = 'renew' | 'remove' | 'all' | null;
 
 const CONFIRM_TEXT: Record<Exclude<Confirming, null>, string> = {
   renew:
-    'El enlace actual deja de funcionar en la tablet de la mesa: tendrás que enviarle el nuevo. Úsalo si se perdió la tablet o cambia el árbitro.',
-  remove:
-    'El enlace deja de funcionar y la mesa queda sin árbitro por enlace hasta que crees uno nuevo.',
-  all: 'Todas las mesas reciben un enlace nuevo y los anteriores dejan de funcionar: tendrás que enviar los nuevos a cada tablet. Útil al empezar cada día del torneo.',
+    'El enlace actual deja de funcionar y tendrás que enviar el nuevo a la tablet. Úsalo si se perdió o cambia el árbitro.',
+  remove: 'El enlace deja de funcionar hasta que crees uno nuevo.',
+  all: 'Todas las mesas reciben un enlace nuevo y los actuales dejan de funcionar. Útil al empezar cada día.',
 };
 const CONFIRM_LABEL: Record<Exclude<Confirming, null>, string> = {
   renew: 'Cambiar enlace',
@@ -106,8 +105,8 @@ export function RefereeLink({
         <p className="text-sm text-neutral-300">
           Árbitro de la mesa {table}
           <span className="block text-xs text-neutral-500">
-            El torneo terminó el {longDate(closedAfter)}: los enlaces de árbitro ya no funcionan. Si
-            hay que corregir un resultado, hazlo desde el torneo.
+            El torneo terminó el {longDate(closedAfter)}: los enlaces de árbitro ya no funcionan.
+            Corrige los resultados desde el torneo.
           </span>
         </p>
       </div>
@@ -119,15 +118,15 @@ export function RefereeLink({
     <div className="flex flex-col gap-2 rounded-2xl border border-white/10 bg-neutral-950/40 px-4 py-2.5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <TabletSmartphone className="size-5 shrink-0 text-primary-300" aria-hidden="true" />
-        <p className="min-w-0 flex-1 text-sm text-neutral-300">
+        <p className="min-w-0 flex-1 basis-60 text-sm text-neutral-300">
           Árbitro de la mesa {table}
           <span className="block text-xs text-neutral-500">
             {link === null
-              ? 'Enlace desactivado: nadie puede llevar el marcador de esta mesa desde una tablet hasta que crees uno nuevo.'
-              : 'Ábrelo en la tablet o el celular de la mesa. Sin iniciar sesión, lleva solo el marcador de esta mesa, y los sets que cierre quedan en el torneo. Deja de funcionar al terminar el último día del torneo.'}
+              ? 'Enlace desactivado: crea uno nuevo para llevar el marcador desde una tablet.'
+              : 'Para la tablet o el celular de la mesa: lleva solo este marcador, sin iniciar sesión. Vence al terminar el torneo.'}
           </span>
         </p>
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap gap-1 max-sm:w-full max-sm:pl-8">
           {link === null ? (
             <Button
               variant="soft"
@@ -219,7 +218,9 @@ export function RefereeLink({
         </button>
       ) : (
         <div className="flex animate-unfold flex-wrap items-center gap-2 border-t border-white/10 pt-2.5">
-          <p className="min-w-0 flex-1 text-xs text-neutral-300">{CONFIRM_TEXT[confirming]}</p>
+          <p className="min-w-0 flex-1 basis-60 text-xs text-neutral-300">
+            {CONFIRM_TEXT[confirming]}
+          </p>
           <Button
             variant="danger-outlined"
             className="px-3"

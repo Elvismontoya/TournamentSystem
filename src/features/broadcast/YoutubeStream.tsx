@@ -39,19 +39,19 @@ export function YoutubeStream({
     return (
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-white/10 bg-neutral-950/40 px-4 py-2.5">
         <MonitorPlay className="size-5 shrink-0 text-red-500" aria-hidden="true" />
-        <p className="min-w-0 flex-1 text-sm text-neutral-300">
-          Directo de la mesa {table}:{' '}
+        <p className="min-w-0 flex-1 basis-60 text-sm text-neutral-300">
+          Directo de la mesa {table}
           <a
             href={watchUrl(youtube)}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 text-primary-200 underline-offset-2 hover:underline"
+            className="flex max-w-full items-center gap-1 text-primary-200 underline-offset-2 hover:underline"
           >
-            youtube.com/watch?v={youtube}
-            <ExternalLink className="size-3.5" aria-hidden="true" />
+            <span className="truncate">youtube.com/watch?v={youtube}</span>
+            <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
           </a>
         </p>
-        <div className="flex gap-1">
+        <div className="flex gap-1 max-sm:w-full max-sm:pl-8">
           <Button
             variant="ghost"
             className="px-3"

@@ -202,8 +202,8 @@ function Workspace({ slug, broadcast }: { slug: string; broadcast: Broadcast }) 
           <Badge tone="primary">{view.role === 'organizer' ? 'Organizador' : 'Transmisión'}</Badge>
         </div>
         <p className="mt-3 max-w-xl text-sm text-neutral-200">
-          Lleva el marcador en vivo de cada mesa. Los partidos de la programación guardan su
-          resultado en el torneo cada vez que se cierra un set.
+          Lleva el marcador en vivo de cada mesa. Cada set que se cierra queda guardado en el
+          torneo.
         </p>
       </PhotoBanner>
 
@@ -308,7 +308,7 @@ function Workspace({ slug, broadcast }: { slug: string; broadcast: Broadcast }) 
                   <EmptyState
                     icon={Tv}
                     title="Sin partido al aire"
-                    text="Carga el siguiente partido programado en esta mesa, escribe uno a mano o corrige uno de Terminados."
+                    text="Carga el siguiente partido programado, escribe uno a mano o corrige uno de Terminados."
                   />
                 )}
               </section>

@@ -26,13 +26,13 @@ export function OverlayLink({
     <div className="flex flex-col gap-2 rounded-2xl border border-white/10 bg-neutral-950/40 px-4 py-2.5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <Layers className="size-5 shrink-0 text-primary-300" aria-hidden="true" />
-        <p className="min-w-0 flex-1 text-sm text-neutral-300">
+        <p className="min-w-0 flex-1 basis-60 text-sm text-neutral-300">
           Overlay de la mesa {table} para OBS
           <span className="block text-xs text-neutral-500">
             En OBS: Fuente → Navegador, pega el enlace, 1920 × 1080.
           </span>
         </p>
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap gap-1 max-sm:w-full max-sm:pl-8">
           <Button
             variant="soft"
             className="px-3"
@@ -78,9 +78,9 @@ export function OverlayLink({
       </div>
       {confirming && (
         <div className="flex animate-unfold flex-wrap items-center gap-2 border-t border-white/10 pt-2.5">
-          <p className="min-w-0 flex-1 text-xs text-neutral-300">
-            El enlace actual deja de funcionar: tendrás que pegar el nuevo en OBS. Úsalo solo si el
-            enlace se compartió por error.
+          <p className="min-w-0 flex-1 basis-60 text-xs text-neutral-300">
+            El enlace actual deja de funcionar y tendrás que pegar el nuevo en OBS. Úsalo solo si se
+            compartió por error.
           </p>
           <Button
             variant="danger-outlined"
