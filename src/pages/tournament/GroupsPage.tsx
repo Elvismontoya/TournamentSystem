@@ -466,7 +466,7 @@ function GroupMatrix({
       <header className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
         <h3
           id={`group-${group.name}`}
-          className="font-poster text-2xl tracking-tight text-white uppercase"
+          className="font-poster text-2xl tracking-normal text-white uppercase"
         >
           {finalGroup ? 'Grupo final' : `Grupo ${group.name}`}
         </h3>

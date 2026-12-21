@@ -106,7 +106,7 @@ function BroadcastList() {
                     className="group lift flex h-full animate-enter flex-col gap-3 rounded-3xl border border-white/10 bg-neutral-900/45 p-5 backdrop-blur-sm hover:border-primary-400/60"
                   >
                     <span className="flex items-start justify-between gap-3">
-                      <span className="font-poster text-2xl leading-none tracking-tight text-white uppercase">
+                      <span className="font-poster text-2xl leading-none tracking-normal text-white uppercase">
                         {broadcast.name}
                       </span>
                       <ChevronRight

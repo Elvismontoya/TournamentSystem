@@ -428,7 +428,7 @@ export function PortalBracketPage() {
           </span>
           <span className="min-w-0">
             <span className="block text-xs text-white/75">Campeón</span>
-            <span className="block truncate font-poster text-2xl tracking-wide uppercase sm:text-3xl">
+            <span className="block truncate font-poster text-2xl tracking-normal uppercase sm:text-3xl sm:tracking-tight">
               {champion.name}
             </span>
             {champion.code && <span className="block text-xs text-white/75">{champion.code}</span>}

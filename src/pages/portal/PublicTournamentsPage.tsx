@@ -58,8 +58,17 @@ function TournamentCard({ tournament, over }: { tournament: PublicListing; over:
       style={{ viewTransitionName: transitionName('torneo', tournament.code) }}
       className="portal-hero group flex flex-col overflow-hidden rounded-2xl border border-court-line bg-court-surface transition-[border-color,box-shadow,translate] duration-200 hover:-translate-y-0.5 hover:border-court-blue/50 hover:shadow-[0_18px_40px_-20px_rgb(47_91_255/0.5)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-court-blue"
     >
-      <div className="relative isolate flex h-24 items-end justify-between gap-2 p-3">
-        <PortalPhoto src={sportPhotoFor(tournament.sport, tournament.code)} faded={over} lazy />
+      <div className="relative isolate flex h-28 items-end justify-between gap-2 overflow-hidden p-3">
+        <PortalPhoto
+          src={sportPhotoFor(tournament.sport, tournament.code)}
+          faded={over}
+          lazy
+          zoom
+        />
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 bg-linear-to-t from-court-surface/80 via-court-surface/10 to-transparent"
+        />
         <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-court-bg">
           {tournament.sport}
         </span>
@@ -183,11 +192,15 @@ export function PublicTournamentsPage() {
         <PortalPhoto src={photo('saque-tenis-de-mesa.jpg')} />
         <span
           aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-linear-to-r from-court-blue via-court-blue/85 to-court-blue/30"
+          className="absolute inset-0 -z-10 bg-linear-to-r from-court-bg via-court-bg/80 to-court-bg/25"
+        />
+        <span
+          aria-hidden="true"
+          className="absolute -top-24 -left-24 -z-10 size-[28rem] rounded-full bg-court-blue/25 blur-3xl"
         />
         <PortalTopBar fallback="/" />
         <div className="mx-auto max-w-6xl px-4 pt-8 pb-10 sm:px-6 sm:pt-12 sm:pb-14">
-          <h1 className="font-poster text-4xl leading-none tracking-wide uppercase sm:text-6xl">
+          <h1 className="font-poster text-[clamp(2.25rem,6vw,3.75rem)] leading-none tracking-tight uppercase">
             Resultados de torneos
           </h1>
           <p className="mt-3 max-w-xl text-base text-white/85">

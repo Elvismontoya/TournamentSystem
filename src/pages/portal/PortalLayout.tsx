@@ -111,7 +111,7 @@ function PortalHeader({
           blue behind the name. */}
       <span
         aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-linear-to-b from-court-bg/70 via-court-bg/55 to-court-bg"
+        className="absolute inset-0 -z-10 bg-linear-to-b from-court-bg/75 via-court-bg/60 to-court-bg"
       />
       <span
         aria-hidden="true"
@@ -148,7 +148,7 @@ function PortalHeader({
               )}
             </ul>
             <h1
-              className={`relative mt-4 font-poster leading-[0.92] tracking-wide text-balance break-words uppercase ${
+              className={`relative mt-4 font-poster leading-[0.92] tracking-tight text-balance break-words uppercase ${
                 home ? 'text-[clamp(2.75rem,7vw,5.5rem)]' : 'text-[clamp(2.25rem,5vw,3.75rem)]'
               }`}
             >

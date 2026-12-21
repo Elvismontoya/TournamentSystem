@@ -140,7 +140,7 @@ function GroupCard({
       }`}
     >
       <header className="flex items-center justify-between gap-2 px-4 pt-4 pb-3">
-        <h3 className="font-poster text-2xl tracking-wide text-court-ink uppercase">
+        <h3 className="font-poster text-2xl tracking-normal text-court-ink uppercase">
           Grupo {group.name}
         </h3>
         {playing > 0 ? (

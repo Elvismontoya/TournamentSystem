@@ -75,7 +75,7 @@ export function ChampionShowcase({
             Campeón
           </p>
           <p className="flex items-center gap-2">
-            <span className="truncate font-poster text-lg leading-tight tracking-tight text-white uppercase">
+            <span className="truncate font-poster text-lg leading-tight tracking-wide text-white uppercase">
               {participantName(champion)}
             </span>
             <PlayerBib value={participantBib(champion)} />

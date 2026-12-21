@@ -49,7 +49,7 @@ function BoardSide({ match, side }: { match: LiveMatchView; side: Side }) {
         className={`size-3 shrink-0 rounded-full ${serving ? 'bg-court-ball' : 'bg-court-line'}`}
       />
       <span className="min-w-0 flex-1">
-        <span className="block font-poster text-2xl leading-none tracking-wide break-words text-court-ink uppercase sm:text-4xl">
+        <span className="block font-poster text-2xl leading-none tracking-normal break-words text-court-ink uppercase sm:text-4xl sm:tracking-tight">
           {match.players[side].join(' / ')}
         </span>
         <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -125,7 +125,7 @@ export function PortalTablePage() {
         <article className="overflow-hidden rounded-2xl border border-court-line bg-linear-to-b from-court-raise to-court-surface shadow-[0_24px_60px_-30px_rgb(47_91_255/0.45)]">
           <header className="relative flex items-center justify-between gap-2 overflow-hidden bg-linear-to-r from-court-deep via-court-blue to-court-deep px-5 py-3 text-white">
             {current && <ScoreMoment match={current} big />}
-            <h2 className="font-poster text-3xl tracking-wide uppercase">Mesa {view.table}</h2>
+            <h2 className="font-poster text-3xl tracking-tight uppercase">Mesa {view.table}</h2>
             {status === 'live' ? (
               <LiveMark inverse text="En juego" />
             ) : (

@@ -1290,6 +1290,17 @@ html.portal-page::view-transition-new(root) {
     @apply bg-canvas font-sans text-neutral-200 antialiased;
   }
 
+  /* Headings break into lines of even length (no word left alone on the last one); running
+     text avoids a lone last word too. A class on one (text-wrap, whitespace-nowrap) still wins. */
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+
   /* The broadcast overlay (an OBS browser source): see-through, so only the scoreboard shows
      over the video (a dark color-scheme would paint the page dark). Sized by the source's width:
      1rem = 16px on 1920px, the same layout on 1280px. */

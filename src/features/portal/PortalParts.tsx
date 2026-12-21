@@ -165,25 +165,25 @@ export function PortalLoading({ label }: { label: string }) {
 }
 
 /**
- * A header's photo (the sport's), tinted with the page's blue so the white text stays clear on
- * it: behind everything of its parent, which must be `relative isolate`. It fades in once
- * loaded (the blue holds its place meanwhile). `faded`: grey (a tournament that is over).
+ * A header's photo (the sport's), in colour: behind everything of its parent, which must be
+ * `relative isolate` and darken it where text goes over it. It fades in once loaded (the dark
+ * surface holds its place meanwhile). `faded`: grey and dimmer (a tournament that is over).
+ * `zoom`: it grows a little inside its frame while the pointer is over its card (`group`).
  */
 export function PortalPhoto({
   src,
   lazy = false,
   faded = false,
+  zoom = false,
 }: {
   src: string;
   lazy?: boolean;
   faded?: boolean;
+  zoom?: boolean;
 }) {
   return (
     <>
-      <span
-        aria-hidden="true"
-        className={`absolute inset-0 -z-20 ${faded ? 'bg-court-muted' : 'bg-court-blue'}`}
-      />
+      <span aria-hidden="true" className="absolute inset-0 -z-20 bg-court-raise" />
       <img
         src={src}
         alt=""
@@ -198,7 +198,9 @@ export function PortalPhoto({
         onLoad={(event) => {
           event.currentTarget.dataset.loaded = '';
         }}
-        className="absolute inset-0 -z-10 size-full object-cover opacity-0 mix-blend-luminosity transition-opacity duration-500 ease-out data-loaded:opacity-45"
+        className={`absolute inset-0 -z-10 size-full object-cover opacity-0 transition-[opacity,scale] duration-500 ease-out ${
+          faded ? 'grayscale data-loaded:opacity-50' : 'data-loaded:opacity-100'
+        } ${zoom ? 'group-hover:scale-[1.03]' : ''}`}
       />
     </>
   );

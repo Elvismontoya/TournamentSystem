@@ -61,7 +61,7 @@ export function PortalPlayerPage() {
           {player.bib}
         </span>
         <div className="min-w-0">
-          <h2 className="font-poster text-3xl leading-none tracking-wide uppercase">
+          <h2 className="font-poster text-3xl leading-none tracking-tight uppercase">
             {player.name}
           </h2>
           <p className="mt-1.5 text-sm text-white/80">

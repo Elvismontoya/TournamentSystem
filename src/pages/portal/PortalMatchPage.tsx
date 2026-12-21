@@ -46,7 +46,7 @@ function HeaderSide({
       <span className={`min-w-0 flex-1 ${loser ? 'opacity-70' : ''}`}>
         {named ? (
           <>
-            <span className="block font-poster text-2xl leading-none tracking-wide break-words uppercase sm:text-3xl">
+            <span className="block font-poster text-2xl leading-none tracking-normal break-words uppercase sm:text-3xl sm:tracking-tight">
               {named.name}
             </span>
             {named.code && <span className="block text-xs text-white/75">{named.code}</span>}
