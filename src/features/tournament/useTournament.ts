@@ -420,6 +420,27 @@ export type TournamentState =
   | { status: 'error'; message: string; retry: () => void }
   | { status: 'ready'; tournament: Tournament };
 
+/** Where the competition last chosen in a tournament is kept, so a reload stays on it. */
+const chosenKey = (tournamentId: string) => `torneo:${tournamentId}:competencia`;
+
+/** The competition last chosen in this tournament on this browser (null: none, or no storage). */
+function rememberedCompetition(tournamentId: string): string | null {
+  try {
+    return localStorage.getItem(chosenKey(tournamentId));
+  } catch {
+    return null;
+  }
+}
+
+/** Keeps the competition chosen (storage blocked, e.g. private mode: it just isn't kept). */
+function rememberCompetition(tournamentId: string, competition: string): void {
+  try {
+    localStorage.setItem(chosenKey(tournamentId), competition);
+  } catch {
+    // Nothing to do: the choice still works until the page is reloaded.
+  }
+}
+
 const messageOf = (error: unknown) =>
   error instanceof ApiError ? error.message : 'Ocurrió un error inesperado.';
 
@@ -430,12 +451,18 @@ const messageOf = (error: unknown) =>
  */
 export function useTournament(
   tournamentId: string,
-  /** Competition to show first (e.g. the one a print page is for). */
+  /**
+   * Competition to show first (e.g. the one a print page is for). Without it, the one last
+   * chosen in this tournament (modality, division and category stay after a reload).
+   */
   initialCompetition: string | null = null,
 ): TournamentState {
   const { user } = useAuth();
   const [data, setData] = useState<TournamentData | null>(null);
-  const [chosen, setChosen] = useState<string | null>(initialCompetition);
+  const remember = initialCompetition === null;
+  const [chosen, setChosen] = useState<string | null>(() =>
+    remember ? rememberedCompetition(tournamentId) : initialCompetition,
+  );
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -553,7 +580,10 @@ export function useTournament(
       data,
       canEdit: user !== null && user.id === data.ownerId,
       competitions: offered,
-      selectCategory: setChosen,
+      selectCategory: (competition) => {
+        setChosen(competition);
+        if (remember) rememberCompetition(id, competition);
+      },
       actionError,
       dismissActionError: () => {
         setActionError(null);
