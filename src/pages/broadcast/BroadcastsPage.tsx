@@ -7,7 +7,6 @@ import { Button } from '../../components/ui/Button.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Loader } from '../../components/ui/Loader.tsx';
 import { SkeletonArea, SkeletonCard } from '../../components/ui/Skeleton.tsx';
-import { BackButton } from '../../components/ui/BackButton.tsx';
 import { PhotoBanner } from '../../components/ui/PhotoBanner.tsx';
 import { photo } from '../../components/ui/photos.ts';
 import { useAuth } from '../../features/auth/authContext.ts';
@@ -73,7 +72,6 @@ function BroadcastList() {
   return (
     <>
       <PhotoBanner src={photo('estadio-noche.jpg')} compact>
-        <BackButton fallback="/" className="mb-4" />
         <h1 className="font-poster text-[clamp(2.5rem,6vw,4.5rem)] leading-[0.95] tracking-tight text-white uppercase">
           Mis transmisiones
         </h1>

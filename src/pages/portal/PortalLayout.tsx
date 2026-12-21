@@ -37,6 +37,7 @@ import {
 import { PlayerFinder } from '../../features/portal/PlayerFinder.tsx';
 import { usePortalPage } from '../../features/portal/usePortalPage.ts';
 import { PortalTopBar } from '../../features/portal/PortalTopBar.tsx';
+import { BackButton } from '../../components/ui/BackButton.tsx';
 import { usePortalData } from '../../features/portal/usePortal.ts';
 
 /** The tabs of a tournament's page. */
@@ -80,7 +81,7 @@ function PortalHeader({
   location,
   playing,
   home,
-  back,
+  inner,
   aside,
 }: {
   code: string;
@@ -91,8 +92,11 @@ function PortalHeader({
   playing: number;
   /** Inicio: the name at its biggest, with `aside` beside it. */
   home: boolean;
-  /** Where the top bar's «Volver» goes when the page was opened straight. */
-  back: string;
+  /**
+   * A table, a match or a player: its way back is «Volver» (where the person came from; opened
+   * straight, the tournament). Elsewhere it is «Todos los torneos».
+   */
+  inner: boolean;
   aside?: ReactNode;
 }) {
   const meta = [
@@ -117,9 +121,10 @@ function PortalHeader({
         aria-hidden="true"
         className="absolute -top-24 -left-24 -z-10 size-[28rem] rounded-full bg-court-blue/25 blur-3xl"
       />
-      <PortalTopBar fallback={back} />
+      <PortalTopBar />
+      {/* One way back: to the tournament from inside it, else to the list. */}
       <div className="mx-auto max-w-6xl px-4 pt-3 sm:px-6">
-        <BackToList inverse />
+        {inner ? <BackButton fallback={publicPath(code)} tone="inverse" /> : <BackToList inverse />}
       </div>
       <div className="mx-auto max-w-6xl px-4 pt-5 pb-8 sm:px-6 sm:pt-8 sm:pb-10">
         <div
@@ -174,10 +179,8 @@ export function PortalLayout() {
   const [params] = useSearchParams();
   const { pathname } = useLocation();
   const state = usePortalData(code);
-  // «Volver», opened straight: from a table, a match or a player to the tournament; from the
-  // tournament to the list of tournaments.
+  // A table, a match or a player: «Volver» (to the tournament when opened straight).
   const inner = /\/(mesa|partido|jugador)\//.test(pathname);
-  const back = inner ? publicPath(code) : PUBLIC_HOME;
   // Inicio: the name at its biggest, and «¿Dónde juegas?» beside it (under it on a phone).
   const home = pathname.replace(/\/$/, '') === publicPath(code);
   usePortalPage(
@@ -199,11 +202,11 @@ export function PortalLayout() {
             location={listed.location}
             playing={listed.onAir}
             home={home}
-            back={back}
+            inner={inner}
           />
         ) : (
           <div className="pb-3">
-            <PortalTopBar fallback={PUBLIC_HOME} />
+            <PortalTopBar />
           </div>
         )}
         <div className="mx-auto max-w-3xl px-4 py-6">
@@ -254,7 +257,7 @@ export function PortalLayout() {
         location={data.settings.location}
         playing={playing}
         home={home}
-        back={back}
+        inner={inner}
         aside={home && <PlayerFinder code={code} players={data.players} />}
       />
 
