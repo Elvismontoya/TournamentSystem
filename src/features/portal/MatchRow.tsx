@@ -5,11 +5,12 @@ import { competitionLabel, dayText, sideOf } from './format.ts';
 import { matchPath, watchUrl } from './links.ts';
 import type { MatchSide, PortalMatch } from './matches.ts';
 import { growInto, MATCH_HERO } from './heroTransition.ts';
+import { CardMarks } from './PortalParts.tsx';
 import { usePortal } from './usePortal.ts';
 
 /**
- * One side of a listed match, on one line: who (or why nobody yet), the points of each set
- * (on a wider screen) and the sets won. The winner stands out, the loser fades; a live match
+ * One side of a listed match, on one line: who (or why nobody yet) and their cards, the points
+ * of each set (on a wider screen) and the sets won. The winner stands out, the loser fades; a live match
  * counts in orange.
  */
 function SideLine({
@@ -63,6 +64,9 @@ function SideLine({
         ) : (
           <span className="text-sm text-court-muted italic">{side.note}</span>
         )}
+        <span className="self-center">
+          <CardMarks cards={match.cards[index]} />
+        </span>
       </span>
       {sets.length > 0 && (
         <span className="hidden gap-0.5 sm:flex" aria-hidden="true">

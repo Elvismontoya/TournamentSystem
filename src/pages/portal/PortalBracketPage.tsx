@@ -7,12 +7,14 @@ import {
   type CategoryView,
   type Entrant,
   type KnockoutMatchView,
+  type MatchCard,
   type RankingEntry,
 } from '../../api/types.ts';
 import { CompetitionBar } from '../../features/portal/CompetitionBar.tsx';
 import { scheduleText, setsText, sideOf } from '../../features/portal/format.ts';
 import { matchPath, scrollToSpot } from '../../features/portal/links.ts';
 import {
+  CardMarks,
   LiveMark,
   PortalEmpty,
   PortalSection,
@@ -34,15 +36,17 @@ function TrophyMark() {
   );
 }
 
-/** One side of a bracket match: who (or a bye, or not known yet) and the sets they won. */
+/** One side of a bracket match: who (or a bye, or not known yet), their cards and the sets they won. */
 function EntrantRow({
   entrant,
+  cards,
   sets,
   started,
   winner,
   loser,
 }: {
   entrant: Entrant;
+  cards: MatchCard[];
   sets: number;
   started: boolean;
   winner: boolean;
@@ -52,7 +56,7 @@ function EntrantRow({
     <div
       className={`flex min-h-11 items-center gap-2 px-3 py-2 text-sm ${winner ? 'bg-court-win-soft' : ''}`}
     >
-      <span className="min-w-0 flex-1">
+      <span className="flex min-w-0 flex-1 items-center gap-1.5">
         {entrant.kind === 'player' ? (
           <SideName {...sideOf(entrant.player)} strong={winner} muted={loser} />
         ) : (
@@ -60,6 +64,7 @@ function EntrantRow({
             {entrant.kind === 'bye' ? 'Pasa directo' : 'Por definir'}
           </span>
         )}
+        <CardMarks cards={cards} />
       </span>
       {started && <ScoreTile value={sets} size="sm" tone={winner ? 'win' : 'light'} />}
     </div>
@@ -102,6 +107,7 @@ function BracketMatch({
       )}
       <EntrantRow
         entrant={match.entrants[0]}
+        cards={match.cards[0].map(({ card }) => card)}
         sets={summary.sets[0]}
         started={summary.started}
         winner={goesOn(0)}
@@ -110,6 +116,7 @@ function BracketMatch({
       <div className="h-px bg-court-line" />
       <EntrantRow
         entrant={match.entrants[1]}
+        cards={match.cards[1].map(({ card }) => card)}
         sets={summary.sets[1]}
         started={summary.started}
         winner={goesOn(1)}

@@ -6,6 +6,8 @@ import {
   type CategoryView,
   type EncounterView,
   type Entrant,
+  type MatchCard,
+  type MatchCards,
   type MatchResult,
   type MatchSummary,
   type Participant,
@@ -24,6 +26,8 @@ export interface PortalMatch {
   sides: [MatchSide, MatchSide];
   result: MatchResult;
   summary: MatchSummary;
+  /** Cards and time-out of each side (A, AR1, AR2, TO), in order: which, never why. */
+  cards: [MatchCard[], MatchCard[]];
   schedule: ScheduleView | null;
   /** The tab that shows it. */
   stage: 'grupos' | 'llaves';
@@ -32,6 +36,12 @@ export interface PortalMatch {
   /** Equipos: the encounter's lineup and matches; null otherwise. */
   encounter: EncounterView | null;
 }
+
+/** Which cards each side got (the public page doesn't show why). */
+const cardsOf = (cards: MatchCards): [MatchCard[], MatchCard[]] => [
+  cards[0].map(({ card }) => card),
+  cards[1].map(({ card }) => card),
+];
 
 const sideOfEntrant = (entrant: Entrant): MatchSide =>
   entrant.kind === 'player'
@@ -53,6 +63,7 @@ export function competitionMatches(competition: CategoryView): PortalMatch[] {
         sides: [{ participant: a }, { participant: b }],
         result: match.result,
         summary: match.summary,
+        cards: cardsOf(match.cards),
         schedule: match.schedule,
         stage: 'grupos',
         groupIndex,
@@ -74,6 +85,7 @@ export function competitionMatches(competition: CategoryView): PortalMatch[] {
         sides: [sideOfEntrant(match.entrants[0]), sideOfEntrant(match.entrants[1])],
         result: match.result,
         summary: match.summary,
+        cards: cardsOf(match.cards),
         schedule: match.schedule,
         stage: 'llaves',
         groupIndex: null,

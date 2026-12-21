@@ -3,6 +3,8 @@
 // ball crossing it.
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
+import type { MatchCard } from '../../api/types.ts';
+import { CARD_NAME } from './format.ts';
 import { useChangeCount } from './useChangeCount.ts';
 
 /**
@@ -48,6 +50,44 @@ export function ScoreTile({
       ) : (
         value
       )}
+    </span>
+  );
+}
+
+/**
+ * A card as the umpire shows it: yellow (A), yellow and red (AR1, AR2) or the time-out's
+ * letters (TO); its name on hover. The public page shows the card alone, never why.
+ */
+export function CardChip({ card, size = 'sm' }: { card: MatchCard; size?: 'sm' | 'md' }) {
+  const box = size === 'sm' ? 'h-4 min-w-4 text-[9px]' : 'h-6 min-w-7 text-[11px]';
+  const tone =
+    card === 'A'
+      ? 'bg-yellow-400 text-neutral-950'
+      : card === 'TO'
+        ? 'bg-court-ink text-court-bg'
+        : 'bg-[linear-gradient(135deg,#facc15_50%,#dc2626_50%)] text-neutral-950';
+  return (
+    <span
+      title={CARD_NAME[card]}
+      className={`inline-grid shrink-0 place-items-center rounded-[3px] px-0.5 font-display leading-none font-bold shadow-[0_1px_2px_rgb(0_0_0/0.4)] ${box} ${tone}`}
+    >
+      {card}
+    </span>
+  );
+}
+
+/** The cards (and time-out) of one side of a match, in the order given; nothing if none. */
+export function CardMarks({ cards, size = 'sm' }: { cards: MatchCard[]; size?: 'sm' | 'md' }) {
+  if (cards.length === 0) return null;
+  return (
+    <span
+      role="img"
+      aria-label={`Tarjetas: ${cards.map((card) => CARD_NAME[card]).join(', ')}`}
+      className="inline-flex shrink-0 items-center gap-0.5"
+    >
+      {cards.map((card, index) => (
+        <CardChip key={index} card={card} size={size} />
+      ))}
     </span>
   );
 }

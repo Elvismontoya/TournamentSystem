@@ -13,11 +13,12 @@ import { CompetitionBar } from '../../features/portal/CompetitionBar.tsx';
 import { scheduleText, setsText, sideOf } from '../../features/portal/format.ts';
 import { growInto, MATCH_HERO } from '../../features/portal/heroTransition.ts';
 import { matchPath, scrollToSpot } from '../../features/portal/links.ts';
-import { LiveMark, PortalEmpty, SideName } from '../../features/portal/PortalParts.tsx';
+import { CardMarks, LiveMark, PortalEmpty, SideName } from '../../features/portal/PortalParts.tsx';
 import { useCompetition, usePortal } from '../../features/portal/usePortal.ts';
 
 /**
- * A match of a group: both sides, the score (or "vs"), and its sets, schedule or table on air.
+ * A match of a group: both sides (with their cards), the score (or "vs"), and its sets,
+ * schedule or table on air.
  * It opens the match's own page.
  */
 function MatchLine({
@@ -49,8 +50,9 @@ function MatchLine({
         className="flex flex-col gap-1.5 px-4 py-3 transition-colors hover:bg-court-raise active:bg-court-raise focus-visible:bg-court-raise"
       >
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-sm">
-          <span className="min-w-0">
+          <span className="flex min-w-0 items-center gap-1.5">
             <SideName {...first} strong={winner === 0} muted={winner === 1} />
+            <CardMarks cards={match.cards[0].map(({ card }) => card)} />
           </span>
           <span
             className={`rounded-md px-2 py-0.5 font-poster text-lg leading-none tabular-nums ${
@@ -59,7 +61,8 @@ function MatchLine({
           >
             {summary.started ? `${String(summary.sets[0])}–${String(summary.sets[1])}` : 'vs'}
           </span>
-          <span className="flex min-w-0 justify-end text-right">
+          <span className="flex min-w-0 items-center justify-end gap-1.5 text-right">
+            <CardMarks cards={match.cards[1].map(({ card }) => card)} />
             <SideName {...second} strong={winner === 1} muted={winner === 0} />
           </span>
         </div>

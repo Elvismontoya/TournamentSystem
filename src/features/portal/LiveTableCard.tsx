@@ -4,7 +4,7 @@ import type { BoardView, LiveMatchView, Side } from '../../api/broadcast.ts';
 import { useLiveBoard } from '../live/useLiveBoard.ts';
 import { keyLabel } from './format.ts';
 import { tablePath, watchUrl } from './links.ts';
-import { LiveMark, ScoreTile, SideName } from './PortalParts.tsx';
+import { CardMarks, LiveMark, ScoreTile, SideName } from './PortalParts.tsx';
 import { ScoreMoment } from './ScoreMoment.tsx';
 import { useRiseCount } from './useChangeCount.ts';
 import { usePortal } from './usePortal.ts';
@@ -42,8 +42,9 @@ function SideRow({ match, side, compact }: { match: LiveMatchView; side: Side; c
         aria-label={serving ? 'Saca' : undefined}
         className={`size-2.5 shrink-0 rounded-full ${serving ? 'bg-court-ball' : 'bg-transparent'}`}
       />
-      <span className="min-w-0 flex-1">
+      <span className="flex min-w-0 flex-1 items-center gap-1.5">
         <SideName name={match.players[side].join(' / ')} code={code || null} strong={won} />
+        <CardMarks cards={state.cards[side]} />
       </span>
       {won && <Check className="size-4 shrink-0 text-court-win-text" aria-label="Ganó" />}
       {!compact && (

@@ -7,6 +7,7 @@ import { matchPath, stageLink, watchUrl } from '../../features/portal/links.ts';
 import { byWhen, tournamentMatches } from '../../features/portal/matches.ts';
 import { MatchList } from '../../features/portal/MatchList.tsx';
 import {
+  CardMarks,
   LiveMark,
   PortalEmpty,
   PortalSection,
@@ -56,6 +57,7 @@ function BoardSide({ match, side }: { match: LiveMatchView; side: Side }) {
           {match.delegations?.[side] && (
             <span className="text-xs text-court-muted">{match.delegations[side]}</span>
           )}
+          <CardMarks cards={state.cards[side]} size="md" />
           {state.sets.length > 0 && (
             <span className="flex gap-1" aria-label="Sets jugados">
               {state.sets.map((set, index) => (

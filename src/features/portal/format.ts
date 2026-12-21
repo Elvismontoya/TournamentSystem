@@ -4,11 +4,20 @@ import {
   type CategoryView,
   type MatchResult,
   type MatchSummary,
+  type MatchCard,
   type Participant,
   type PlayedModality,
   type ScheduleView,
 } from '../../api/types.ts';
 import { delegationCodeOf } from '../participants/delegations.ts';
+
+/** What each card the umpire shows is called. */
+export const CARD_NAME: Record<MatchCard, string> = {
+  A: 'Amarilla',
+  AR1: 'Amarilla/Roja (1 punto)',
+  AR2: 'Amarilla/Roja (2 puntos)',
+  TO: 'Tiempo fuera',
+};
 
 /** The modalities in the order the public page lists them, and their short names. */
 export const MODALITY_ORDER: PlayedModality[] = [

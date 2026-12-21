@@ -6,10 +6,17 @@ import {
   playersOf,
   type EncounterGameView,
   type EncounterView,
+  type MatchCard,
   type Player,
 } from '../../api/types.ts';
 import { sportPhotoFor } from '../../components/ui/photos.ts';
-import { competitionLabel, scheduleText, setsText, sideOf } from '../../features/portal/format.ts';
+import {
+  CARD_NAME,
+  competitionLabel,
+  scheduleText,
+  setsText,
+  sideOf,
+} from '../../features/portal/format.ts';
 import { MATCH_HERO } from '../../features/portal/heroTransition.ts';
 import { playerPath, stageLink, tablePath, watchUrl } from '../../features/portal/links.ts';
 import {
@@ -18,6 +25,8 @@ import {
   type PortalMatch,
 } from '../../features/portal/matches.ts';
 import {
+  CardChip,
+  CardMarks,
   LiveMark,
   PortalEmpty,
   PortalPhoto,
@@ -26,15 +35,17 @@ import {
 } from '../../features/portal/PortalParts.tsx';
 import { usePortal } from '../../features/portal/usePortal.ts';
 
-/** A side in the match's header: its name and league, and the sets (or matches) it won. */
+/** A side in the match's header: its name and league, its cards, and the sets (or matches) it won. */
 function HeaderSide({
   side,
+  cards,
   sets,
   started,
   winner,
   loser,
 }: {
   side: MatchSide;
+  cards: MatchCard[];
   sets: number;
   started: boolean;
   winner: boolean;
@@ -50,6 +61,11 @@ function HeaderSide({
               {named.name}
             </span>
             {named.code && <span className="block text-xs text-white/75">{named.code}</span>}
+            {cards.length > 0 && (
+              <span className="mt-1.5 block">
+                <CardMarks cards={cards} size="md" />
+              </span>
+            )}
           </>
         ) : (
           <span className="text-base text-white/75 italic">{'note' in side ? side.note : ''}</span>
@@ -117,6 +133,35 @@ function SetsTable({ match }: { match: PortalMatch }) {
   );
 }
 
+/** The cards (and time-outs) given in the match: to whom and which. */
+function CardsGiven({ match }: { match: PortalMatch }) {
+  const given = ([0, 1] as const).flatMap((side) =>
+    match.cards[side].map((card, index) => ({ side, card, index })),
+  );
+  if (given.length === 0) return null;
+  const names = match.sides.map((side) =>
+    'participant' in side ? sideOf(side.participant).name : side.note,
+  );
+  return (
+    <PortalSection title="Tarjetas">
+      <ul className="divide-y divide-court-line overflow-hidden court-card rounded-2xl border">
+        {given.map(({ side, card, index }) => (
+          <li
+            key={`${String(side)}-${String(index)}`}
+            className="flex items-center gap-3 px-4 py-2.5"
+          >
+            <CardChip card={card} size="md" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm text-court-ink">{names[side]}</span>
+              <span className="block text-xs text-court-muted">{CARD_NAME[card]}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </PortalSection>
+  );
+}
+
 /** Who plays a side of an encounter's match: their names, or its place on the sheet ("A"). */
 function gameSide(game: EncounterGameView, side: 0 | 1, players: Map<string, Player>): string {
   const ids = game.players[side];
@@ -162,6 +207,11 @@ function EncounterGames({
                     }`}
                   >
                     {gameSide(game, side, players)}
+                    {game.cards[side].length > 0 && (
+                      <span className="ml-1.5 inline-flex align-middle">
+                        <CardMarks cards={game.cards[side].map(({ card }) => card)} />
+                      </span>
+                    )}
                   </span>
                 ))}
                 <span className="mt-0.5 block text-xs text-court-muted">{detail}</span>
@@ -306,6 +356,7 @@ export function PortalMatchPage() {
         <div className="flex flex-col gap-3">
           <HeaderSide
             side={match.sides[0]}
+            cards={match.cards[0]}
             sets={summary.sets[0]}
             started={summary.started}
             winner={winner === 0}
@@ -318,6 +369,7 @@ export function PortalMatchPage() {
           )}
           <HeaderSide
             side={match.sides[1]}
+            cards={match.cards[1]}
             sets={summary.sets[1]}
             started={summary.started}
             winner={winner === 1}
@@ -390,7 +442,7 @@ export function PortalMatchPage() {
             </button>
           ))}
         </div>
-        <div role="tabpanel">
+        <div role="tabpanel" className="flex flex-col gap-8">
           {tab === 'jugadores' ? (
             <SidePlayers match={match} code={code} />
           ) : match.encounter ? (
@@ -402,6 +454,7 @@ export function PortalMatchPage() {
               Los sets aparecen aquí cuando empiece el partido.
             </p>
           )}
+          {tab === 'marcador' && <CardsGiven match={match} />}
         </div>
       </div>
 
