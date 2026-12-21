@@ -23,7 +23,6 @@ import { ButtonLink } from '../../components/ui/ButtonLink.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Loader } from '../../components/ui/Loader.tsx';
 import { PhotoBanner } from '../../components/ui/PhotoBanner.tsx';
-import { BackButton } from '../../components/ui/BackButton.tsx';
 import { sportPhoto } from '../../components/ui/photos.ts';
 import { useAuth } from '../../features/auth/authContext.ts';
 import { LiveScoreboard } from '../../features/broadcast/LiveScoreboard.tsx';
@@ -182,13 +181,13 @@ function Workspace({ slug, broadcast }: { slug: string; broadcast: Broadcast }) 
   return (
     <>
       <PhotoBanner src={sportPhoto(data.settings.sport)} compact>
+        {/* The trail is the way back (no «Volver» beside it: both went to the same place). */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <BackButton fallback="/transmisiones" />
           <nav
             aria-label="Ruta de navegación"
-            className="flex min-w-0 items-center gap-1 text-xs font-semibold"
+            className="flex min-w-0 items-center gap-1 text-sm font-semibold"
           >
-            <Link to="/transmisiones" className="text-neutral-300 hover:text-white">
+            <Link to="/transmisiones" className="-my-2 py-2 text-neutral-300 hover:text-white">
               Mis transmisiones
             </Link>
             <ChevronRight className="size-3.5 shrink-0 text-neutral-400" aria-hidden="true" />
