@@ -19,6 +19,7 @@ import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { DEFAULT_TONE, PILL_TONES } from '../../constants/colors.ts';
 import { MODALITY_ICONS } from '../../constants/icons.ts';
 import { Loader } from '../../components/ui/Loader.tsx';
+import { SkeletonCard } from '../../components/ui/Skeleton.tsx';
 import { useAuth } from '../../features/auth/authContext.ts';
 import { BackButton } from '../../components/ui/BackButton.tsx';
 import { PhotoBanner } from '../../components/ui/PhotoBanner.tsx';
@@ -227,7 +228,11 @@ function TournamentList() {
       </PhotoBanner>
 
       <div className="page-container page-stack pb-16 sm:pb-24">
-        {state.status === 'loading' && <Loader label="Cargando torneos…" className="py-10" />}
+        {state.status === 'loading' && (
+          <p role="status" className="sr-only">
+            Cargando torneos…
+          </p>
+        )}
         {state.status === 'error' && (
           <p role="alert" className="text-sm text-red-300">
             {state.message}
@@ -235,6 +240,18 @@ function TournamentList() {
         )}
 
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6 2xl:grid-cols-4">
+          {/* Loading: the cards that are coming, in the grid they will fill (before «Nuevo
+              torneo», which so stays where it will be). */}
+          {state.status === 'loading' &&
+            ['a', 'b', 'c'].map((key) => (
+              <li
+                key={key}
+                aria-hidden="true"
+                className={`skeleton-area ${key === 'c' ? 'hidden lg:block' : ''}`}
+              >
+                <SkeletonCard photo />
+              </li>
+            ))}
           {state.status === 'ready' &&
             state.tournaments.map((tournament) => (
               <li key={tournament.id}>

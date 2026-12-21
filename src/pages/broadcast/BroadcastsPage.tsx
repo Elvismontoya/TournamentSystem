@@ -6,6 +6,7 @@ import { broadcastApi, type BroadcastListing } from '../../api/broadcast.ts';
 import { Button } from '../../components/ui/Button.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Loader } from '../../components/ui/Loader.tsx';
+import { SkeletonArea, SkeletonCard } from '../../components/ui/Skeleton.tsx';
 import { BackButton } from '../../components/ui/BackButton.tsx';
 import { PhotoBanner } from '../../components/ui/PhotoBanner.tsx';
 import { photo } from '../../components/ui/photos.ts';
@@ -82,7 +83,18 @@ function BroadcastList() {
       </PhotoBanner>
 
       <div className="page-container page-stack pb-16 sm:pb-24">
-        {state.status === 'loading' && <Loader label="Cargando transmisiones…" className="py-10" />}
+        {state.status === 'loading' && (
+          <SkeletonArea
+            label="Cargando transmisiones…"
+            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          >
+            <SkeletonCard />
+            <SkeletonCard />
+            <div className="hidden lg:block">
+              <SkeletonCard />
+            </div>
+          </SkeletonArea>
+        )}
         {state.status === 'error' && (
           <p role="alert" className="text-sm text-red-300">
             {state.message}

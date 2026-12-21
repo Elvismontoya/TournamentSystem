@@ -41,7 +41,7 @@ import { BackButton } from '../components/ui/BackButton.tsx';
 import { sportPhoto } from '../components/ui/photos.ts';
 import { Button } from '../components/ui/Button.tsx';
 import { EmptyState } from '../components/ui/EmptyState.tsx';
-import { Loader } from '../components/ui/Loader.tsx';
+import { Skeleton, SkeletonArea } from '../components/ui/Skeleton.tsx';
 import { MATCH_PHASE_LABEL, matchPhasesOf } from '../features/matches/matchPhases.ts';
 import { ChampionCelebrationHost } from '../features/knockout/ChampionCelebration.tsx';
 import { CompetitionPicker } from '../features/tournament/CompetitionPicker.tsx';
@@ -99,12 +99,47 @@ const STATUS_TONE = {
  */
 const VIEW_TRANSITIONS = 'startViewTransition' in document;
 
-/** The tournament's page while it loads (the session check, then the tournament). */
+/**
+ * The tournament's page while it loads (the session check, then the tournament), in its own
+ * shape: the banner (the way back, the name, its details), the competition band, the sections
+ * and a section's title and content. When it arrives, everything is where it was waited for.
+ */
 function TournamentLoading() {
   return (
-    <div className="page-container grid min-h-[60svh] place-items-center py-16">
-      <Loader size="lg" label="Cargando torneo…" />
-    </div>
+    <SkeletonArea label="Cargando torneo…">
+      <div className="-mt-16 bg-linear-to-b from-neutral-900/70 to-transparent pt-16">
+        <div className="page-container pt-8 pb-10 sm:pt-10 sm:pb-12">
+          <Skeleton className="h-4 w-44" />
+          <Skeleton className="mt-4 h-10 w-72 max-w-full sm:h-12 sm:w-[28rem]" />
+          <div className="mt-4 flex flex-wrap gap-1.5">
+            <Skeleton className="h-7 w-28 rounded-full" />
+            <Skeleton className="h-7 w-36 rounded-full" />
+            <Skeleton className="h-7 w-24 rounded-full" />
+          </div>
+        </div>
+      </div>
+      <div className="page-container -mt-6 py-3 sm:-mt-8">
+        <Skeleton className="h-10 w-56 rounded-full" />
+      </div>
+      <div className="page-container pb-16">
+        <div className="mt-8 flex flex-col gap-8 sm:mt-10 lg:flex-row lg:gap-10 2xl:gap-14">
+          <div className="flex shrink-0 gap-1.5 overflow-hidden lg:w-48 lg:flex-col">
+            {['a', 'b', 'c', 'd', 'e', 'f'].map((key) => (
+              <Skeleton key={key} className="h-10 w-28 shrink-0 rounded-full lg:w-full" />
+            ))}
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <Skeleton className="h-10 w-64 max-w-full" />
+            <Skeleton className="mt-3 h-4 w-96 max-w-full" />
+            <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              <Skeleton className="h-44 rounded-3xl" />
+              <Skeleton className="h-44 rounded-3xl" />
+              <Skeleton className="hidden h-44 rounded-3xl xl:block" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </SkeletonArea>
   );
 }
 

@@ -18,6 +18,7 @@ import { Card } from '../../components/ui/Card.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Field, Input } from '../../components/ui/form.tsx';
 import { Loader } from '../../components/ui/Loader.tsx';
+import { Skeleton, SkeletonArea } from '../../components/ui/Skeleton.tsx';
 import { BackButton } from '../../components/ui/BackButton.tsx';
 import { PhotoBanner } from '../../components/ui/PhotoBanner.tsx';
 import { photo } from '../../components/ui/photos.ts';
@@ -441,7 +442,14 @@ function ProfileContent() {
       </PhotoBanner>
 
       <div className="page-container page-stack pb-16 sm:pb-24">
-        {state.status === 'loading' && <Loader label="Cargando tu perfil…" className="py-10" />}
+        {/* Loading: the summary and the account's cards, where they will be. */}
+        {state.status === 'loading' && (
+          <SkeletonArea label="Cargando tu perfil…" className="flex flex-col gap-3">
+            <Skeleton className="h-24 rounded-3xl" />
+            <Skeleton className="h-16 rounded-3xl" />
+            <Skeleton className="mt-5 h-56 rounded-3xl" />
+          </SkeletonArea>
+        )}
         {state.status === 'error' && <Problem>{state.message}</Problem>}
         {state.status === 'ready' && (
           <>

@@ -338,6 +338,39 @@
   background: linear-gradient(to bottom, var(--edge, var(--color-canvas)), transparent);
 }
 
+/*
+ * Loading in the page's own shape (Skeleton): grey blocks where things are coming, a soft
+ * light passing over them every 1.4 s (still under reduced motion). The area shows a moment
+ * later (skeleton-area, also the Loader's), so an answer that comes quickly never flashes it.
+ */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: rgb(255 255 255 / 0.06);
+}
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  translate: -100% 0;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.06), transparent);
+  animation: skeleton-sweep 1.4s ease-in-out infinite;
+}
+@keyframes skeleton-sweep {
+  to {
+    translate: 100% 0;
+  }
+}
+.skeleton-area {
+  animation: fade-in 240ms ease-out 180ms backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after {
+    animation: none;
+    opacity: 0;
+  }
+}
+
 /* ---------- Controls ---------- */
 
 /* In the components layer: a utility given to one button (absolute, a transform…) still wins. */

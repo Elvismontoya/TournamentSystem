@@ -1,13 +1,11 @@
-// From Uiverse.io by xXJollyHAKERXx - https://uiverse.io/xXJollyHAKERXx/lucky-falcon-75
-// MIT License, Copyright (c) xXJollyHAKERXx
-
-/** Its diameter: `lg` the original's 100px (a whole screen loading), `md` inside a page. */
-const SIZES = { lg: 'size-[100px]', md: 'size-16' } as const;
+/** Its diameter: `lg` a whole screen loading, `md` inside a page. */
+const SIZES = { lg: 'size-11 border-[3px]', md: 'size-8 border-[3px]' } as const;
 
 /**
- * A page loading: a blurred purple-to-cyan ring spinning, with what is loading under it. The
- * centre takes the page's colour (canvas), so only the glowing ring shows on the navy
- * background.
+ * Something loading that has no shape to show yet (the session being checked, a QR being drawn):
+ * a small ring in the brand's blue turning quickly (a quick turn makes the wait feel shorter),
+ * with what is loading under it. It shows a moment later, so a quick answer never flashes it.
+ * Where the page's shape is known, SkeletonArea shows it instead.
  */
 export function Loader({
   label,
@@ -21,13 +19,11 @@ export function Loader({
   className?: string;
 }) {
   return (
-    <div role="status" className={`flex flex-col items-center gap-6 ${className}`}>
-      <div
+    <div role="status" className={`skeleton-area flex flex-col items-center gap-4 ${className}`}>
+      <span
         aria-hidden="true"
-        className={`${SIZES[size]} animate-[spin_1.7s_linear_infinite] rounded-full bg-[linear-gradient(rgb(186_66_255)_35%,rgb(0_225_255))] shadow-[0_-5px_20px_0_rgb(186_66_255),0_5px_20px_0_rgb(0_225_255)] blur-[1px]`}
-      >
-        <div className="size-full rounded-full bg-canvas blur-[10px]" />
-      </div>
+        className={`${SIZES[size]} animate-[spin_0.8s_linear_infinite] rounded-full border-white/10 border-t-primary-400 motion-reduce:animate-[spin_2.4s_linear_infinite]`}
+      />
       <p className="text-sm text-neutral-400">{label}</p>
     </div>
   );
