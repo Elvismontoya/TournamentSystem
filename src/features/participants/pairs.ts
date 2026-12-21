@@ -13,7 +13,7 @@ export function pairCompetitionName(
 }
 
 /**
- * How old a category is, by the catalog's order (U11 = 0 … Mayores); unknown: oldest. Libre
+ * How old a category is, by the catalog's order (U9 = 0 … Mayores); unknown: oldest. Libre
  * counts as Mayores (both are the adults').
  */
 export function categoryAge(category: string): number {

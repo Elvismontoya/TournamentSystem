@@ -134,7 +134,7 @@ const FAQS = [
   },
   {
     q: '¿Qué modalidades y categorías hay?',
-    a: 'Individual, dobles, dobles mixtos y equipos; por edad (de U11 a Mayores, y Libre) y por rama: masculino, femenino o mixto.',
+    a: 'Individual, dobles, dobles mixtos y equipos; por edad (de U9 a Mayores, y Libre) y por rama: masculino, femenino o mixto.',
   },
   {
     q: '¿Cómo se arman los grupos?',

@@ -66,6 +66,12 @@ export const PILL_TONES: Partial<Record<string, PillTone>> = {
     chosen: 'border-secondary-400 bg-secondary-500/15 shadow-secondary-500/20',
   },
   // Categories, youngest to oldest.
+  U9: {
+    text: 'text-lime-300',
+    ring: 'border-lime-400/50',
+    dot: 'border-lime-400 bg-lime-500',
+    chosen: 'border-lime-400 bg-lime-500/15 shadow-lime-500/20',
+  },
   U11: {
     text: 'text-emerald-300',
     ring: 'border-emerald-400/50',

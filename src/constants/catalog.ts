@@ -51,6 +51,7 @@ export const GENDERS: { value: Gender; label: string }[] = [
 
 /** Age categories. A tournament can include several (or all). */
 export const CATEGORIES: CatalogItem[] = [
+  { id: 'sub-9', name: 'U9', available: true },
   { id: 'sub-11', name: 'U11', available: true },
   { id: 'sub-13', name: 'U13', available: true },
   { id: 'sub-15', name: 'U15', available: true },

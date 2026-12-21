@@ -577,7 +577,7 @@ export interface Settings {
   format: string;
   /** "Individual", "Dobles"… */
   modalities: string[];
-  /** "U11", "Mayores"… */
+  /** "U9", "U11", "Mayores"… */
   categories: string[];
   /** Masculino and/or Femenino, or Mixto alone. */
   divisions: Division[];
