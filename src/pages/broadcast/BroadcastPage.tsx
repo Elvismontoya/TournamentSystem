@@ -32,6 +32,7 @@ import { OverlayLink } from '../../features/broadcast/OverlayLink.tsx';
 import { PlayedMatches } from '../../features/broadcast/PlayedMatches.tsx';
 import { RefereeLink } from '../../features/broadcast/RefereeLink.tsx';
 import { SavedNotice } from '../../features/broadcast/SavedNotice.tsx';
+import { StopTable } from '../../features/broadcast/StopTable.tsx';
 import { TablePicker } from '../../features/broadcast/TablePicker.tsx';
 import { scoreboardActions } from '../../features/broadcast/scoreboardActions.ts';
 import { useLiveBoard } from '../../features/live/useLiveBoard.ts';
@@ -284,6 +285,12 @@ function Workspace({ slug, broadcast }: { slug: string; broadcast: Broadcast }) 
                 onRenewAll={broadcast.renewAllRefereeLinks}
               />
             </div>
+            <StopTable
+              key={`stop-${String(table)}`}
+              table={table}
+              board={board}
+              onStop={() => broadcast.stopTable(table)}
+            />
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-8">
               <section aria-label={`Marcador de la mesa ${String(table)}`}>
                 {board.current ? (

@@ -40,6 +40,11 @@ export interface Broadcast {
   refreshTournament: () => Promise<void>;
   /** A new referee link for every table (the old ones stop working). False if it failed. */
   renewAllRefereeLinks: () => Promise<boolean>;
+  /**
+   * Stops broadcasting a table (after the changes pending on it): its scoreboard goes, with its
+   * matches and links. False if it failed (the reason in `actionError`).
+   */
+  stopTable: (table: number) => Promise<boolean>;
 }
 
 export type BroadcastState =
@@ -171,6 +176,33 @@ export function useBroadcast(slug: string): BroadcastState {
     }
   }, [slug]);
 
+  const stopTable = useCallback(
+    async (table: number) => {
+      pending.current++;
+      const task = queue.current.then(() => broadcastApi.closeBoard(slug, table));
+      queue.current = task.catch(() => undefined);
+      try {
+        await task;
+        pending.current--;
+        setView(
+          (current) =>
+            current && {
+              ...current,
+              boards: current.boards.filter((board) => board.table !== table),
+            },
+        );
+        setActionError(null);
+        return true;
+      } catch (error) {
+        pending.current--;
+        setActionError(messageOf(error));
+        if (pending.current === 0) broadcastApi.get(slug).then(setView, () => undefined);
+        return false;
+      }
+    },
+    [slug],
+  );
+
   if (loadError && (!view || !data)) {
     return {
       status: 'error',
@@ -198,6 +230,7 @@ export function useBroadcast(slug: string): BroadcastState {
       saved,
       dismissSaved,
       renewAllRefereeLinks,
+      stopTable,
     },
   };
 }

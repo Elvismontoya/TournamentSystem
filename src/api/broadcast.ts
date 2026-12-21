@@ -233,6 +233,8 @@ export const broadcastApi = {
   get: (slug: string) => request<BroadcastView>('GET', base(slug)),
 
   openBoard: (slug: string, table: number) => request<BoardView>('PUT', tableOf(slug, table)),
+  /** Stops broadcasting the table: its scoreboard goes, with its matches and links. */
+  closeBoard: (slug: string, table: number) => request<null>('DELETE', tableOf(slug, table)),
   loadMatch: (slug: string, table: number, match: LiveMatchInput) =>
     request<BoardView>('POST', `${tableOf(slug, table)}/partidos`, match),
   removeMatch: (slug: string, table: number) =>
