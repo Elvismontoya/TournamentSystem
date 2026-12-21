@@ -281,15 +281,42 @@
   }
 }
 
+/*
+ * On a phone the modal is a sheet: it fills the width, sits on the bottom edge (where the thumb
+ * is) and slides up from it, then back down the same way when it closes, a little faster.
+ */
+@media (width < 40rem) {
+  .modal-surface {
+    transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+    transition-duration: 380ms;
+  }
+  .modal-surface:not([open]) {
+    opacity: 1;
+    scale: 1;
+    translate: 0 100%;
+    transition-duration: 240ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  }
+  @starting-style {
+    .modal-surface[open] {
+      opacity: 1;
+      scale: 1;
+      translate: 0 100%;
+    }
+  }
+}
+
 /* Under reduced motion they only fade: nothing grows, rises or sinks. */
 @media (prefers-reduced-motion: reduce) {
   .popover-surface[data-closed],
   .modal-surface:not([open]) {
+    opacity: 0;
     scale: 1;
     translate: none;
   }
   @starting-style {
     .modal-surface[open] {
+      opacity: 0;
       scale: 1;
       translate: none;
     }
@@ -363,6 +390,36 @@
   .toast-timer {
     transform-origin: left;
     animation: toast-timer var(--toast-duration, 5s) linear forwards;
+  }
+  /* Paused (the pointer on the toast, the keyboard in it, or the tab out of sight). */
+  .toast-timer[data-paused] {
+    animation-play-state: paused;
+  }
+}
+
+/*
+ * A toast leaves the way it came (to the right, quicker than it came), and the ones above it
+ * close the gap: its row folds to nothing instead of the list jumping.
+ */
+.toast-row {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows 220ms var(--ease-out-soft) 60ms,
+    opacity 160ms ease-in,
+    translate 160ms ease-in;
+}
+.toast-row[data-leaving] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  translate: 24px 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast-row {
+    transition: opacity 160ms ease-in;
+  }
+  .toast-row[data-leaving] {
+    translate: none;
   }
 }
 

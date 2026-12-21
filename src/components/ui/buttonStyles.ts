@@ -4,9 +4,10 @@ export type ButtonVariant =
   'primary' | 'soft' | 'secondary' | 'outlined' | 'ghost' | 'danger' | 'danger-outlined';
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  // `shine`: a streak of light crosses it on hover (index.css).
+  // No streak of light here (`shine`): the app's buttons are pressed all day; the home page
+  // keeps it on its own few.
   primary:
-    'shine bg-primary-600 text-white shadow-md shadow-primary-600/25 hover:bg-primary-500 hover:shadow-lg hover:shadow-primary-500/30',
+    'bg-primary-600 text-white shadow-md shadow-primary-600/25 hover:bg-primary-500 hover:shadow-lg hover:shadow-primary-500/30',
   soft: 'bg-primary-500/15 text-primary-100 ring-1 ring-primary-400/40 ring-inset hover:bg-primary-500/25',
   secondary: 'bg-white/10 text-neutral-100 hover:bg-white/15',
   outlined:
@@ -20,11 +21,12 @@ const VARIANTS: Record<ButtonVariant, string> = {
 };
 
 /**
- * How every button moves: it steps up on hover and presses on click, and its icons answer the
- * hover (`icon-motion`, index.css). Under reduced motion they only change colour.
+ * How every button moves: it steps up on hover and presses on click (its icons stay still: in
+ * the app they are pressed all day, so the home page alone moves them, `icon-motion`). Under
+ * reduced motion they only change colour.
  */
 const MOTION =
-  'icon-motion transition-[background-color,border-color,color,transform,box-shadow] duration-150 ease-out hover:-translate-y-px active:translate-y-0 active:scale-[0.98] motion-reduce:translate-none motion-reduce:scale-none disabled:hover:translate-y-0 disabled:active:scale-100';
+  'transition-[background-color,border-color,color,transform,box-shadow] duration-150 ease-out hover:-translate-y-px active:translate-y-0 active:scale-[0.98] motion-reduce:translate-none motion-reduce:scale-none disabled:hover:translate-y-0 disabled:active:scale-100';
 
 /** The label's type, the same on every button: small uppercase display letters. */
 const LABEL = 'font-display text-xs font-semibold tracking-wider uppercase';

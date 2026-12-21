@@ -5,6 +5,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
   type ReactNode,
 } from 'react';
@@ -40,43 +41,106 @@ const TONE: Record<
   },
 };
 
+/** How long a toast takes to leave (index.css, toast-row) before it is taken away. */
+const LEAVE_MS = 280;
+
+const subscribeVisibility = (onChange: () => void) => {
+  document.addEventListener('visibilitychange', onChange);
+  return () => {
+    document.removeEventListener('visibilitychange', onChange);
+  };
+};
+
+/** The page is out of sight (another tab, the phone locked). */
+function usePageHidden(): boolean {
+  return useSyncExternalStore(subscribeVisibility, () => document.visibilityState === 'hidden');
+}
+
+/**
+ * A toast: it closes by itself after its time, which stops running while the pointer is on it,
+ * the keyboard is in it or the page is out of sight (so nobody misses one, an error above all),
+ * and goes on from where it was. It leaves the way it came, to the right, and the ones above it
+ * close the gap.
+ */
 function ToastItem({ toast, onClose }: { toast: Toast; onClose: (id: number) => void }) {
   const { icon: Icon, style, iconStyle, timer: timerStyle } = TONE[toast.tone];
+  const [leaving, setLeaving] = useState(false);
+  const [held, setHeld] = useState(false);
+  const hidden = usePageHidden();
+  const paused = held || hidden;
+  // The time it still has to stay (it shrinks each time it runs and stops).
+  const left = useRef(DURATION[toast.tone]);
   const close = () => {
-    onClose(toast.id);
+    setLeaving(true);
   };
+
   useEffect(() => {
+    if (leaving || paused) return;
+    const started = Date.now();
+    const timer = setTimeout(() => {
+      setLeaving(true);
+    }, left.current);
+    return () => {
+      clearTimeout(timer);
+      left.current -= Date.now() - started;
+    };
+  }, [leaving, paused]);
+
+  useEffect(() => {
+    if (!leaving) return;
     const timer = setTimeout(() => {
       onClose(toast.id);
-    }, DURATION[toast.tone]);
+    }, LEAVE_MS);
     return () => {
       clearTimeout(timer);
     };
-  }, [toast.id, toast.tone, onClose]);
+  }, [leaving, onClose, toast.id]);
 
   return (
     <li
-      className={`relative flex animate-slide-in items-start gap-3 overflow-hidden rounded-xl border bg-neutral-900 px-4 py-3 text-sm shadow-2xl shadow-black/50 ${style}`}
+      data-leaving={leaving ? '' : undefined}
+      onPointerEnter={() => {
+        setHeld(true);
+      }}
+      onPointerLeave={() => {
+        setHeld(false);
+      }}
+      onFocus={() => {
+        setHeld(true);
+      }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setHeld(false);
+      }}
+      className="toast-row"
     >
-      {/* The time left: the line empties until the toast closes by itself (index.css). */}
-      <span
-        aria-hidden="true"
-        style={{ '--toast-duration': `${String(DURATION[toast.tone])}ms` } as CSSProperties}
-        className={`toast-timer absolute inset-x-0 bottom-0 h-0.5 ${timerStyle}`}
-      />
-      <Icon className={`mt-0.5 size-5 shrink-0 ${iconStyle}`} aria-hidden="true" />
-      <div className="min-w-0 flex-1">
-        <p className="font-display font-semibold text-white">{toast.title}</p>
-        {toast.text && <p className="mt-0.5 text-neutral-300">{toast.text}</p>}
+      {/* Clipped only while folding away (it is fading out then): its shadow shows the rest
+          of the time. */}
+      <div className={`min-h-0 pb-2 ${leaving ? 'overflow-hidden' : ''}`}>
+        <div
+          className={`relative flex animate-slide-in items-start gap-3 overflow-hidden rounded-xl border bg-neutral-900 px-4 py-3 text-sm shadow-2xl shadow-black/50 ${style}`}
+        >
+          {/* The time left: the line empties until the toast closes by itself (index.css). */}
+          <span
+            aria-hidden="true"
+            data-paused={paused ? '' : undefined}
+            style={{ '--toast-duration': `${String(DURATION[toast.tone])}ms` } as CSSProperties}
+            className={`toast-timer absolute inset-x-0 bottom-0 h-0.5 ${timerStyle}`}
+          />
+          <Icon className={`mt-0.5 size-5 shrink-0 ${iconStyle}`} aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <p className="font-display font-semibold text-white">{toast.title}</p>
+            {toast.text && <p className="mt-0.5 text-neutral-300">{toast.text}</p>}
+          </div>
+          <button
+            type="button"
+            onClick={close}
+            aria-label="Cerrar aviso"
+            className="-mt-0.5 -mr-1 rounded-md p-1 text-neutral-400 hover:bg-neutral-800 hover:text-white"
+          >
+            <X className="size-4" aria-hidden="true" />
+          </button>
+        </div>
       </div>
-      <button
-        type="button"
-        onClick={close}
-        aria-label="Cerrar aviso"
-        className="-mt-0.5 -mr-1 rounded-md p-1 text-neutral-400 hover:bg-neutral-800 hover:text-white"
-      >
-        <X className="size-4" aria-hidden="true" />
-      </button>
     </li>
   );
 }
@@ -135,9 +199,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         ref={listRef}
         popover="manual"
         aria-label="Avisos"
-        className="inset-auto right-4 bottom-4 m-0 w-[min(24rem,calc(100%-2rem))] overflow-visible border-0 bg-transparent p-0"
+        className="inset-auto right-4 bottom-2 m-0 w-[min(24rem,calc(100%-2rem))] overflow-visible border-0 bg-transparent p-0"
       >
-        <ol className="flex flex-col gap-2">
+        {/* Each toast keeps the space under it (pb-2), so a row folding away closes the gap too. */}
+        <ol className="flex flex-col">
           {toasts.map((toast) => (
             <ToastItem key={toast.id} toast={toast} onClose={remove} />
           ))}

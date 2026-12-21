@@ -16,7 +16,7 @@ interface ModalProps {
 const WIDTH = { md: 'max-w-xl', lg: 'max-w-3xl', xl: 'max-w-5xl' } as const;
 
 /**
- * Popup built on the native <dialog>: closes with its ✕ button, its own buttons (Cancelar…) or
+ * Popup built on the native <dialog> (on a phone, a sheet on the bottom edge: index.css): closes with its ✕ button, its own buttons (Cancelar…) or
  * Esc, never with a click outside it (a stray click would lose what was typed). Keeps keyboard
  * focus inside while open.
  */
@@ -55,7 +55,7 @@ export function Modal({
       ref={dialogRef}
       aria-labelledby={titleId}
       onClose={onClose}
-      className={`m-auto w-[calc(100%-2rem)] ${WIDTH[size]} modal-surface max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-3xl border border-white/10 bg-neutral-900 p-0 text-neutral-200 shadow-2xl shadow-black/60`}
+      className={`m-auto w-[calc(100%-2rem)] ${WIDTH[size]} modal-surface max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-3xl border border-white/10 bg-neutral-900 p-0 text-neutral-200 shadow-2xl shadow-black/60 max-sm:mb-0 max-sm:max-h-[calc(100dvh-2.5rem)] max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none max-sm:border-b-0 max-sm:pb-[env(safe-area-inset-bottom)]`}
     >
       {media && (
         <div className="grain relative isolate flex h-36 items-end overflow-hidden px-6 pb-5 sm:h-44 sm:px-7">
