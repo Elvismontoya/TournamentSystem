@@ -1,4 +1,4 @@
-import { Copy, ExternalLink, Layers, RefreshCw } from 'lucide-react';
+import { Copy, ExternalLink, Layers, Palette, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { overlayUrl } from '../../api/broadcast.ts';
 import { useToast } from '../../components/toast/toastContext.ts';
@@ -12,10 +12,13 @@ export function OverlayLink({
   table,
   code,
   onRenew,
+  onDesign,
 }: {
   table: number;
   code: string;
   onRenew: () => Promise<boolean>;
+  /** Opens «Diseño del overlay» (for every table). */
+  onDesign: () => void;
 }) {
   const toast = useToast();
   const [confirming, setConfirming] = useState(false);
@@ -53,6 +56,15 @@ export function OverlayLink({
             <Copy className="size-4" aria-hidden="true" />
             Copiar enlace
           </Button>
+          <button
+            type="button"
+            title="Diseño del overlay: posición, tamaño, colores y qué muestra"
+            aria-label="Diseño del overlay"
+            onClick={onDesign}
+            className="grid size-10 place-items-center rounded-full text-neutral-400 transition-colors hover:bg-white/10 hover:text-white"
+          >
+            <Palette className="size-4" aria-hidden="true" />
+          </button>
           <a
             href={link}
             target="_blank"

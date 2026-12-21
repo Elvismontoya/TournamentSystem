@@ -7,6 +7,7 @@ import {
 } from '../../api/broadcast.ts';
 import { ApiError } from '../../api/client.ts';
 import type { TournamentData } from '../../api/types.ts';
+import type { OverlayDesign } from '../live/overlayDesign.ts';
 
 const messageOf = (error: unknown) =>
   error instanceof ApiError ? error.message : 'Ocurrió un error inesperado.';
@@ -45,6 +46,8 @@ export interface Broadcast {
    * matches and links. False if it failed (the reason in `actionError`).
    */
   stopTable: (table: number) => Promise<boolean>;
+  /** Saves the overlay's design (every table). False if it failed (the reason in `actionError`). */
+  saveOverlay: (design: OverlayDesign) => Promise<boolean>;
 }
 
 export type BroadcastState =
@@ -203,6 +206,21 @@ export function useBroadcast(slug: string): BroadcastState {
     [slug],
   );
 
+  const saveOverlay = useCallback(
+    async (design: OverlayDesign) => {
+      try {
+        const saved = await broadcastApi.setOverlay(slug, design);
+        setView((current) => current && { ...current, overlay: saved });
+        setActionError(null);
+        return true;
+      } catch (error) {
+        setActionError(messageOf(error));
+        return false;
+      }
+    },
+    [slug],
+  );
+
   if (loadError && (!view || !data)) {
     return {
       status: 'error',
@@ -231,6 +249,7 @@ export function useBroadcast(slug: string): BroadcastState {
       dismissSaved,
       renewAllRefereeLinks,
       stopTable,
+      saveOverlay,
     },
   };
 }

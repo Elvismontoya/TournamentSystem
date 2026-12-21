@@ -28,7 +28,9 @@ import { useAuth } from '../../features/auth/authContext.ts';
 import { LiveScoreboard } from '../../features/broadcast/LiveScoreboard.tsx';
 import { MatchQueue } from '../../features/broadcast/MatchQueue.tsx';
 import { YoutubeStream } from '../../features/broadcast/YoutubeStream.tsx';
+import { OverlayEditor } from '../../features/broadcast/OverlayEditor.tsx';
 import { OverlayLink } from '../../features/broadcast/OverlayLink.tsx';
+import { fullDesign } from '../../features/live/overlayDesign.ts';
 import { PlayedMatches } from '../../features/broadcast/PlayedMatches.tsx';
 import { RefereeLink } from '../../features/broadcast/RefereeLink.tsx';
 import { SavedNotice } from '../../features/broadcast/SavedNotice.tsx';
@@ -113,6 +115,8 @@ function Workspace({ slug, broadcast }: { slug: string; broadcast: Broadcast }) 
       : (view.boards.find((board) => board.current)?.table ?? view.boards.at(0)?.table ?? 1);
   const board = broadcast.boardOf(table);
   const [opening, setOpening] = useState(false);
+  // «Diseño del overlay» open (for every table).
+  const [designing, setDesigning] = useState(false);
 
   const chooseTable = (next: number) => {
     setParams({ mesa: String(next) }, { replace: true });
@@ -274,6 +278,9 @@ function Workspace({ slug, broadcast }: { slug: string; broadcast: Broadcast }) 
                 table={table}
                 code={board.code}
                 onRenew={() => act(() => broadcastApi.renewCode(slug, table))}
+                onDesign={() => {
+                  setDesigning(true);
+                }}
               />
               <RefereeLink
                 key={`referee-${String(table)}`}
@@ -343,6 +350,16 @@ function Workspace({ slug, broadcast }: { slug: string; broadcast: Broadcast }) 
           </>
         )}
       </div>
+
+      <OverlayEditor
+        open={designing}
+        design={fullDesign(view.overlay)}
+        sport={data.settings.sport}
+        onClose={() => {
+          setDesigning(false);
+        }}
+        onSave={broadcast.saveOverlay}
+      />
     </>
   );
 }

@@ -526,6 +526,92 @@
   }
 }
 
+/*
+ * The broadcast overlay's colours (OverlayScoreboard), from its design as CSS variables
+ * (overlayDesign.ts, overlayStyle): the rows, the tab, the sets and the points, each with the
+ * text colour that reads on it; the softer texts and the delegation's chip follow that colour.
+ */
+.ov-row {
+  /* A touch lighter on top: the strip reads as a surface, not a flat box. */
+  background: linear-gradient(
+    to bottom,
+    color-mix(
+      in srgb,
+      color-mix(in srgb, var(--ov-row), white 7%) var(--ov-alpha, 96%),
+      transparent
+    ),
+    color-mix(in srgb, var(--ov-row) var(--ov-alpha, 96%), transparent)
+  );
+  color: var(--ov-row-ink);
+}
+.ov-tab {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--ov-tab), white 10%),
+    var(--ov-tab)
+  );
+  color: var(--ov-tab-ink);
+}
+.ov-bar {
+  background: var(--ov-tab);
+}
+.ov-sets {
+  background: var(--ov-sets);
+  color: var(--ov-sets-ink);
+}
+.ov-points {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--ov-points), white 12%),
+    var(--ov-points)
+  );
+  color: var(--ov-points-ink);
+}
+.ov-soft {
+  color: color-mix(in srgb, currentColor 72%, transparent);
+}
+.ov-faint {
+  color: color-mix(in srgb, currentColor 48%, transparent);
+}
+.ov-chip {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.ov-line {
+  border-color: color-mix(in srgb, currentColor 12%, transparent);
+}
+/* The strip and the notice: a deep soft shadow, and a fine light edge on top of everything. */
+.ov-frame {
+  position: relative;
+  overflow: hidden;
+  box-shadow:
+    0 0.9rem 2.6rem -0.6rem rgb(0 0 0 / 0.6),
+    0 0.2rem 0.6rem rgb(0 0 0 / 0.25);
+}
+.ov-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.08),
+    inset 0 1px 0 rgb(255 255 255 / 0.14);
+}
+/* While the match is played: the tab's dot breathes (still under reduced motion). */
+@keyframes ov-live {
+  50% {
+    opacity: 0.3;
+  }
+}
+.ov-live {
+  animation: ov-live 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ov-live {
+    animation: none;
+  }
+}
+
 /* ---------- Home page ---------- */
 
 /*

@@ -2,6 +2,7 @@
 // src/services/live.service.ts and src/domain/liveScore.ts; keep both in sync). A match loaded
 // from the tournament's program writes its result there each time a set closes (one written by
 // hand is only for the broadcast).
+import type { OverlayDesign } from '../features/live/overlayDesign.ts';
 import { request } from './client.ts';
 import type { MatchCard, TournamentData } from './types.ts';
 
@@ -114,6 +115,8 @@ export interface BoardView {
    * closed or reopened, a W.O.): whether its result was written in the tournament, and why not.
    */
   saved?: SavedResult;
+  /** The tournament's overlay design: only on the public side (the overlay draws with it). */
+  overlay?: OverlayDesign;
 }
 
 /** A match of the table that is not on air: how it ended (or how it was left). */
@@ -150,6 +153,8 @@ export interface BroadcastView {
    * longer work. Null while they work (missing on an older server).
    */
   refereeClosedAfter?: string | null;
+  /** The overlay's design, for every table (missing on an older server: the default). */
+  overlay?: OverlayDesign;
 }
 
 /** The match to load on a table. */
@@ -233,6 +238,9 @@ export const broadcastApi = {
   get: (slug: string) => request<BroadcastView>('GET', base(slug)),
 
   openBoard: (slug: string, table: number) => request<BoardView>('PUT', tableOf(slug, table)),
+  /** The overlay's design, for every table: the open overlays redraw with it at once. */
+  setOverlay: (slug: string, design: OverlayDesign) =>
+    request<OverlayDesign>('PUT', `${base(slug)}/overlay`, design),
   /** Stops broadcasting the table: its scoreboard goes, with its matches and links. */
   closeBoard: (slug: string, table: number) => request<null>('DELETE', tableOf(slug, table)),
   loadMatch: (slug: string, table: number, match: LiveMatchInput) =>
