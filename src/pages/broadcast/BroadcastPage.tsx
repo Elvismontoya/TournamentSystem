@@ -32,6 +32,7 @@ import { OverlayLink } from '../../features/broadcast/OverlayLink.tsx';
 import { PlayedMatches } from '../../features/broadcast/PlayedMatches.tsx';
 import { RefereeLink } from '../../features/broadcast/RefereeLink.tsx';
 import { SavedNotice } from '../../features/broadcast/SavedNotice.tsx';
+import { TablePicker } from '../../features/broadcast/TablePicker.tsx';
 import { scoreboardActions } from '../../features/broadcast/scoreboardActions.ts';
 import { useLiveBoard } from '../../features/live/useLiveBoard.ts';
 import { tableQueue } from '../../features/broadcast/tableQueue.ts';
@@ -207,35 +208,13 @@ function Workspace({ slug, broadcast }: { slug: string; broadcast: Broadcast }) 
       </PhotoBanner>
 
       <div className="page-container flex flex-col gap-6 pb-16 sm:pb-24">
-        {/* The tables: the ones on air marked. */}
-        <nav aria-label="Mesas" className="relative z-10 -mt-4 flex flex-wrap gap-1.5">
-          {Array.from({ length: view.tables }, (_, index) => index + 1).map((number) => {
-            const onAir = Boolean(broadcast.boardOf(number)?.current);
-            return (
-              <button
-                key={number}
-                type="button"
-                aria-current={number === table ? 'page' : undefined}
-                onClick={() => {
-                  chooseTable(number);
-                }}
-                className={`flex h-10 items-center gap-2 rounded-full px-4 font-display text-sm font-semibold transition-colors ${
-                  number === table
-                    ? 'bg-primary-600 text-white shadow-lg shadow-primary-600/30'
-                    : 'border border-white/10 text-neutral-300 hover:bg-white/10 hover:text-white'
-                }`}
-              >
-                {onAir && (
-                  <span
-                    className="size-2 rounded-full bg-red-500 shadow-[0_0_6px] shadow-red-500"
-                    aria-label="al aire"
-                  />
-                )}
-                Mesa {number}
-              </button>
-            );
-          })}
-        </nav>
+        {/* The tables, a page at a time when there are many: the ones on air marked. */}
+        <TablePicker
+          tables={view.tables}
+          table={table}
+          onAir={(number) => Boolean(broadcast.boardOf(number)?.current)}
+          onChoose={chooseTable}
+        />
 
         {broadcast.actionError && (
           <p
