@@ -23,6 +23,25 @@ export function atSetPoint(match: LiveMatchView, side: Side): boolean {
 /** Sets a side needs to win the match. */
 export const setsToWin = (match: LiveMatchView) => Math.ceil(match.rules.bestOf / 2);
 
+/** In the deciding set, the players change ends when one of them reaches this. */
+export const ENDS_CHANGE_AT = 5;
+
+/**
+ * The players changed ends in the set shown: it is the deciding one (both sides one set from
+ * the match) and a side reached 5 points. Also once that set won the match; never with a W.O.
+ */
+export function endsChanged(match: LiveMatchView): boolean {
+  const { state } = match;
+  if (state.walkover) return false;
+  const before = state.finished ? state.sets.slice(0, -1) : state.sets;
+  const points = state.finished ? state.sets.at(-1) : state.points;
+  if (!points) return false;
+  const won = [0, 0];
+  for (const [a, b] of before) won[a > b ? 0 : 1] += 1;
+  const last = setsToWin(match) - 1;
+  return won[0] === last && won[1] === last && Math.max(...points) >= ENDS_CHANGE_AT;
+}
+
 /** «Punto de partido» / «Punto de set» while a set is played (null: neither). */
 export function pointCall(match: LiveMatchView): string | null {
   const { state } = match;

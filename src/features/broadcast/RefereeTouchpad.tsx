@@ -19,8 +19,10 @@ import { Confirm, NameField, SetEditor } from './ScoreboardParts.tsx';
 import {
   CARD_LABEL,
   CARD_TONE,
+  ENDS_CHANGE_AT,
   SIDES,
   cardBlocked,
+  endsChanged,
   other,
   pointCall,
   removeCardQuestion,
@@ -36,7 +38,7 @@ type Court = 'top' | 'bottom';
 
 /**
  * Whether a side plays on the left half as the umpire sees the table: side A, unless the ends
- * were changed («Cambiar lados»).
+ * were changed («Cambiar lados», or by themselves at 5 in the deciding set).
  */
 function onLeft(side: Side, flipped: boolean): boolean {
   return (side === 0) !== flipped;
@@ -126,8 +128,9 @@ function useTimeoutLeft(match: LiveMatchView): { side: Side; left: number } | nu
  * serves is picked by touching the player on the table (in doubles, then who receives; and
  * before each later set's first point, who of the pair due to serve serves first); then the
  * server turns it as the rules say (every two points, every point from 10-10; in doubles
- * the receiving order changes at 5 in the deciding set). The broadcast's panel keeps its own
- * scoreboard.
+ * the receiving order changes at 5 in the deciding set). In the deciding set the players change
+ * ends when one reaches 5: the table turns by itself, with a notice. The broadcast's panel keeps
+ * its own scoreboard.
  */
 export function RefereeTouchpad({
   match,
@@ -204,14 +207,24 @@ export function RefereeTouchpad({
   }
 
   // «Cambiar lados»: the ends as the umpire sees them, changed by hand each set (only the view).
+  // In the deciding set they change again by themselves when a side reaches 5 (and back if a −
+  // takes it under 5).
   const [flippedFor, setFlippedFor] = useState(readFlipped);
-  const flipped = flippedFor === match.id;
+  const flippedByHand = flippedFor === match.id;
+  const changedEnds = endsChanged(match);
+  const flipped = flippedByHand !== changedEnds;
   const order: [Side, Side] = flipped ? [1, 0] : [0, 1];
   const flip = () => {
-    const id = flipped ? null : match.id;
+    const id = flippedByHand ? null : match.id;
     setFlippedFor(id);
     saveFlipped(id);
   };
+  // The notice, from the point that changed them until someone passes 5.
+  const changeNotice =
+    changedEnds &&
+    playing &&
+    state.setOver === null &&
+    Math.max(...state.points) === ENDS_CHANGE_AT;
 
   // Doubles, «Rotar jugadores»: which of the pair stands in front (serves or receives), before
   // the set's first point. In the first set, either pair once who serves and receives is known;
@@ -280,6 +293,18 @@ export function RefereeTouchpad({
       <div className="grid grid-cols-2 gap-x-3 gap-y-4 md:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)_minmax(0,1fr)] md:gap-x-5">
         <div className="col-span-2 flex flex-col gap-3 md:col-span-1 md:col-start-2 md:row-start-1">
           {(canPick || choosing) && <ServeHint match={match} picked={picked} />}
+          {changeNotice && (
+            <p
+              role="status"
+              className="flex animate-unfold items-center gap-2 rounded-2xl border border-tertiary-400/60 bg-tertiary-500/15 px-3 py-2 text-sm text-neutral-100"
+            >
+              <ArrowLeftRight className="size-4 shrink-0 text-tertiary-300" aria-hidden="true" />
+              <span>
+                <strong className="font-semibold">Cambio de lado.</strong> Set decisivo: llegaron a{' '}
+                {ENDS_CHANGE_AT} puntos y los jugadores cambian de lado. La mesa ya está girada.
+              </span>
+            </p>
+          )}
           <TableView
             match={match}
             active={active}
