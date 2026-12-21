@@ -1,20 +1,7 @@
-import type { CategoryView, PlayedModality } from '../../api/types.ts';
+import type { CategoryView } from '../../api/types.ts';
 import { SegmentedIndicator } from '../../components/ui/SegmentedIndicator.tsx';
+import { categoryLabel as chipLabel, MODALITY_LABEL, MODALITY_ORDER } from './format.ts';
 import { useCenterChosen } from './useCenterChosen.ts';
-
-const MODALITY_ORDER: PlayedModality[] = ['Individual', 'Dobles', 'Dobles mixtos', 'Equipos'];
-const MODALITY_LABEL: Record<PlayedModality, string> = {
-  Individual: 'Individual',
-  Dobles: 'Dobles',
-  'Dobles mixtos': 'Mixtos',
-  Equipos: 'Equipos',
-};
-
-/** A competition's chip, its modality already chosen: "U15 Femenino", "Mayores", "U13". */
-const chipLabel = (competition: CategoryView) =>
-  competition.division === 'Mixto'
-    ? competition.category
-    : `${competition.category} ${competition.division}`;
 
 /**
  * The competition shown (Grupos, Llaves): its modality (when the tournament plays more than
@@ -36,7 +23,7 @@ export function CompetitionBar({
   const shown = competitions.filter((competition) => competition.modality === current.modality);
   const chips = useCenterChosen<HTMLDivElement>(current.name);
   return (
-    <div className="sticky top-0 z-10 -mx-4 md:top-[49px] flex flex-col gap-2.5 edge-fade bg-court-bg/95 [--edge:rgb(6_10_20/0.95)] px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+    <div className="sticky top-(--portal-top) z-10 -mx-4 flex flex-col gap-2.5 edge-fade bg-court-bg/95 [--edge:rgb(6_10_20/0.95)] px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
       {/* The page's own heading, for screen readers: the groups and rounds below are its h3s. */}
       <h2 className="sr-only">
         {current.modality}, {chipLabel(current)}

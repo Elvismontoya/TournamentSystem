@@ -5,9 +5,30 @@ import {
   type MatchResult,
   type MatchSummary,
   type Participant,
+  type PlayedModality,
   type ScheduleView,
 } from '../../api/types.ts';
 import { delegationCodeOf } from '../participants/delegations.ts';
+
+/** The modalities in the order the public page lists them, and their short names. */
+export const MODALITY_ORDER: PlayedModality[] = [
+  'Individual',
+  'Dobles',
+  'Dobles mixtos',
+  'Equipos',
+];
+export const MODALITY_LABEL: Record<PlayedModality, string> = {
+  Individual: 'Individual',
+  Dobles: 'Dobles',
+  'Dobles mixtos': 'Mixtos',
+  Equipos: 'Equipos',
+};
+
+/** A competition once its modality is known: "U15 Femenino", "Mayores", "U13". */
+export const categoryLabel = (competition: Pick<CategoryView, 'category' | 'division'>) =>
+  competition.division === 'Mixto'
+    ? competition.category
+    : `${competition.category} ${competition.division}`;
 
 /** "U15 Femenino", "Dobles U15 Masculino", "Mixtos U13", "Equipos Mayores Femenino". */
 export function competitionLabel(

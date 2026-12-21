@@ -1598,6 +1598,9 @@ html.portal-page::view-transition-new(root) {
   html.portal-page {
     color-scheme: dark;
     background: var(--color-court-bg);
+    /* The scrollbar's room is always kept: a short page (En vivo with few tables) has none, and
+       its centred content would sit a few pixels to the right of the other tabs'. */
+    scrollbar-gutter: stable;
     /* The portal's own, rounder corners (the app's are tighter, @theme). */
     --radius-lg: 0.5rem;
     --radius-xl: 0.75rem;

@@ -235,7 +235,7 @@ function SidePlayers({ match, code }: { match: PortalMatch; code: string }) {
 }
 
 /**
- * A match's own page (opened from Horario, a group, the bracket, a player's page or a table):
+ * A match's own page (opened from Programación, a group, the bracket, a player's page or a table):
  * both sides and the score, when and where it is played, a way to the table while it is on air,
  * its sets one by one (an encounter's matches), its players, and its group or bracket.
  */

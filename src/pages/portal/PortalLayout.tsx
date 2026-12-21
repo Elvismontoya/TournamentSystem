@@ -12,7 +12,14 @@ import {
   Radio,
   RotateCw,
 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import {
   Link,
   NavLink,
@@ -34,7 +41,7 @@ import {
   PortalLoading,
   PortalPhoto,
 } from '../../features/portal/PortalParts.tsx';
-import { PlayerFinder } from '../../features/portal/PlayerFinder.tsx';
+import { PlayerFinder, PlayerSearch } from '../../features/portal/PlayerFinder.tsx';
 import { usePortalPage } from '../../features/portal/usePortalPage.ts';
 import { PortalTopBar } from '../../features/portal/PortalTopBar.tsx';
 import { BackButton } from '../../components/ui/BackButton.tsx';
@@ -47,10 +54,27 @@ const TABS = [
   { to: 'en-vivo', label: 'En vivo', icon: Radio },
   { to: 'grupos', label: 'Grupos', icon: LayoutGrid },
   { to: 'llaves', label: 'Llaves', icon: Network },
-  { to: 'horario', label: 'Horario', icon: CalendarClock },
+  { to: 'horario', label: 'Programación', icon: CalendarClock },
 ] as const;
 
 const timeFormat = new Intl.DateTimeFormat('es-CO', { hour: 'numeric', minute: '2-digit' });
+
+/** Whether the element has scrolled up out of sight (above the screen's top edge). */
+function useScrolledPast(ref: RefObject<HTMLElement | null>, enabled: boolean): boolean {
+  const [past, setPast] = useState(false);
+  useEffect(() => {
+    const element = ref.current;
+    if (!enabled || !element) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      setPast(!entry.isIntersecting && entry.boundingClientRect.top < 0);
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+    };
+  }, [ref, enabled]);
+  return enabled && past;
+}
 
 /** Back to the list of every public tournament. */
 function BackToList({ inverse = false }: { inverse?: boolean }) {
@@ -91,7 +115,7 @@ function PortalHeader({
   dates: string | null;
   location: string;
   playing: number;
-  /** Inicio: the name at its biggest, with `aside` beside it. */
+  /** Inicio: `aside` (the player finder) beside the name. */
   home: boolean;
   /**
    * A table, a match or a player: its way back is «Volver» (where the person came from; opened
@@ -153,11 +177,7 @@ function PortalHeader({
                 </li>
               )}
             </ul>
-            <h1
-              className={`relative mt-4 font-poster leading-[0.92] tracking-tight text-balance break-words uppercase ${
-                home ? 'text-[clamp(2.75rem,7vw,5.5rem)]' : 'text-[clamp(2.25rem,5vw,3.75rem)]'
-              }`}
-            >
+            <h1 className="relative mt-4 font-poster text-[clamp(2.25rem,5vw,3.75rem)] leading-[0.92] tracking-tight text-balance break-words uppercase">
               {name}
             </h1>
           </div>
@@ -170,7 +190,7 @@ function PortalHeader({
 
 /**
  * A tournament's public page (its QR goes straight here): its name, when and where, whether
- * a table is playing, and its tabs (Inicio, En vivo, Grupos, Llaves, Horario: at the top on a computer,
+ * a table is playing, and its tabs (Inicio, En vivo, Grupos, Llaves, Programación: at the top on a computer,
  * at the bottom on a phone, where the thumb is). The competition chosen goes with every tab.
  * The header shows a photo of the sport; in tenis de mesa a ball crosses it when it opens. On
  * Inicio it also holds the player finder.
@@ -182,11 +202,34 @@ export function PortalLayout() {
   const state = usePortalData(code);
   // A table, a match or a player: «Volver» (to the tournament when opened straight).
   const inner = /\/(mesa|partido|jugador)\//.test(pathname);
-  // Inicio: the name at its biggest, and «¿Dónde juegas?» beside it (under it on a phone).
+  // Inicio: «¿Dónde juegas?» beside the name (under it on a phone).
   const home = pathname.replace(/\/$/, '') === publicPath(code);
   usePortalPage(
     state.status === 'ready' ? `${state.portal.data.name} · Resultados` : 'Resultados en vivo',
   );
+  const ready = state.status === 'ready';
+  // The player search, the page's most used tool, is always at hand: on Inicio big in the
+  // header and, once that one has scrolled away, slim at the top; on every other page slim at
+  // the top from the start (on a computer, in the tabs' bar).
+  const heroFinder = useRef<HTMLDivElement>(null);
+  const heroGone = useScrolledPast(heroFinder, ready && home);
+  const searchShown = !home || heroGone;
+  // What stays on top (the search on a phone, the tabs on a computer): its height is
+  // --portal-top, where the pages' own bars (a competition's chips, the days) stay under it.
+  const page = useRef<HTMLDivElement>(null);
+  const topBar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const bar = topBar.current;
+    const root = page.current;
+    if (!bar || !root) return;
+    const observer = new ResizeObserver(() => {
+      root.style.setProperty('--portal-top', `${String(bar.offsetHeight)}px`);
+    });
+    observer.observe(bar);
+    return () => {
+      observer.disconnect();
+    };
+  }, [ready, home]);
 
   if (state.status !== 'ready') {
     // Coming from the list, its card already said what the tournament is: its header shows
@@ -249,7 +292,11 @@ export function PortalLayout() {
   });
 
   return (
-    <div className="min-h-svh bg-court-bg text-court-ink">
+    <div
+      ref={page}
+      style={{ '--portal-top': '0px' } as CSSProperties}
+      className="min-h-svh bg-court-bg text-court-ink"
+    >
       <PortalHeader
         code={code}
         name={data.name}
@@ -259,40 +306,77 @@ export function PortalLayout() {
         playing={playing}
         home={home}
         inner={inner}
-        aside={home && <PlayerFinder code={code} players={data.players} />}
+        aside={
+          home && (
+            <div ref={heroFinder}>
+              <PlayerFinder code={code} players={data.players} />
+            </div>
+          )
+        }
       />
 
-      {/* The tabs, on a computer: they stay at the top while the page scrolls. */}
-      <nav
-        aria-label="Secciones del torneo"
-        className="edge-fade sticky top-0 z-20 hidden border-b border-court-line/60 bg-court-bg/85 [--edge:rgb(6_10_20/0.85)] backdrop-blur-xl md:block"
-      >
-        <div className="relative mx-auto flex max-w-6xl gap-1 px-4 sm:px-6">
-          {/* The tab shown: an orange line under it, sliding from one tab to the next. */}
-          <SegmentedIndicator
-            active={pathname}
-            selector=':scope > [aria-current="page"]'
-            className="rounded-none before:absolute before:inset-x-3 before:bottom-0 before:h-0.5 before:rounded-full before:bg-court-ball"
-          />
-          {TABS.map(({ to, label, icon: Icon }) => (
-            <NavLink
-              key={label}
-              to={target(to)}
-              end={to === ''}
-              viewTransition
-              className={({ isActive }) =>
-                `relative flex items-center gap-2 px-4 py-3.5 text-sm font-semibold transition-colors ${
-                  isActive ? 'text-court-ink' : 'text-court-muted hover:text-court-ink'
-                }`
-              }
-            >
-              <Icon className="size-4" aria-hidden="true" />
-              {label}
-              {to === 'en-vivo' && playing > 0 && <LiveCount count={playing} />}
-            </NavLink>
-          ))}
+      {/* On a phone, Inicio: the slim search comes down from the top once the big one in the
+          header has scrolled away (over the page, so nothing below it moves). */}
+      {home && (
+        <div
+          inert={!heroGone}
+          className={`fixed inset-x-0 top-0 z-30 bg-court-bg/90 px-4 py-2 shadow-[0_1px_0_var(--color-court-line)] backdrop-blur-xl transition-[translate,opacity] duration-300 ease-(--ease-out-soft) motion-reduce:transition-opacity md:hidden ${
+            heroGone ? '' : 'pointer-events-none -translate-y-full opacity-0'
+          }`}
+        >
+          <PlayerSearch code={code} players={data.players} />
         </div>
-      </nav>
+      )}
+
+      {/* What stays at the top while the page scrolls: on a phone the search (every page but
+          Inicio); on a computer the tabs, with the search at their right. */}
+      <div
+        ref={topBar}
+        className={`edge-fade sticky top-0 z-20 bg-court-bg/85 [--edge:rgb(6_10_20/0.85)] backdrop-blur-xl ${home ? 'max-md:hidden' : ''}`}
+      >
+        {!home && (
+          <div className="px-4 py-2 sm:px-6 md:hidden">
+            <PlayerSearch code={code} players={data.players} />
+          </div>
+        )}
+        <nav aria-label="Secciones del torneo" className="hidden md:block">
+          <div className="relative mx-auto flex max-w-6xl items-center gap-1 px-4 sm:px-6">
+            {/* The tab shown: an orange line under it, sliding from one tab to the next. */}
+            <SegmentedIndicator
+              active={pathname}
+              selector=':scope > [aria-current="page"]'
+              className="rounded-none before:absolute before:inset-x-3 before:bottom-0 before:h-0.5 before:rounded-full before:bg-court-ball"
+            />
+            {TABS.map(({ to, label, icon: Icon }) => (
+              <NavLink
+                key={label}
+                to={target(to)}
+                end={to === ''}
+                viewTransition
+                className={({ isActive }) =>
+                  `relative flex items-center gap-2 px-4 py-3.5 text-sm font-semibold transition-colors ${
+                    isActive ? 'text-court-ink' : 'text-court-muted hover:text-court-ink'
+                  }`
+                }
+              >
+                <Icon className="size-4" aria-hidden="true" />
+                {label}
+                {to === 'en-vivo' && playing > 0 && <LiveCount count={playing} />}
+              </NavLink>
+            ))}
+            {/* On Inicio it shows once the big one in the header has scrolled away (its room
+              kept, so the tabs don't move). */}
+            <div
+              inert={!searchShown}
+              className={`ml-auto max-w-72 min-w-0 flex-1 pl-3 transition-opacity duration-200 ${
+                searchShown ? '' : 'pointer-events-none opacity-0'
+              }`}
+            >
+              <PlayerSearch code={code} players={data.players} />
+            </div>
+          </div>
+        </nav>
+      </div>
 
       {/* A page opened starts at its top; going back returns to where it was left. */}
       <ScrollRestoration />
@@ -321,7 +405,7 @@ export function PortalLayout() {
             end={to === ''}
             viewTransition
             className={({ isActive }) =>
-              `relative flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold active:bg-court-raise ${
+              `relative flex min-w-0 flex-col items-center gap-1 px-0.5 py-2.5 text-[11px] font-semibold tracking-[-0.01em] whitespace-nowrap active:bg-court-raise ${
                 isActive ? 'text-court-ink' : 'text-court-muted'
               }`
             }

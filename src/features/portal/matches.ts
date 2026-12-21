@@ -1,4 +1,4 @@
-// Every match of a tournament as the public page lists them (Horario, a player's page, a
+// Every match of a tournament as the public page lists them (Programación, a player's page, a
 // match's own page): its competition and phase, its two sides, its result and when and where
 // it is played.
 import {

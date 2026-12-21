@@ -1,6 +1,11 @@
 import { CalendarClock } from 'lucide-react';
 import { useState } from 'react';
-import { competitionLabel, dayText } from '../../features/portal/format.ts';
+import {
+  categoryLabel,
+  dayText,
+  MODALITY_LABEL,
+  MODALITY_ORDER,
+} from '../../features/portal/format.ts';
 import { byWhen, tournamentMatches } from '../../features/portal/matches.ts';
 import { MatchRow } from '../../features/portal/MatchRow.tsx';
 import { PortalEmpty } from '../../features/portal/PortalParts.tsx';
@@ -21,13 +26,15 @@ const dayTab = (iso: string) => {
 };
 
 /**
- * Horario of a tournament's public page: the program, day by day (today first, when the
- * tournament is on), each match at its time and table with how it is going; for one
- * competition, or only what is still to play.
+ * Programación of a tournament's public page: the program, day by day (today first, when the
+ * tournament is on), each match at its time and table with how it is going; for one modality
+ * and then one of its categories, or only what is still to play.
  */
 export function PortalSchedulePage() {
   const { competitions, liveTables } = usePortal();
   const [chosenDay, setChosenDay] = useState<string | null>(null);
+  // The modality first, then a category of it (when the tournament plays more than one).
+  const [modality, setModality] = useState('');
   const [competition, setCompetition] = useState('');
   const [pendingOnly, setPendingOnly] = useState(false);
   // The day shown is centered among the tabs when the page opens and when another is chosen.
@@ -49,30 +56,44 @@ export function PortalSchedulePage() {
   const dayOf = (match: (typeof scheduled)[number]) => match.schedule?.date ?? NO_DAY;
   const days = [...new Set(scheduled.map(dayOf))].toSorted();
   const now = today();
-  const firstOpen = scheduled.toSorted(byWhen).find((match) => !match.summary.finished);
-  const day =
-    chosenDay !== null && days.includes(chosenDay)
-      ? chosenDay
-      : days.includes(now)
-        ? now
-        : firstOpen
-          ? dayOf(firstOpen)
-          : (days[0] ?? NO_DAY);
-  const shown = scheduled
-    .filter(
-      (match) =>
-        dayOf(match) === day &&
-        (competition === '' || match.competition.name === competition) &&
-        (!pendingOnly || !match.summary.finished),
-    )
-    .toSorted(byWhen);
   const withMatches = competitions.filter((entry) =>
     scheduled.some((match) => match.competition.name === entry.name),
   );
+  const modalities = MODALITY_ORDER.filter((entry) =>
+    withMatches.some((competitionEntry) => competitionEntry.modality === entry),
+  );
+  // Only one modality: no need to choose it.
+  const chosenModality = modalities.length === 1 ? modalities[0] : modality;
+  const categories = withMatches.filter(
+    (entry) => chosenModality !== '' && entry.modality === chosenModality,
+  );
+  // The matches of the modality and category chosen: only their days can be opened (the
+  // others stay, locked). The day shown is the one chosen while it has some of them; else
+  // today, else the day of the first one still to play, else their first day.
+  const chosenMatches = scheduled.filter(
+    (match) =>
+      (chosenModality === '' || match.competition.modality === chosenModality) &&
+      (competition === '' || match.competition.name === competition),
+  );
+  const openDays = new Set(chosenMatches.map(dayOf));
+  const firstOpen = chosenMatches.toSorted(byWhen).find((match) => !match.summary.finished);
+  const day =
+    chosenDay !== null && openDays.has(chosenDay)
+      ? chosenDay
+      : openDays.has(now)
+        ? now
+        : firstOpen
+          ? dayOf(firstOpen)
+          : (days.find((entry) => openDays.has(entry)) ?? days[0]);
+  const shown = chosenMatches
+    .filter((match) => dayOf(match) === day && (!pendingOnly || !match.summary.finished))
+    .toSorted(byWhen);
+  const select =
+    'min-w-0 rounded-xl border border-court-line bg-court-surface px-3 py-2 text-sm text-court-ink focus:border-court-blue focus:outline-none disabled:opacity-50';
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="sticky top-0 z-10 -mx-4 md:top-[49px] flex flex-col gap-3 edge-fade bg-court-bg/95 [--edge:rgb(6_10_20/0.95)] px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+      <div className="sticky top-(--portal-top) z-10 -mx-4 flex flex-col gap-3 edge-fade bg-court-bg/95 [--edge:rgb(6_10_20/0.95)] px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
         {days.length > 1 && (
           <div
             ref={dayTabs}
@@ -86,13 +107,15 @@ export function PortalSchedulePage() {
                 type="button"
                 role="tab"
                 aria-selected={entry === day}
+                disabled={!openDays.has(entry)}
+                title={openDays.has(entry) ? undefined : 'Sin partidos de lo elegido este día'}
                 onClick={() => {
                   setChosenDay(entry);
                 }}
-                className={`shrink-0 rounded-xl px-3.5 py-2 text-sm font-semibold transition active:scale-[0.97] ${
+                className={`shrink-0 rounded-xl px-3.5 py-2 text-sm font-semibold transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-35 disabled:active:scale-100 ${
                   entry === day
                     ? 'bg-court-ink text-court-bg'
-                    : 'bg-court-surface text-court-ink ring-1 ring-court-line hover:ring-court-blue/60'
+                    : 'bg-court-surface text-court-ink ring-1 ring-court-line enabled:hover:ring-court-blue/60'
                 }`}
               >
                 {entry === NO_DAY ? 'Sin día' : dayTab(entry)}
@@ -104,19 +127,43 @@ export function PortalSchedulePage() {
           </div>
         )}
         <div className="flex flex-wrap items-center gap-3">
+          {modalities.length > 1 && (
+            <label className="flex min-w-0 items-center gap-2 text-sm">
+              <span className="sr-only">Modalidad</span>
+              <select
+                value={modality}
+                onChange={(event) => {
+                  setModality(event.target.value);
+                  setCompetition('');
+                }}
+                className={select}
+              >
+                <option value="">Todas las modalidades</option>
+                {modalities.map((entry) => (
+                  <option key={entry} value={entry}>
+                    {MODALITY_LABEL[entry]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {/* Its categories once a modality is chosen. */}
           <label className="flex min-w-0 items-center gap-2 text-sm">
-            <span className="sr-only">Competencia</span>
+            <span className="sr-only">Categoría</span>
             <select
               value={competition}
+              disabled={categories.length === 0}
               onChange={(event) => {
                 setCompetition(event.target.value);
               }}
-              className="min-w-0 rounded-xl border border-court-line bg-court-surface px-3 py-2 text-sm text-court-ink focus:border-court-blue focus:outline-none"
+              className={select}
             >
-              <option value="">Todas las competencias</option>
-              {withMatches.map((entry) => (
+              <option value="">
+                {chosenModality === '' ? 'Elige la modalidad' : 'Todas las categorías'}
+              </option>
+              {categories.map((entry) => (
                 <option key={entry.name} value={entry.name}>
-                  {competitionLabel(entry)}
+                  {categoryLabel(entry)}
                 </option>
               ))}
             </select>
