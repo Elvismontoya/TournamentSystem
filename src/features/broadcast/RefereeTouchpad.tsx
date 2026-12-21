@@ -1,4 +1,15 @@
-import { Ban, Flag, Minus, Plus, SkipForward, Timer, Trash2, Trophy } from 'lucide-react';
+import {
+  ArrowLeftRight,
+  ArrowUpDown,
+  Ban,
+  Flag,
+  Minus,
+  Plus,
+  SkipForward,
+  Timer,
+  Trash2,
+  Trophy,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { LiveMatchView, LivePlayer, Side } from '../../api/broadcast.ts';
 import { MATCH_CARDS, type MatchCard } from '../../api/types.ts';
@@ -24,11 +35,22 @@ const TIMEOUT_SECONDS = 60;
 type Court = 'top' | 'bottom';
 
 /**
- * A side's right-hand court as the umpire sees the table (net down the middle): side A plays
- * on the left half, facing right, so its right hand is the bottom court; side B, facing left,
- * the top one. The serve goes from the server's right-hand court to the receiver's: a diagonal.
+ * Whether a side plays on the left half as the umpire sees the table: side A, unless the ends
+ * were changed («Cambiar lados»).
  */
-const RIGHT_HAND: Record<Side, Court> = { 0: 'bottom', 1: 'top' };
+function onLeft(side: Side, flipped: boolean): boolean {
+  return (side === 0) !== flipped;
+}
+
+/**
+ * A side's right-hand court as the umpire sees the table (net down the middle): the side on the
+ * left half faces right, so its right hand is the bottom court; the one on the right, facing
+ * left, the top one. The serve goes from the server's right-hand court to the receiver's: a
+ * diagonal.
+ */
+function rightHand(side: Side, flipped: boolean): Court {
+  return onLeft(side, flipped) ? 'bottom' : 'top';
+}
 
 /**
  * Who stands in each court of the table: in each side's right-hand court, the player who serves
@@ -38,17 +60,38 @@ const RIGHT_HAND: Record<Side, Court> = { 0: 'bottom', 1: 'top' };
 function courtsOf(
   match: LiveMatchView,
   active: [Side, Side],
+  flipped: boolean,
 ): Record<Court, [Side | null, Side | null]> {
   const courts: Record<Court, [Side | null, Side | null]> = {
     top: [null, null],
     bottom: [null, null],
   };
   for (const side of SIDES) {
-    const near = RIGHT_HAND[side];
+    const near = rightHand(side, flipped);
     courts[near][side] = active[side];
     if (match.rules.doubles) courts[near === 'top' ? 'bottom' : 'top'][side] = other(active[side]);
   }
   return courts;
+}
+
+/** The match whose ends the referee changed, kept for a reload of the page. */
+const FLIP_KEY = 'referee-flipped';
+
+function readFlipped(): string | null {
+  try {
+    return sessionStorage.getItem(FLIP_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function saveFlipped(id: string | null) {
+  try {
+    if (id === null) sessionStorage.removeItem(FLIP_KEY);
+    else sessionStorage.setItem(FLIP_KEY, id);
+  } catch {
+    // Storage blocked: the change lasts while the page is open.
+  }
 }
 
 /** The last time-out called, while its minute runs: whose, and the seconds left. */
@@ -160,6 +203,43 @@ export function RefereeTouchpad({
     };
   }
 
+  // «Cambiar lados»: the ends as the umpire sees them, changed by hand each set (only the view).
+  const [flippedFor, setFlippedFor] = useState(readFlipped);
+  const flipped = flippedFor === match.id;
+  const order: [Side, Side] = flipped ? [1, 0] : [0, 1];
+  const flip = () => {
+    const id = flipped ? null : match.id;
+    setFlippedFor(id);
+    saveFlipped(id);
+  };
+
+  // Doubles, «Rotar jugadores»: which of the pair stands in front (serves or receives), before
+  // the set's first point. In the first set, either pair once who serves and receives is known;
+  // in a later set, only the pair due to serve (the receiver follows from the set before).
+  const canRotate = (side: Side): boolean => {
+    if (!match.rules.doubles) return false;
+    if (canPick) {
+      if (picked) return picked.side === side;
+      return state.server !== null && state.receiver !== null;
+    }
+    return choosing && state.server?.side === side;
+  };
+  const rotate = (side: Side) => {
+    if (picked) {
+      setPicked({ side, player: other(picked.player) });
+      return;
+    }
+    const { server, receiver } = state;
+    if (!server) return;
+    if (canPick && receiver) {
+      actions.serve(
+        server.side === side
+          ? { side, server: other(server.player), receiver: receiver.player }
+          : { side: server.side, server: server.player, receiver: other(receiver.player) },
+      );
+    } else if (choosing && server.side === side) actions.server(other(server.player));
+  };
+
   const rename = (side: Side, player: number, name: string) => {
     const players: [string[], string[]] = [[...match.players[0]], [...match.players[1]]];
     players[side][player] = name;
@@ -208,11 +288,44 @@ export function RefereeTouchpad({
             picked={picked}
             onPick={onPick}
             pickSide={!canPick && choosing ? (state.server?.side ?? null) : null}
+            flipped={flipped}
           />
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+            {match.rules.doubles ? (
+              <RotateButton
+                match={match}
+                side={order[0]}
+                enabled={canRotate(order[0])}
+                onRotate={rotate}
+                className="justify-self-start"
+              />
+            ) : (
+              <span />
+            )}
+            <Button
+              variant="soft"
+              onClick={flip}
+              aria-pressed={flipped}
+              title="Pone a cada lado de la mesa quien juega ahí en este set"
+              className="min-h-11"
+            >
+              <ArrowLeftRight className="size-4" aria-hidden="true" />
+              Cambiar lados
+            </Button>
+            {match.rules.doubles && (
+              <RotateButton
+                match={match}
+                side={order[1]}
+                enabled={canRotate(order[1])}
+                onRotate={rotate}
+                className="justify-self-end"
+              />
+            )}
+          </div>
         </div>
 
         <div className="col-span-2 flex flex-col gap-3 md:col-span-1 md:col-start-2 md:row-start-2">
-          <ScorePanel match={match} points={shown} />
+          <ScorePanel match={match} points={shown} order={order} />
           {playing && state.setOver !== null && (
             <div className="flex animate-unfold flex-col gap-3 rounded-2xl border border-secondary-400/40 bg-secondary-500/10 p-3 sm:flex-row sm:items-center">
               <p className="flex-1 text-sm text-neutral-100">
@@ -268,11 +381,12 @@ export function RefereeTouchpad({
           )}
         </div>
 
-        {SIDES.map((side) => (
+        {order.map((side) => (
           <SideControls
             key={side}
             match={match}
             side={side}
+            left={onLeft(side, flipped)}
             canPoint={playing && state.setOver === null}
             canMinus={(playing || ended) && shown[side] > 0}
             cardsOpen={cardsOf === side}
@@ -548,10 +662,49 @@ function ServeHint({ match, picked }: { match: LiveMatchView; picked: LivePlayer
 }
 
 /**
+ * Doubles: swaps which of the pair stands in front (serves or receives), allowed before the
+ * set's first point (see `canRotate`).
+ */
+function RotateButton({
+  match,
+  side,
+  enabled,
+  onRotate,
+  className,
+}: {
+  match: LiveMatchView;
+  side: Side;
+  enabled: boolean;
+  onRotate: (side: Side) => void;
+  className: string;
+}) {
+  return (
+    <Button
+      variant="ghost"
+      disabled={!enabled}
+      onClick={() => {
+        onRotate(side);
+      }}
+      aria-label={`Rotar los jugadores de ${sideName(match, side)}`}
+      title={
+        enabled
+          ? `Cambia de puesto a los jugadores de ${sideName(match, side)}`
+          : 'Se puede antes del primer punto del set, sabiendo quién saca'
+      }
+      className={`min-h-11 ${className}`}
+    >
+      <ArrowUpDown className="size-4" aria-hidden="true" />
+      Rotar<span className="max-sm:hidden"> jugadores</span>
+    </Button>
+  );
+}
+
+/**
  * The table seen from the umpire's chair: the net down the middle, the centre line across, side
- * A's half on the left and B's on the right, each player in their court with S (serves) or R
- * (receives). Until the first point the players are buttons: touched, who serves (and, in
- * doubles, who receives). In a later doubles set, only the pair due to serve (`pickSide`).
+ * A's half on the left and B's on the right (the other way once the ends changed), each player
+ * in their court with S (serves) or R (receives). Until the first point the players are
+ * buttons: touched, who serves (and, in doubles, who receives). In a later doubles set, only the
+ * pair due to serve (`pickSide`).
  */
 function TableView({
   match,
@@ -561,6 +714,7 @@ function TableView({
   picked,
   onPick,
   pickSide,
+  flipped,
 }: {
   match: LiveMatchView;
   active: [Side, Side];
@@ -573,9 +727,12 @@ function TableView({
   onPick: ((side: Side, player: Side) => void) | null;
   /** Only this side's players can be touched (a later doubles set); null: both. */
   pickSide: Side | null;
+  /** The ends changed: side B on the left half. */
+  flipped: boolean;
 }) {
-  const courts = courtsOf(match, active);
+  const courts = courtsOf(match, active, flipped);
   const rows: Court[] = ['top', 'bottom'];
+  const columns: Side[] = flipped ? [1, 0] : [0, 1];
 
   return (
     <div className="relative aspect-[16/10] overflow-hidden rounded-xl border-[3px] border-white/85 bg-[radial-gradient(ellipse_at_center,#2a5bb8_0%,#1b4494_55%,#14336f_100%)] shadow-[0_18px_40px_-18px_rgba(20,51,111,0.9)] sm:aspect-[2/1]">
@@ -591,11 +748,15 @@ function TableView({
 
       <div className="absolute inset-0 grid grid-cols-2 grid-rows-2">
         {rows.flatMap((row) =>
-          SIDES.map((side) => {
+          columns.map((side) => {
             const player = courts[row][side];
             let role: 'S' | 'R' | null = null;
             // While the receiver is picked, only the server touched is marked.
-            if (serving !== null && row === RIGHT_HAND[side] && (!picked || serving === side)) {
+            if (
+              serving !== null &&
+              row === rightHand(side, flipped) &&
+              (!picked || serving === side)
+            ) {
               role = serving === side ? 'S' : 'R';
             }
             let label: string | null = null;
@@ -688,11 +849,20 @@ function PlayerTile({
 }
 
 /** The set's points between the two sides' buttons (the sets won are in the table above). */
-function ScorePanel({ match, points }: { match: LiveMatchView; points: [number, number] }) {
+function ScorePanel({
+  match,
+  points,
+  order,
+}: {
+  match: LiveMatchView;
+  points: [number, number];
+  /** The sides from left to right, as on the table. */
+  order: [Side, Side];
+}) {
   const { state } = match;
   return (
     <div className="grid grid-cols-2 overflow-hidden rounded-2xl shadow-lg">
-      {SIDES.map((side) => {
+      {order.map((side, index) => {
         const won = state.setOver === side || state.winner === side;
         return (
           <span
@@ -700,7 +870,7 @@ function ScorePanel({ match, points }: { match: LiveMatchView; points: [number, 
             aria-live="polite"
             aria-label={`${sideName(match, side)}: ${String(points[side])}`}
             className={`py-3 text-center font-poster text-6xl leading-none text-neutral-950 tabular-nums sm:text-7xl ${
-              side === 0 ? 'border-r border-neutral-950/30' : ''
+              index === 0 ? 'border-r border-neutral-950/30' : ''
             } ${won ? 'bg-secondary-400' : 'bg-tertiary-400'}`}
           >
             {points[side]}
@@ -722,6 +892,7 @@ const STEP_BUTTON =
 function SideControls({
   match,
   side,
+  left,
   canPoint,
   canMinus,
   cardsOpen,
@@ -733,6 +904,8 @@ function SideControls({
 }: {
   match: LiveMatchView;
   side: Side;
+  /** The side plays on the left half of the table (as the umpire sees it). */
+  left: boolean;
   canPoint: boolean;
   canMinus: boolean;
   cardsOpen: boolean;
@@ -748,7 +921,6 @@ function SideControls({
   // The card touched, waiting for «Quitar».
   const [removing, setRemoving] = useState<MatchCard | null>(null);
   const asked = removing !== null && given.includes(removing) ? removing : null;
-  const left = side === 0;
 
   return (
     <section
