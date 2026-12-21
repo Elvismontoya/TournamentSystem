@@ -12,7 +12,7 @@ const TONES: Record<Tone, string> = {
 export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) {
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 font-display text-[11px] font-semibold tracking-wider uppercase backdrop-blur-md ${TONES[tone]}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 font-display text-xs font-semibold backdrop-blur-md ${TONES[tone]}`}
     >
       {children}
     </span>

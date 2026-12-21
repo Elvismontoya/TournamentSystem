@@ -209,9 +209,7 @@ function DrawSetup({
               key={label}
               className="rounded-2xl border border-white/10 bg-neutral-950/30 px-5 py-4"
             >
-              <p className="font-display text-xs font-semibold tracking-[0.18em] text-neutral-500 uppercase">
-                {label}
-              </p>
+              <p className="font-display text-sm font-semibold text-neutral-500">{label}</p>
               <p className="mt-1 font-poster text-3xl tracking-tight text-white uppercase">
                 {value}
               </p>
@@ -819,7 +817,7 @@ function RoundsBar({
               onClick={() => {
                 onShow(round.number);
               }}
-              className={`relative rounded-full px-3 py-1 font-display text-[11px] font-semibold tracking-wide uppercase transition-colors ${
+              className={`relative rounded-full px-3 py-1 font-display text-xs font-semibold transition-colors ${
                 shown === round.number ? 'text-white' : 'text-neutral-400 hover:text-white'
               }`}
             >

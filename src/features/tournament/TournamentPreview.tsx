@@ -16,7 +16,7 @@ export function TournamentPreview({ values }: { values: SettingsFormValues }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="flex items-center gap-2 font-display text-xs font-semibold tracking-wider text-neutral-400 uppercase">
+      <p className="flex items-center gap-2 font-display text-sm font-semibold text-neutral-400">
         <Eye className="size-3.5" aria-hidden="true" />
         Así se verá tu torneo
       </p>
@@ -33,7 +33,7 @@ export function TournamentPreview({ values }: { values: SettingsFormValues }) {
             className="absolute inset-0 -z-10 bg-linear-to-t from-neutral-900 via-neutral-900/40 to-transparent"
           />
           {values.sport && (
-            <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-secondary-500 px-2.5 py-1 font-display text-[10px] font-semibold tracking-wider text-neutral-950 uppercase shadow-md shadow-secondary-500/30">
+            <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-secondary-500 px-2.5 py-1 font-display text-xs font-semibold text-neutral-950 shadow-md shadow-secondary-500/30">
               <Table2 className="size-3" aria-hidden="true" />
               {values.sport}
             </span>

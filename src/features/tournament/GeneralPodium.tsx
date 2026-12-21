@@ -82,7 +82,7 @@ function BranchPicker({
           onClick={() => {
             onChange(branch);
           }}
-          className={`relative inline-flex items-center gap-1 rounded-full px-3 py-1 font-display text-[11px] font-semibold tracking-wide uppercase transition-colors ${
+          className={`relative inline-flex items-center gap-1 rounded-full px-3 py-1 font-display text-xs font-semibold transition-colors ${
             value === branch ? 'text-white' : 'text-neutral-400 hover:text-white'
           }`}
         >
@@ -164,7 +164,7 @@ export function GeneralPodium({ competitions }: { competitions: CategoryView[] }
 
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-[11px] tracking-wider text-neutral-500 uppercase">
+                <tr className="text-left text-xs text-neutral-500">
                   <th scope="col" className="w-8 py-1.5 font-semibold">
                     #
                   </th>

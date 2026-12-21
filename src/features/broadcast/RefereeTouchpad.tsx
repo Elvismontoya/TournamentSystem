@@ -682,11 +682,7 @@ function PlayerTile({
         {name}
         {role && <span className="sr-only">{role === 'S' ? ' (saca)' : ' (recibe)'}</span>}
       </span>
-      {delegation && (
-        <span className="text-[10px] font-semibold tracking-wider text-white/70 uppercase">
-          {delegation}
-        </span>
-      )}
+      {delegation && <span className="text-xs font-semibold text-white/70">{delegation}</span>}
     </span>
   );
 }

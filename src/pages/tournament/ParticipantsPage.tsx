@@ -519,7 +519,7 @@ export function ParticipantsPage() {
               onClick={() => {
                 setOpenModal('removeAll');
               }}
-              className="inline-flex h-10 items-center gap-2 rounded-full border border-red-500/40 px-5 font-display text-xs font-semibold tracking-wider text-red-300 uppercase hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+              className="inline-flex h-10 items-center gap-2 rounded-full border border-red-500/40 px-5 font-display text-sm font-semibold text-red-300 hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
             >
               <Trash2 className="size-4" aria-hidden="true" />
               Eliminar todos
@@ -594,7 +594,7 @@ export function ParticipantsPage() {
                 // Each list starts in its own order (the seed column only exists in one).
                 setSort(null);
               }}
-              className={`relative rounded-full px-4 py-1.5 font-display text-xs font-semibold tracking-wider uppercase transition-colors ${
+              className={`relative rounded-full px-4 py-1.5 font-display text-sm font-semibold transition-colors ${
                 (showAll ? 'all' : 'competition') === value
                   ? 'text-white'
                   : 'text-neutral-400 hover:text-white'
@@ -674,7 +674,7 @@ export function ParticipantsPage() {
               : 'Jugadores de la competencia, por ranking'}
           </caption>
           <thead>
-            <tr className="border-b border-white/10 text-left font-display text-xs tracking-wider text-neutral-500 uppercase">
+            <tr className="border-b border-white/10 text-left font-display text-xs text-neutral-500">
               {showSeed && (
                 <th
                   scope="col"

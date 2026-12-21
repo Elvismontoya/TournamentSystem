@@ -255,7 +255,7 @@ const DEMO_LEG_MS = 850;
 
 // Pill buttons (as links), uppercase like the headlines.
 const pill =
-  'inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 font-display text-sm font-semibold tracking-wide uppercase transition duration-200 hover:-translate-y-px active:scale-[0.98] motion-reduce:transform-none';
+  'inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 font-display text-sm font-semibold transition duration-200 hover:-translate-y-px active:scale-[0.98] motion-reduce:transform-none';
 const pillPrimary = `${pill} shine icon-motion bg-primary-600 text-white shadow-lg shadow-primary-600/30 hover:bg-primary-500`;
 const pillOutline = (tone: 'primary' | 'secondary') =>
   `${pill} h-11 border bg-neutral-950/30 text-white backdrop-blur-sm ${

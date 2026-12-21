@@ -31,7 +31,7 @@ export function StateFilterBar({
           onClick={() => {
             onChange(value);
           }}
-          className={`relative flex items-center gap-1.5 rounded-full px-2.5 py-1 font-display text-[11px] font-semibold tracking-wide uppercase transition-colors ${
+          className={`relative flex items-center gap-1.5 rounded-full px-2.5 py-1 font-display text-xs font-semibold transition-colors ${
             state === value ? 'text-white' : 'text-neutral-400 hover:text-white'
           }`}
         >

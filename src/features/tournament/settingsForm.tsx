@@ -166,7 +166,7 @@ function ChoiceCards({
               <span className="relative block">
                 {picture(item, { checked, locked })}
                 {!item.available && (
-                  <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-neutral-950/80 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-neutral-300 uppercase backdrop-blur-sm">
+                  <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-neutral-950/80 px-2 py-0.5 text-xs font-semibold text-neutral-300 backdrop-blur-sm">
                     <Lock className="size-2.5" aria-hidden="true" />
                     Próximamente
                   </span>
@@ -535,11 +535,7 @@ export function GeneralFields({
 
 /** Small title inside a step or card. */
 export function FormSubheading({ children }: { children: ReactNode }) {
-  return (
-    <h4 className="font-display text-xs font-semibold tracking-wider text-neutral-400 uppercase">
-      {children}
-    </h4>
-  );
+  return <h4 className="font-display text-sm font-semibold text-neutral-400">{children}</h4>;
 }
 
 /** Format: group size, qualifiers, seeds and the match for 3rd place (no limit of places). */

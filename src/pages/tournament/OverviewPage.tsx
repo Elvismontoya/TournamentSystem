@@ -206,9 +206,7 @@ export function OverviewPage() {
         {stats.map(({ label, value, detail, icon: Icon }) => (
           <Card key={label} className="flex flex-col gap-1.5 px-5 py-4">
             <div className="flex items-center justify-between gap-2">
-              <p className="font-display text-[11px] font-semibold tracking-wider text-neutral-400 uppercase">
-                {label}
-              </p>
+              <p className="font-display text-xs font-semibold text-neutral-400">{label}</p>
               <Icon className="size-4 text-neutral-500" aria-hidden="true" />
             </div>
             {/* The figure leads the card; label and detail stay quiet around it. */}

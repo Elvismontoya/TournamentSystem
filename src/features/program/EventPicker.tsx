@@ -72,7 +72,7 @@ export function EventPicker({
           return (
             <span
               key={columnKey(column)}
-              className="text-center text-[10px] leading-tight font-semibold tracking-wider text-neutral-400 uppercase"
+              className="text-center text-xs leading-tight font-semibold text-neutral-400"
             >
               {modality}
               {branch && (

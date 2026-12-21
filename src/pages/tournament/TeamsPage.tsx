@@ -291,7 +291,7 @@ export function TeamsPage() {
                   } ${DIVISION_TONE[list.division].edge}`}
                 >
                   <div className="flex items-center justify-between gap-2 border-b border-white/5 px-3 py-2">
-                    <p className="flex items-center gap-1.5 text-xs font-medium tracking-wide text-neutral-400 uppercase">
+                    <p className="flex items-center gap-1.5 text-xs font-medium text-neutral-400">
                       <DivisionMark division={list.division} />
                       {competitionTitle({ modality: 'Equipos', category, division: list.division })}
                       <span className="ml-2 text-neutral-500 normal-case">{list.teams.length}</span>

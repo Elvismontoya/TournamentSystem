@@ -28,8 +28,11 @@ const VARIANTS: Record<ButtonVariant, string> = {
 const MOTION =
   'transition-[background-color,border-color,color,transform,box-shadow] duration-150 ease-out hover:-translate-y-px active:translate-y-0 active:scale-[0.98] motion-reduce:translate-none motion-reduce:scale-none disabled:hover:translate-y-0 disabled:active:scale-100';
 
-/** The label's type, the same on every button: small uppercase display letters. */
-const LABEL = 'font-display text-xs font-semibold tracking-wider uppercase';
+/**
+ * The label's type, the same on every button: display letters in sentence case («Agregar
+ * participante»), which read faster than small capitals.
+ */
+const LABEL = 'font-display text-sm font-semibold';
 
 const FOCUS =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-400';
@@ -44,7 +47,7 @@ export const toolButtonClass = `inline-flex h-10 shrink-0 items-center gap-2 rou
 export const toolPrimaryClass = `inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-4 ${LABEL} whitespace-nowrap ${FOCUS} disabled:cursor-not-allowed disabled:opacity-50 ${MOTION} ${VARIANTS.primary}`;
 
 /**
- * Shared classes so <Button> and <ButtonLink> look identical: pills with uppercase labels, as on
+ * Shared classes so <Button> and <ButtonLink> look identical: pills with sentence-case labels, as on
  * the home page, 40px tall (as the form fields) unless given another height or padding.
  */
 export function buttonClass(variant: ButtonVariant, extra = ''): string {

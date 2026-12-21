@@ -61,7 +61,7 @@ function TournamentCard({
           aria-hidden="true"
           className="absolute inset-0 -z-10 bg-linear-to-t from-neutral-900 via-neutral-900/40 to-transparent"
         />
-        <span className="absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-secondary-500 px-3 py-1 font-display text-[11px] font-semibold tracking-wider text-neutral-950 uppercase shadow-md shadow-secondary-500/30">
+        <span className="absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-secondary-500 px-3 py-1 font-display text-xs font-semibold text-neutral-950 shadow-md shadow-secondary-500/30">
           <Table2 className="size-3.5" aria-hidden="true" />
           {sport}
         </span>
@@ -216,9 +216,7 @@ function TournamentList() {
     <>
       <PhotoBanner src={photo('estadio-noche.jpg')}>
         <BackButton fallback="/" className="mb-4" />
-        <p className="font-display text-xs font-semibold tracking-[0.2em] text-neutral-200 uppercase">
-          Panel del organizador
-        </p>
+        <p className="font-display text-sm font-semibold text-neutral-200">Panel del organizador</p>
         <h1 className="mt-3 font-poster text-[clamp(2.5rem,6vw,4.5rem)] leading-[0.95] tracking-tight text-white uppercase">
           Mis torneos
         </h1>
@@ -269,7 +267,7 @@ function TournamentList() {
               onClick={openCreateTournament}
               className="grid h-full min-h-72 w-full place-items-center rounded-3xl border border-dashed border-white/15 p-5 text-neutral-400 transition-colors hover:border-primary-400/60 hover:text-white"
             >
-              <span className="flex flex-col items-center gap-3 font-display text-xs font-semibold tracking-wider uppercase">
+              <span className="flex flex-col items-center gap-3 font-display text-sm font-semibold">
                 <span className="grid size-12 place-items-center rounded-full bg-primary-500/20 text-primary-200 ring-1 ring-primary-400/40">
                   <Plus className="size-6" aria-hidden="true" />
                 </span>

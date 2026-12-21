@@ -199,7 +199,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         ref={listRef}
         popover="manual"
         aria-label="Avisos"
-        className="inset-auto right-4 bottom-2 m-0 w-[min(24rem,calc(100%-2rem))] overflow-visible border-0 bg-transparent p-0"
+        className="toast-list inset-auto right-4 bottom-2 m-0 w-[min(24rem,calc(100%-2rem))] overflow-visible border-0 bg-transparent p-0"
       >
         {/* Each toast keeps the space under it (pb-2), so a row folding away closes the gap too. */}
         <ol className="flex flex-col">

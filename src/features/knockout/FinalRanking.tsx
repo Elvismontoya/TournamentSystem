@@ -58,7 +58,7 @@ export function FinalRanking({ ranking, limit, fullTo, labels, seenKey }: FinalR
       <table className="w-full text-sm">
         <caption className="sr-only">Clasificación final del torneo</caption>
         <thead>
-          <tr className="border-b border-white/10 text-left font-display text-xs tracking-wider text-neutral-500 uppercase">
+          <tr className="border-b border-white/10 text-left font-display text-xs text-neutral-500">
             <th scope="col" className="w-24 py-3 pr-1 pl-4 font-medium sm:pl-5">
               Puesto
             </th>

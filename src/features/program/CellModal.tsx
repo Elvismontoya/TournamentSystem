@@ -323,7 +323,7 @@ export function CellModal({
               onClick={() => {
                 setKind(value);
               }}
-              className={`relative flex-1 rounded-full px-3 py-1.5 font-display text-xs font-semibold tracking-wider whitespace-nowrap uppercase transition-colors ${
+              className={`relative flex-1 rounded-full px-3 py-1.5 font-display text-sm font-semibold whitespace-nowrap transition-colors ${
                 kind === value ? 'text-white' : 'text-neutral-400 hover:text-white'
               }`}
             >

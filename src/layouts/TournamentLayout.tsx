@@ -48,6 +48,7 @@ import { CompetitionPicker } from '../features/tournament/CompetitionPicker.tsx'
 import { STATUS_LABEL, tournamentStatus } from '../features/tournament/progress.ts';
 import { dateRangeText } from '../features/tournament/settingsText.ts';
 import { useTournament } from '../features/tournament/useTournament.ts';
+import { SectionTabBar } from './SectionTabBar.tsx';
 import { ToolbarDockContext, type ToolbarDock } from './toolbarDock.ts';
 import { toolButtonClass } from '../components/ui/buttonStyles.ts';
 import { ShareModal } from '../features/broadcast/ShareModal.tsx';
@@ -189,7 +190,8 @@ function TournamentPages() {
   // The summary is the whole tournament's: no competition to choose there.
   const onSummary = useMatch('/torneos/:slug') !== null;
   const onMatches = useMatch('/torneos/:slug/partidos/*') !== null;
-  // On a phone the sections are a row that scrolls sideways: keep the current one in view.
+  // On a tablet the sections are a row that scrolls sideways: keep the current one in view (on a
+  // phone they are on the bar at the bottom, SectionTabBar).
   const sectionsRef = useRef<HTMLElement>(null);
   useEffect(() => {
     const row = sectionsRef.current;
@@ -250,6 +252,10 @@ function TournamentPages() {
   const { tournament } = state;
   const { name, settings } = tournament.view;
   const status = tournamentStatus(tournament.data);
+  // Configuración is only for the organizer.
+  const sections = sectionsFor(tournament.view.competition.modality, onSummary).filter(
+    ({ to }) => tournament.canEdit || to !== 'configuracion',
+  );
   const details: [LucideIcon, string | null][] = [
     [Table2, settings.sport],
     [ListOrdered, settings.format],
@@ -266,7 +272,7 @@ function TournamentPages() {
           <BackButton fallback="/mis-torneos" />
           <nav
             aria-label="Ruta de navegación"
-            className="flex min-w-0 items-center gap-1 text-[11px] font-semibold tracking-[0.18em] uppercase"
+            className="flex min-w-0 items-center gap-1 text-xs font-semibold"
           >
             <Link to="/mis-torneos" className="text-neutral-300 hover:text-white">
               Mis torneos
@@ -333,7 +339,7 @@ function TournamentPages() {
             <nav
               aria-label="Secciones del torneo"
               ref={sectionsRef}
-              className="relative -mx-4 flex shrink-0 gap-1.5 overflow-x-auto border-b border-white/10 px-4 pb-3 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:sticky lg:top-[calc(6rem+var(--picker-h,0px))] lg:mx-0 lg:w-48 lg:flex-col lg:self-start lg:overflow-visible lg:border-0 lg:p-0 [&::-webkit-scrollbar]:hidden"
+              className="relative -mx-4 flex shrink-0 gap-1.5 overflow-x-auto max-md:hidden border-b border-white/10 px-4 pb-3 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:sticky lg:top-[calc(6rem+var(--picker-h,0px))] lg:mx-0 lg:w-48 lg:flex-col lg:self-start lg:overflow-visible lg:border-0 lg:p-0 [&::-webkit-scrollbar]:hidden"
             >
               {/* The section shown: the blue pill slides to it (not to Partidos › Grupos/Llaves). */}
               <SegmentedIndicator
@@ -341,62 +347,85 @@ function TournamentPages() {
                 selector=':scope > [aria-current="page"]'
                 className="bg-primary-600 shadow-lg shadow-primary-600/30"
               />
-              {/* Configuración is only for the organizer. */}
-              {sectionsFor(tournament.view.competition.modality, onSummary)
-                .filter(({ to }) => tournament.canEdit || to !== 'configuracion')
-                .map(({ to, label, icon: Icon }) => (
-                  <Fragment key={to}>
-                    <NavLink
-                      to={to}
-                      end={to === '.'}
-                      viewTransition
-                      className={({ isActive }) =>
-                        `relative flex shrink-0 items-center gap-3 rounded-full px-4 py-2.5 font-display text-xs font-semibold tracking-wider uppercase transition-colors ${
-                          isActive
-                            ? 'text-white'
-                            : 'text-neutral-400 hover:bg-white/10 hover:text-white'
-                        }`
-                      }
-                    >
-                      <Icon className="size-4.5 shrink-0" aria-hidden="true" />
-                      {label}
-                    </NavLink>
-                    {/* Partidos › Grupos and Partidos › Llaves (doubles: only Llaves). On a
+              {sections.map(({ to, label, icon: Icon }) => (
+                <Fragment key={to}>
+                  <NavLink
+                    to={to}
+                    end={to === '.'}
+                    viewTransition
+                    className={({ isActive }) =>
+                      `relative flex shrink-0 items-center gap-3 rounded-full px-4 py-2.5 font-display text-sm font-semibold transition-colors ${
+                        isActive
+                          ? 'text-white'
+                          : 'text-neutral-400 hover:bg-white/10 hover:text-white'
+                      }`
+                    }
+                  >
+                    <Icon className="size-4.5 shrink-0" aria-hidden="true" />
+                    {label}
+                  </NavLink>
+                  {/* Partidos › Grupos and Partidos › Llaves (doubles: only Llaves). On a
                     computer, a tree hanging from Partidos: a guide line under its icon, the
                     phase shown marked on it. On a phone, small pills, only while in Partidos. */}
-                    {to === 'partidos' && !onSummary && (
-                      <div
-                        role="group"
-                        aria-label="Fases de partidos"
-                        className={`${onMatches ? 'flex' : 'hidden lg:flex'} shrink-0 gap-1 lg:-mt-0.5 lg:mb-1 lg:ml-[25px] lg:flex-col lg:gap-0.5 lg:border-l lg:border-white/10 lg:pl-3`}
-                      >
-                        {matchPhasesOf(tournament.view).map((phase) => (
-                          <NavLink
-                            key={phase}
-                            to={`partidos/${phase}`}
-                            viewTransition
-                            className={({ isActive }) =>
-                              `relative flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 font-display text-[11px] font-semibold tracking-wider uppercase transition-colors lg:rounded-lg lg:before:absolute lg:before:top-1/2 lg:before:-left-[13.5px] lg:before:h-4 lg:before:w-0.5 lg:before:-translate-y-1/2 lg:before:rounded-full lg:before:transition-colors ${
-                                isActive
-                                  ? 'bg-primary-500/20 text-primary-200 lg:bg-white/5 lg:text-white lg:before:bg-primary-400'
-                                  : 'text-neutral-500 hover:bg-white/10 hover:text-white lg:before:bg-transparent'
-                              }`
-                            }
-                          >
-                            <span
-                              className="size-1.5 rounded-full bg-current lg:hidden"
-                              aria-hidden="true"
-                            />
-                            {MATCH_PHASE_LABEL[phase]}
-                          </NavLink>
-                        ))}
-                      </div>
-                    )}
-                  </Fragment>
-                ))}
+                  {to === 'partidos' && !onSummary && (
+                    <div
+                      role="group"
+                      aria-label="Fases de partidos"
+                      className={`${onMatches ? 'flex' : 'hidden lg:flex'} shrink-0 gap-1 lg:-mt-0.5 lg:mb-1 lg:ml-[25px] lg:flex-col lg:gap-0.5 lg:border-l lg:border-white/10 lg:pl-3`}
+                    >
+                      {matchPhasesOf(tournament.view).map((phase) => (
+                        <NavLink
+                          key={phase}
+                          to={`partidos/${phase}`}
+                          viewTransition
+                          className={({ isActive }) =>
+                            `relative flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 font-display text-xs font-semibold transition-colors lg:rounded-lg lg:before:absolute lg:before:top-1/2 lg:before:-left-[13.5px] lg:before:h-4 lg:before:w-0.5 lg:before:-translate-y-1/2 lg:before:rounded-full lg:before:transition-colors ${
+                              isActive
+                                ? 'bg-primary-500/20 text-primary-200 lg:bg-white/5 lg:text-white lg:before:bg-primary-400'
+                                : 'text-neutral-500 hover:bg-white/10 hover:text-white lg:before:bg-transparent'
+                            }`
+                          }
+                        >
+                          <span
+                            className="size-1.5 rounded-full bg-current lg:hidden"
+                            aria-hidden="true"
+                          />
+                          {MATCH_PHASE_LABEL[phase]}
+                        </NavLink>
+                      ))}
+                    </div>
+                  )}
+                </Fragment>
+              ))}
             </nav>
 
             <div className="min-w-0 flex-1">
+              {/* On a phone the sections are on the bar at the bottom (SectionTabBar); in
+                  Partidos its phases stay here, at the top, as a segmented control. */}
+              {onMatches && !onSummary && (
+                <div
+                  role="group"
+                  aria-label="Fases de partidos"
+                  className="mb-5 flex gap-1.5 md:hidden"
+                >
+                  {matchPhasesOf(tournament.view).map((phase) => (
+                    <NavLink
+                      key={phase}
+                      to={`partidos/${phase}`}
+                      viewTransition
+                      className={({ isActive }) =>
+                        `rounded-full px-4 py-2 font-display text-sm font-semibold transition-colors ${
+                          isActive
+                            ? 'bg-primary-600 text-white'
+                            : 'bg-white/5 text-neutral-300 active:bg-white/10'
+                        }`
+                      }
+                    >
+                      {MATCH_PHASE_LABEL[phase]}
+                    </NavLink>
+                  ))}
+                </div>
+              )}
               {tournament.actionError && (
                 <p
                   role="alert"
@@ -442,6 +471,7 @@ function TournamentPages() {
           </div>
         </div>
       </ToolbarDockContext>
+      <SectionTabBar sections={sections} />
       {tournament.canEdit && (
         <ShareModal
           slug={slug}

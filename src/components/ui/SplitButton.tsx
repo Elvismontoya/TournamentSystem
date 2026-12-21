@@ -11,7 +11,7 @@ export interface SplitOption {
 
 /** Each part: no border of its own (the pill around both has it), lit on hover. */
 const part =
-  'inline-flex h-full items-center font-display text-xs font-semibold tracking-wider whitespace-nowrap text-neutral-200 uppercase transition-colors hover:bg-primary-500/10 hover:text-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-400';
+  'inline-flex h-full items-center font-display text-sm font-semibold whitespace-nowrap text-neutral-200 transition-colors hover:bg-primary-500/10 hover:text-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-400';
 
 /**
  * A toolbar button (as the toolbar's other ones) in one pill: its main action, and at its end

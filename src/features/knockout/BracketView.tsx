@@ -84,7 +84,7 @@ export function CompactLayout({
         const isTop = from === 1;
         return (
           <section key={from} aria-label={isTop ? 'Parte alta' : 'Parte baja'}>
-            <p className="mb-2 font-display text-xs font-semibold tracking-wider text-neutral-500 uppercase">
+            <p className="mb-2 font-display text-xs font-semibold text-neutral-500">
               {isTop ? 'Parte alta' : 'Parte baja'} · {from}–{from + half - 1}
             </p>
             <ol className="flex flex-col gap-1.5">
@@ -149,7 +149,7 @@ export function BracketView({ draw, describe, seenKey }: BracketViewProps) {
               onClick={() => {
                 setPart(option.id);
               }}
-              className={`relative rounded-full px-3 py-1 font-display text-[11px] font-semibold tracking-wide uppercase transition-colors ${
+              className={`relative rounded-full px-3 py-1 font-display text-xs font-semibold transition-colors ${
                 part === option.id ? 'text-white' : 'text-neutral-400 hover:text-white'
               }`}
             >

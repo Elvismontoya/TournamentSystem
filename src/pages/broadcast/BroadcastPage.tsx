@@ -186,7 +186,7 @@ function Workspace({ slug, broadcast }: { slug: string; broadcast: Broadcast }) 
           <BackButton fallback="/transmisiones" />
           <nav
             aria-label="Ruta de navegación"
-            className="flex min-w-0 items-center gap-1 text-[11px] font-semibold tracking-[0.18em] uppercase"
+            className="flex min-w-0 items-center gap-1 text-xs font-semibold"
           >
             <Link to="/transmisiones" className="text-neutral-300 hover:text-white">
               Mis transmisiones
@@ -220,7 +220,7 @@ function Workspace({ slug, broadcast }: { slug: string; broadcast: Broadcast }) 
                 onClick={() => {
                   chooseTable(number);
                 }}
-                className={`flex h-10 items-center gap-2 rounded-full px-4 font-display text-xs font-semibold tracking-wider uppercase transition-colors ${
+                className={`flex h-10 items-center gap-2 rounded-full px-4 font-display text-sm font-semibold transition-colors ${
                   number === table
                     ? 'bg-primary-600 text-white shadow-lg shadow-primary-600/30'
                     : 'border border-white/10 text-neutral-300 hover:bg-white/10 hover:text-white'

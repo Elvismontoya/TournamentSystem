@@ -306,6 +306,24 @@
   }
 }
 
+/* A menu that opens upward (from a bar at the bottom) comes from below. */
+.popover-surface.from-below[data-closed] {
+  translate: 0 4px;
+}
+
+/*
+ * A page with the section bar at the bottom (a tournament on a phone: SectionTabBar): its end
+ * stays clear of the bar, and the toasts show above it.
+ */
+@media (width < 48rem) {
+  html.has-tab-bar body {
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+  }
+  html.has-tab-bar .toast-list {
+    bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  }
+}
+
 /* Under reduced motion they only fade: nothing grows, rises or sinks. */
 @media (prefers-reduced-motion: reduce) {
   .popover-surface[data-closed],

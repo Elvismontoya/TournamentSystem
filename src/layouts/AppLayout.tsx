@@ -66,7 +66,7 @@ export function AppLayout() {
           event.preventDefault();
           document.getElementById('contenido')?.focus();
         }}
-        className="sr-only rounded-full bg-primary-600 px-4 py-2 font-display text-xs font-semibold tracking-wider text-white uppercase focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
+        className="sr-only rounded-full bg-primary-600 px-4 py-2 font-display text-sm font-semibold text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
       >
         Saltar al contenido
       </a>

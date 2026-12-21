@@ -429,9 +429,7 @@ function ProfileContent() {
             {initials(name)}
           </span>
           <div className="min-w-0">
-            <p className="font-display text-xs font-semibold tracking-[0.2em] text-neutral-200 uppercase">
-              Mi perfil
-            </p>
+            <p className="font-display text-sm font-semibold text-neutral-200">Mi perfil</p>
             <h1 className="mt-1 truncate title-page leading-tight">{name}</h1>
             <p className="mt-1 flex items-center gap-1.5 truncate text-sm text-neutral-200">
               <CheckCircle2 className="size-4 shrink-0 text-secondary-400" aria-hidden="true" />

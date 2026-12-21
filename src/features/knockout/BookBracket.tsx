@@ -366,7 +366,7 @@ export function BookBracket({
               key={column}
               className={`relative flex flex-col pr-3 ${column === 0 ? 'w-72' : 'w-60'}`}
             >
-              <p className="absolute -top-6 inset-x-0 text-center font-display text-xs font-semibold tracking-wider text-neutral-500 uppercase">
+              <p className="absolute -top-6 inset-x-0 text-center font-display text-xs font-semibold text-neutral-500">
                 {matchAt(column, first)?.roundName}
               </p>
               {Array.from({ length: pairs }, (_, pair) => (
@@ -384,13 +384,13 @@ export function BookBracket({
 
         {/* Champion (and the 3rd places under it), or this half's finalist. */}
         <div className="relative w-60">
-          <p className="absolute -top-6 inset-x-0 text-center font-display text-xs font-semibold tracking-wider text-neutral-500 uppercase">
+          <p className="absolute -top-6 inset-x-0 text-center font-display text-xs font-semibold text-neutral-500">
             {whole ? 'Campeón' : 'Finalista'}
           </p>
           <Slot top="top-1/2" cell={cell(depth, 0, whole)} />
           {(third || thirds.length > 0) && (
             <div className="absolute inset-x-0 top-[70%] flex flex-col gap-1.5">
-              <p className="font-display text-xs font-semibold tracking-wider text-neutral-500 uppercase">
+              <p className="font-display text-xs font-semibold text-neutral-500">
                 {third
                   ? `3.er puesto · #${String(matchNumber(draw, rounds.length - 1, 1))}`
                   : 'Terceros'}
