@@ -1,5 +1,5 @@
 // The registration template of one tournament (one file per league; several can be imported):
-// "Ligas" (the leagues to choose), "Jugadores" (each player once, with a number of this file)
+// "Guía" (the steps to fill it in), "Ligas" (the leagues to choose), "Jugadores" (each player once, with a number of this file)
 // and one sheet per modality played (Individual, Equipos, Dobles — mixed doubles go in Dobles)
 // laid out as the federation's sheets: a block per competition ("INDIVIDUAL MASCULINO U-11"),
 // or per team ("U-11 MASCULINO EQUIPO 1"), whose cells take a player chosen from the list
@@ -20,6 +20,7 @@ import {
   styleHeader,
 } from './importTemplate.ts';
 
+export const GUIDE_SHEET = 'Guía';
 export const LEAGUES_SHEET = 'Ligas';
 export const PLAYERS_SHEET = 'Jugadores';
 /** Rows of "Jugadores" (numbered 1 to 400). */
@@ -443,6 +444,93 @@ function writeLeaguesSheet(book: ExcelJS.Workbook, leagues: League[]) {
   tip.font = { italic: true, color: { argb: 'FF595959' } };
 }
 
+/** A link to another sheet of the file (its first cell). */
+const sheetLink = (name: string) => ({ text: `Ir a la hoja ${name}`, hyperlink: `#'${name}'!A1` });
+
+/**
+ * "Guía", the first sheet: the steps to fill the file in, in order (check the leagues, write
+ * the players once, put them in the modalities played), each with a link to its sheet.
+ */
+function writeGuideSheet(book: ExcelJS.Workbook, tournament: string, kinds: EntrySheet[]) {
+  const sheet = book.addWorksheet(GUIDE_SHEET, { views: [{ showGridLines: false }] });
+  sheet.getColumn(1).width = 3;
+  sheet.getColumn(2).width = 9;
+  sheet.getColumn(3).width = 96;
+
+  const heading = sheet.getCell('B2');
+  heading.value = 'CÓMO LLENAR ESTA PLANILLA DE INSCRIPCIÓN';
+  heading.font = { bold: true, size: 14, color: { argb: 'FF0B2F73' } };
+  const subtitle = sheet.getCell('B3');
+  subtitle.value = tournament
+    ? `${tournament}. Sigue estos pasos en orden; las hojas están abajo, en las pestañas.`
+    : 'Sigue estos pasos en orden; las hojas están abajo, en las pestañas.';
+  subtitle.font = { italic: true, color: { argb: 'FF595959' } };
+
+  const entrySheets = kinds.join(', ').replace(/, ([^,]*)$/, ' y $1');
+  const steps: { title: string; lines: string[]; links: string[] }[] = [
+    {
+      title: 'Revisa las ligas',
+      lines: [
+        `En la hoja ${LEAGUES_SHEET} busca tu liga en la lista.`,
+        'Si no está, agrégala al final con su nombre y su código.',
+      ],
+      links: [LEAGUES_SHEET],
+    },
+    {
+      title: 'Inscribe los jugadores',
+      lines: [
+        `En la hoja ${PLAYERS_SHEET} escribe cada jugador una sola vez, en su fila: documento, nombre, liga (de la lista), género (F o M), puntos de ranking (opcional) y su categoría propia por edad.`,
+        'El número de la fila es el número del jugador en esta planilla: con él lo inscribes en las modalidades. El código de la liga se llena solo.',
+      ],
+      links: [PLAYERS_SHEET],
+    },
+    {
+      title: 'Inscribe los jugadores en las modalidades',
+      lines: [
+        kinds.length === 1
+          ? `En la hoja ${entrySheets} pon cada jugador en el bloque de la competencia que juega.`
+          : `En las hojas ${entrySheets} (las modalidades que se juegan) pon cada jugador en el bloque de la competencia que juega.`,
+        ...kinds.map((kind) => `${kind}: ${ENTRY_TIPS[kind]}`),
+      ],
+      links: kinds,
+    },
+  ];
+
+  let row = 5;
+  steps.forEach((step, index) => {
+    const first = row;
+    const title = sheet.getCell(row, 3);
+    title.value = step.title;
+    title.font = { bold: true, size: 12, color: { argb: 'FF0B2F73' } };
+    row += 1;
+    for (const line of step.lines) {
+      const cell = sheet.getCell(row, 3);
+      cell.value = line;
+      cell.alignment = { wrapText: true, vertical: 'top' };
+      // About 95 characters a line in the column.
+      sheet.getRow(row).height = Math.max(1, Math.ceil(line.length / 95)) * 15;
+      row += 1;
+    }
+    for (const name of step.links) {
+      const cell = sheet.getCell(row, 3);
+      cell.value = sheetLink(name);
+      cell.font = { underline: true, color: { argb: 'FF1652C4' } };
+      row += 1;
+    }
+    // The step's number, big, beside its lines.
+    sheet.mergeCells(first, 2, row - 1, 2);
+    const number = sheet.getCell(first, 2);
+    number.value = index + 1;
+    number.font = { bold: true, size: 20, color: { argb: 'FFFFFFFF' } };
+    number.fill = solid('FF1652C4');
+    number.alignment = { vertical: 'top', horizontal: 'center' };
+    row += 1;
+  });
+  const done = sheet.getCell(row, 3);
+  done.value = 'Al terminar, guarda el archivo y envíalo al organizador del torneo.';
+  done.font = { bold: true };
+}
+
 /** "Copa Antioquia 2027" → "copa-antioquia-2027" (for the file's name). */
 function fileSlug(name: string): string {
   return name
@@ -463,17 +551,26 @@ export async function downloadRegistrationTemplate(
   // Excel computes the formulas (codes, names) when the file is opened.
   book.calcProperties.fullCalcOnLoad = true;
 
+  // The modality sheets of the modalities played, each with its competitions.
+  const entrySheets = ENTRY_SHEETS.map(
+    (kind) =>
+      [
+        kind,
+        competitions.filter((competition) => entrySheetOf(competition.modality) === kind),
+      ] as const,
+  ).filter(([, played]) => played.length > 0);
+
+  writeGuideSheet(
+    book,
+    tournament,
+    entrySheets.map(([kind]) => kind),
+  );
   writeLeaguesSheet(book, leagues);
   writePlayersSheet(book);
-  for (const kind of ENTRY_SHEETS) {
-    const played = competitions.filter(
-      (competition) => entrySheetOf(competition.modality) === kind,
-    );
-    if (played.length > 0) writeEntrySheet(book, kind, played);
-  }
-  // It opens on "Jugadores", the sheet filled first.
+  for (const [kind, played] of entrySheets) writeEntrySheet(book, kind, played);
+  // It opens on "Guía", the steps to follow.
   book.views = [
-    { x: 0, y: 0, width: 20000, height: 12000, firstSheet: 0, activeTab: 1, visibility: 'visible' },
+    { x: 0, y: 0, width: 20000, height: 12000, firstSheet: 0, activeTab: 0, visibility: 'visible' },
   ];
 
   const slug = fileSlug(tournament);
