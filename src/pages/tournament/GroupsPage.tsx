@@ -179,9 +179,9 @@ function DrawSetup({
                   onClick={() => {
                     setGroupSize(size);
                   }}
-                  className={`size-11 rounded-full font-poster text-lg transition-colors ${
+                  className={`size-11 rounded-xl font-display text-base font-semibold tabular-nums transition-colors ${
                     groupSize === size
-                      ? 'bg-primary-600 text-white shadow-lg shadow-primary-600/30'
+                      ? 'bg-primary-600 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.16)]'
                       : 'border border-white/10 text-neutral-300 hover:border-white/30 hover:text-white'
                   }`}
                 >
@@ -207,10 +207,10 @@ function DrawSetup({
           ).map(([label, value]) => (
             <div
               key={label}
-              className="rounded-2xl border border-white/10 bg-neutral-950/30 px-5 py-4"
+              className="rounded-2xl border border-white/[0.07] bg-neutral-950/40 px-5 py-4"
             >
-              <p className="font-display text-sm font-semibold text-neutral-500">{label}</p>
-              <p className="mt-1 font-poster text-3xl tracking-tight text-white uppercase">
+              <p className="text-xs font-medium text-neutral-400">{label}</p>
+              <p className="mt-1 font-display text-2xl font-semibold tracking-[-0.025em] text-white tabular-nums">
                 {value}
               </p>
             </div>
@@ -457,15 +457,12 @@ function GroupMatrix({
   return (
     <section
       aria-labelledby={`group-${group.name}`}
-      className={`overflow-hidden rounded-3xl border bg-neutral-900/45 ${
+      className={`overflow-hidden rounded-3xl border bg-neutral-900 ${
         multiTie ? 'border-tertiary-500/70 ring-1 ring-tertiary-500/30' : 'border-white/10'
       }`}
     >
       <header className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
-        <h3
-          id={`group-${group.name}`}
-          className="font-poster text-2xl tracking-normal text-white uppercase"
-        >
+        <h3 id={`group-${group.name}`} className="title-sub">
           {finalGroup ? 'Grupo final' : `Grupo ${group.name}`}
         </h3>
         {finalGroup && <span className="text-xs text-neutral-500">Grupo {group.name}</span>}
@@ -532,7 +529,7 @@ function GroupMatrix({
                 cada columna su rival
               </caption>
               <thead>
-                <tr className="border-y border-white/10 font-display text-xs text-neutral-500">
+                <tr className="border-y border-white/[0.07] bg-white/[0.02] font-display text-xs font-medium text-neutral-400">
                   <th scope="col" className="py-2 pl-4 text-left font-medium">
                     {teams ? 'Equipo' : 'Jugador'}
                   </th>
@@ -804,7 +801,7 @@ function RoundsBar({
         <div
           role="radiogroup"
           aria-label="Ronda de grupos"
-          className="relative flex w-fit max-w-full flex-wrap gap-0.5 rounded-full border border-white/10 bg-neutral-900/60 p-0.5"
+          className="relative flex w-fit max-w-full flex-wrap gap-0.5 rounded-xl border border-white/[0.07] bg-neutral-950/40 p-1"
         >
           <SegmentedIndicator active={shown ?? 0} />
           {rounds.rounds.map((round) => (
@@ -817,7 +814,7 @@ function RoundsBar({
               onClick={() => {
                 onShow(round.number);
               }}
-              className={`relative rounded-full px-3 py-1 font-display text-xs font-semibold transition-colors ${
+              className={`relative rounded-lg px-3 py-1 font-display text-xs font-medium transition-colors ${
                 shown === round.number ? 'text-white' : 'text-neutral-400 hover:text-white'
               }`}
             >
@@ -1341,7 +1338,7 @@ export function GroupsPage() {
       {canAddGroup && addingGroup && (
         <section
           aria-labelledby="new-group"
-          className="overflow-hidden rounded-3xl border border-primary-500/40 bg-neutral-900/45"
+          className="overflow-hidden rounded-3xl border border-primary-500/40 bg-neutral-900"
         >
           <header className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
             <h3 id="new-group" className="title-sub">

@@ -84,11 +84,8 @@ function Summary({ summary }: { summary: ProfileSummary }) {
   return (
     <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
       {stats.map((stat) => (
-        <li
-          key={stat.label}
-          className="rounded-3xl border border-white/10 bg-neutral-900/45 px-5 py-4 backdrop-blur-sm"
-        >
-          <p className="font-poster text-3xl leading-none tracking-tight text-white tabular-nums">
+        <li key={stat.label} className="surface rounded-3xl border px-5 py-4">
+          <p className="font-display text-3xl leading-none font-semibold tracking-[-0.03em] text-white tabular-nums">
             {stat.value.toLocaleString('es')}
           </p>
           <p className="mt-2 text-xs text-neutral-400">{stat.label}</p>
@@ -423,11 +420,11 @@ function ProfileContent() {
     <>
       <PhotoBanner src={photo('reflectores.jpg')} compact>
         <div className="flex items-center gap-4">
-          <span className="grid size-16 shrink-0 place-items-center rounded-full bg-primary-500/25 font-display text-xl font-bold text-primary-100 ring-2 ring-primary-400/50">
+          <span className="grid size-16 shrink-0 place-items-center rounded-full bg-neutral-800 font-display text-xl font-semibold text-white ring-1 ring-white/15">
             {initials(name)}
           </span>
           <div className="min-w-0">
-            <p className="font-display text-sm font-semibold text-neutral-200">Mi perfil</p>
+            <p className="font-display text-sm font-medium text-neutral-300">Mi perfil</p>
             <h1 className="mt-1 truncate title-page leading-tight">{name}</h1>
             <p className="mt-1 flex items-center gap-1.5 truncate text-sm text-neutral-200">
               <CheckCircle2 className="size-4 shrink-0 text-secondary-400" aria-hidden="true" />

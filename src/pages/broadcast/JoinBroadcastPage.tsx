@@ -68,7 +68,7 @@ function Joining() {
     return <Loader label="Uniéndote a la transmisión…" className="page-container py-20" />;
   return (
     <div className="page-container py-10 sm:py-16">
-      <EmptyState icon={TriangleAlert} title="No se pudo unir" text={error}>
+      <EmptyState icon={TriangleAlert} title="No se pudo unir" text={error} photo={false}>
         <ButtonLink to="/transmisiones" variant="outlined">
           Ir a mis transmisiones
         </ButtonLink>

@@ -82,9 +82,9 @@ export function TablePicker({
                   setBrowsed(null);
                   onChoose(number);
                 }}
-                className={`flex h-10 w-full items-center justify-center gap-2 rounded-full px-3 font-display text-sm font-semibold whitespace-nowrap transition-colors sm:px-4 ${
+                className={`flex h-10 w-full items-center justify-center gap-2 rounded-xl px-3 font-display text-sm font-medium whitespace-nowrap transition-colors sm:px-4 ${
                   number === table
-                    ? 'bg-primary-600 text-white shadow-lg shadow-primary-600/30'
+                    ? 'bg-primary-600 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.16)]'
                     : 'border border-white/10 text-neutral-300 hover:bg-white/10 hover:text-white'
                 }`}
               >

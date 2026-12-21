@@ -24,7 +24,7 @@ export function LegalLinks({ className = '' }: { className?: string }) {
 /** The foot of every page but the home page (which has its own, with the same links). */
 export function SiteFooter() {
   return (
-    <footer className="border-t border-white/10 no-print">
+    <footer className="border-t border-white/[0.07] no-print">
       <div className="page-container flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-6 text-sm text-neutral-400">
         <p>© 2026 {SITE_NAME}</p>
         <LegalLinks />

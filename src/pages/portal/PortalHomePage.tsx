@@ -83,7 +83,7 @@ function CompetitionCard({ code, competition }: { code: string; competition: Cat
           pathname: `${publicPath(code)}/${stage.tab}`,
           search: `?c=${encodeURIComponent(competition.name)}`,
         }}
-        className="group flex h-full items-center gap-3 rounded-xl border border-court-line bg-court-surface px-3.5 py-3 transition hover:border-court-blue/50 hover:bg-court-raise active:scale-[0.985]"
+        className="group flex h-full items-center gap-3 court-card rounded-xl border px-3.5 py-3 transition hover:border-court-blue/50 hover:[--card-fill:var(--color-court-raise)] active:scale-[0.985]"
       >
         <span className="min-w-0 flex-1">
           <span className="block font-semibold text-court-ink">
@@ -291,7 +291,7 @@ export function PortalHomePage() {
           </div>
 
           {byCompetition.length === 0 ? (
-            <p className="rounded-2xl border border-dashed border-court-line px-4 py-10 text-center text-sm text-court-muted">
+            <p className="rounded-2xl bg-court-surface/50 ring-1 ring-court-line ring-inset px-4 py-10 text-center text-sm text-court-muted">
               {EMPTY[filter]}
             </p>
           ) : (

@@ -46,7 +46,7 @@ export function GroupFilterBar({
           }}
           placeholder={placeholder}
           title={help}
-          className="h-11 w-full rounded-full border border-white/10 bg-neutral-900/80 pr-10 pl-10 backdrop-blur-md text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/30 focus:outline-none"
+          className="h-10 w-full rounded-xl border border-white/10 bg-neutral-900 pr-10 pl-10 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/30 focus:outline-none"
         />
         {query && (
           <button

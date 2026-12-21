@@ -135,8 +135,8 @@ function GroupCard({
   return (
     <article
       data-spot={`grupo-${String(groupIndex)}`}
-      className={`flex flex-col overflow-hidden rounded-2xl border bg-court-surface ${
-        opened ? 'border-court-ball ring-2 ring-court-ball/40' : 'border-court-line'
+      className={`flex flex-col overflow-hidden rounded-2xl border ${
+        opened ? 'border-court-ball bg-court-surface ring-2 ring-court-ball/40' : 'court-card'
       }`}
     >
       <header className="flex items-center justify-between gap-2 px-4 pt-4 pb-3">

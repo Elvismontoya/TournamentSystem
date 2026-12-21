@@ -50,7 +50,7 @@ export function MatchQueue({
           type="button"
           onClick={onRefresh}
           title="Leer de nuevo la programación y los resultados del torneo"
-          className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs text-neutral-400 transition-colors hover:bg-white/10 hover:text-white"
+          className="flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs text-neutral-400 transition-colors hover:bg-white/[0.06] hover:text-white"
         >
           <RefreshCw className="size-3.5" aria-hidden="true" />
           Actualizar
@@ -322,7 +322,7 @@ function ManualMatchForm({
               onClick={() => {
                 setBestOf(value);
               }}
-              className={`h-10 min-w-12 rounded-full px-3 font-display text-sm font-semibold transition-colors ${
+              className={`h-10 min-w-12 rounded-xl px-3 font-display text-sm font-medium transition-colors ${
                 bestOf === value
                   ? 'bg-primary-600 text-white'
                   : 'border border-white/15 text-neutral-300 hover:border-primary-400'

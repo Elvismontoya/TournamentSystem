@@ -56,7 +56,7 @@ function TournamentCard({ tournament, over }: { tournament: PublicListing; over:
       to={publicPath(tournament.code)}
       viewTransition
       style={{ viewTransitionName: transitionName('torneo', tournament.code) }}
-      className="portal-hero group flex flex-col overflow-hidden rounded-2xl border border-court-line bg-court-surface transition-[border-color,box-shadow,translate] duration-200 hover:-translate-y-0.5 hover:border-court-blue/50 hover:shadow-[0_18px_40px_-20px_rgb(47_91_255/0.5)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-court-blue"
+      className="portal-hero group flex flex-col overflow-hidden court-card rounded-2xl border transition-[border-color,box-shadow,translate] duration-200 hover:-translate-y-0.5 hover:border-court-blue/50 hover:shadow-[0_18px_40px_-20px_rgb(47_91_255/0.5)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-court-blue"
     >
       <div className="relative isolate flex h-28 items-end justify-between gap-2 overflow-hidden p-3">
         <PortalPhoto
@@ -196,7 +196,7 @@ export function PublicTournamentsPage() {
         />
         <span
           aria-hidden="true"
-          className="absolute -top-24 -left-24 -z-10 size-[28rem] rounded-full bg-court-blue/25 blur-3xl"
+          className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_left,rgb(47_91_255/0.3),transparent_55%)]"
         />
         <PortalTopBar fallback="/" />
         <div className="mx-auto max-w-6xl px-4 pt-8 pb-10 sm:px-6 sm:pt-12 sm:pb-14">

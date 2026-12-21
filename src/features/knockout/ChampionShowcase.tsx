@@ -42,7 +42,7 @@ export function ChampionShowcase({
       {podium.map((entry) => (
         <li
           key={entry.player.id}
-          className="flex items-center gap-2 rounded-full border border-white/10 bg-neutral-950/50 py-0.5 pr-3 pl-0.5 text-xs backdrop-blur-md"
+          className="flex items-center gap-2 rounded-xl border border-white/10 bg-neutral-950/50 py-0.5 pr-3 pl-0.5 text-xs backdrop-blur-md"
         >
           <span
             className={`grid size-6 place-items-center rounded-full font-display text-[11px] font-bold ${
@@ -63,7 +63,7 @@ export function ChampionShowcase({
     return (
       <section
         aria-label="Campeón"
-        className="relative isolate flex w-fit max-w-full flex-wrap items-center gap-x-4 gap-y-2 overflow-hidden rounded-2xl border border-tertiary-500/30 bg-neutral-900/45 py-1.5 pr-4 pl-1"
+        className="relative isolate flex w-fit max-w-full flex-wrap items-center gap-x-4 gap-y-2 overflow-hidden rounded-2xl border border-tertiary-500/30 bg-neutral-900 py-1.5 pr-4 pl-1"
       >
         <div className="relative size-14 shrink-0">
           <Suspense fallback={null}>
@@ -71,11 +71,9 @@ export function ChampionShowcase({
           </Suspense>
         </div>
         <div className="min-w-0">
-          <p className="font-display text-[10px] font-semibold tracking-[0.25em] text-tertiary-300 uppercase">
-            Campeón
-          </p>
+          <p className="font-display text-xs font-medium text-tertiary-300">Campeón</p>
           <p className="flex items-center gap-2">
-            <span className="truncate font-poster text-lg leading-tight tracking-wide text-white uppercase">
+            <span className="truncate font-display text-base leading-tight font-semibold tracking-[-0.01em] text-white">
               {participantName(champion)}
             </span>
             <PlayerBib value={participantBib(champion)} />
@@ -94,7 +92,7 @@ export function ChampionShowcase({
   return (
     <section
       aria-label="Campeón"
-      className="grain relative isolate grid overflow-hidden rounded-3xl border border-tertiary-500/30 bg-neutral-900/45 grid-cols-[6.5rem_1fr] sm:grid-cols-[8.5rem_1fr]"
+      className="grain relative isolate grid overflow-hidden rounded-3xl border border-tertiary-500/30 bg-neutral-900 grid-cols-[6.5rem_1fr] sm:grid-cols-[8.5rem_1fr]"
     >
       {/* A warm glow behind the trophy. */}
       <div
@@ -109,10 +107,8 @@ export function ChampionShowcase({
 
       <div className="flex min-w-0 flex-col justify-center gap-2.5 py-4 pr-5 sm:pr-6">
         <div>
-          <p className="font-display text-[11px] font-semibold tracking-[0.25em] text-tertiary-300 uppercase">
-            Campeón
-          </p>
-          <h3 className="mt-1 font-poster text-[clamp(1.5rem,2.5vw,2rem)] leading-[0.95] tracking-tight text-white uppercase">
+          <p className="font-display text-xs font-medium text-tertiary-300">Campeón</p>
+          <h3 className="mt-1 font-display text-[clamp(1.375rem,2.2vw,1.75rem)] leading-tight font-semibold tracking-[-0.025em] text-white">
             {participantName(champion)}
           </h3>
           <p className="mt-1.5 flex items-center gap-2 text-sm text-neutral-300">

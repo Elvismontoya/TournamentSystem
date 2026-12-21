@@ -411,7 +411,7 @@ function GroupMatchesPage({ tournament }: { tournament: Tournament }) {
               <div className="flex items-center justify-between gap-3">
                 <h3
                   id={`matches-group-${group.name}`}
-                  className="flex items-center gap-3 font-poster text-2xl tracking-normal text-white uppercase"
+                  className="flex items-center gap-3 title-sub"
                 >
                   <span
                     className={

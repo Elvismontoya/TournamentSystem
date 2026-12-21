@@ -35,7 +35,7 @@ export function SkeletonArea({
 /** A card loading (the list of tournaments, of broadcasts): `photo` adds the photo on top. */
 export function SkeletonCard({ photo = false }: { photo?: boolean }) {
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-3xl border border-white/10 bg-neutral-900/45">
+    <div className="flex h-full flex-col overflow-hidden surface rounded-3xl border">
       {photo && <Skeleton className="h-36 rounded-none" />}
       <div className="flex flex-1 flex-col gap-3 p-5">
         <Skeleton className="h-7 w-3/4" />

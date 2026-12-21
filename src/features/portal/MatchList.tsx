@@ -26,7 +26,7 @@ export function MatchList({
   const shown = all ? matches : matches.slice(0, limit);
   const hidden = matches.length - shown.length;
   return (
-    <div className="overflow-hidden rounded-2xl border border-court-line bg-court-surface">
+    <div className="overflow-hidden court-card rounded-2xl border">
       {header && (
         <div className="border-b border-court-line bg-court-raise px-4 py-2.5">{header}</div>
       )}

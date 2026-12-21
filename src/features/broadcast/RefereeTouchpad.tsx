@@ -464,7 +464,7 @@ function MatchHeading({ match }: { match: LiveMatchView }) {
         </p>
       </div>
       {match.teams && match.encounterScore && (
-        <p className="flex items-center gap-2 rounded-full border border-white/10 px-3 py-1 text-xs text-neutral-200">
+        <p className="flex items-center gap-2 rounded-lg border border-white/10 px-2.5 py-1 text-xs text-neutral-200">
           <span className="max-w-32 truncate">{match.teams[0]}</span>
           <span className="font-poster text-lg leading-none text-secondary-300 tabular-nums">
             {match.encounterScore[0]}–{match.encounterScore[1]}
@@ -475,7 +475,7 @@ function MatchHeading({ match }: { match: LiveMatchView }) {
       {call && (
         <p
           aria-live="polite"
-          className="rounded-full bg-tertiary-400 px-3 py-1 font-display text-xs font-bold text-neutral-950"
+          className="rounded-lg bg-tertiary-400 px-2.5 py-1 font-display text-xs font-semibold text-neutral-950"
         >
           {call}
         </p>
@@ -800,7 +800,7 @@ function TableView({
         <div
           role="timer"
           aria-live="off"
-          className="absolute inset-x-3 top-2 flex animate-unfold items-center gap-2 rounded-full bg-neutral-950/85 px-3 py-1.5 text-xs text-white shadow-lg sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2"
+          className="absolute inset-x-3 top-2 flex animate-unfold items-center gap-2 rounded-xl bg-neutral-950/85 px-3 py-1.5 text-xs text-white shadow-lg sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2"
         >
           <Timer className="size-4 shrink-0 text-tertiary-300" aria-hidden="true" />
           <span className="min-w-0 truncate">Tiempo muerto · {sideName(match, timeout.side)}</span>

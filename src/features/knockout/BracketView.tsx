@@ -136,7 +136,7 @@ export function BracketView({ draw, describe, seenKey }: BracketViewProps) {
         <div
           role="radiogroup"
           aria-label="Parte del cuadro"
-          className="relative flex w-fit max-w-full flex-wrap gap-0.5 rounded-full border border-white/10 bg-neutral-900/60 p-0.5"
+          className="relative flex w-fit max-w-full flex-wrap gap-0.5 rounded-xl border border-white/[0.07] bg-neutral-950/40 p-1"
         >
           <SegmentedIndicator active={part} />
           {parts.map((option) => (
@@ -149,7 +149,7 @@ export function BracketView({ draw, describe, seenKey }: BracketViewProps) {
               onClick={() => {
                 setPart(option.id);
               }}
-              className={`relative rounded-full px-3 py-1 font-display text-xs font-semibold transition-colors ${
+              className={`relative rounded-lg px-3 py-1 font-display text-xs font-medium transition-colors ${
                 part === option.id ? 'text-white' : 'text-neutral-400 hover:text-white'
               }`}
             >

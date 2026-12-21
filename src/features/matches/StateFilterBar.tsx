@@ -18,7 +18,7 @@ export function StateFilterBar({
     <div
       role="radiogroup"
       aria-label="Estado de los partidos"
-      className="relative flex w-fit max-w-full flex-wrap gap-0.5 rounded-full border border-white/10 bg-neutral-900/60 p-0.5"
+      className="relative flex w-fit max-w-full flex-wrap gap-0.5 rounded-xl border border-white/[0.07] bg-neutral-950/40 p-1"
     >
       <SegmentedIndicator active={state} />
       {STATE_FILTERS.map(([value, label]) => (
@@ -31,14 +31,14 @@ export function StateFilterBar({
           onClick={() => {
             onChange(value);
           }}
-          className={`relative flex items-center gap-1.5 rounded-full px-2.5 py-1 font-display text-xs font-semibold transition-colors ${
+          className={`relative flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-display text-xs font-medium transition-colors ${
             state === value ? 'text-white' : 'text-neutral-400 hover:text-white'
           }`}
         >
           {label}
           <span
-            className={`rounded-full px-1 text-[10px] tabular-nums ${
-              state === value ? 'bg-white/20' : 'bg-neutral-800'
+            className={`rounded-md px-1 text-[10px] tabular-nums ${
+              state === value ? 'bg-white/15' : 'bg-white/[0.06]'
             }`}
           >
             {counts[value]}

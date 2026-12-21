@@ -116,7 +116,7 @@ function StepMarker({ state, index }: { state: SetupStep['state']; index: number
     );
   }
   return (
-    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary-600 font-display text-sm font-bold text-white ring-4 ring-primary-600/20">
+    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary-600 font-display text-sm font-semibold text-white ring-4 ring-primary-500/15">
       {index + 1}
     </span>
   );
@@ -148,7 +148,7 @@ export function OverviewPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <p className="font-display text-sm text-neutral-300">
+            <p className="text-sm text-neutral-400 tabular-nums">
               {completed} de {steps.length} pasos
             </p>
             {/* The report of the whole tournament (every category). */}
@@ -176,8 +176,8 @@ export function OverviewPage() {
               key={step.title}
               className={`flex gap-4 rounded-2xl border p-4 ${
                 step.state === 'current'
-                  ? 'border-primary-500/50 bg-primary-500/5'
-                  : 'border-white/10'
+                  ? 'border-primary-400/40 bg-primary-500/[0.06]'
+                  : 'border-white/[0.07] bg-neutral-950/30'
               }`}
             >
               <StepMarker state={step.state} index={index} />
@@ -204,13 +204,15 @@ export function OverviewPage() {
       {/* Key figures */}
       <section aria-label="Cifras del torneo" className="grid gap-3 sm:grid-cols-3">
         {stats.map(({ label, value, detail, icon: Icon }) => (
-          <Card key={label} className="flex flex-col gap-1.5 px-5 py-4">
+          <Card key={label} className="flex flex-col gap-2 px-5 py-4">
             <div className="flex items-center justify-between gap-2">
-              <p className="font-display text-xs font-semibold text-neutral-400">{label}</p>
-              <Icon className="size-4 text-neutral-500" aria-hidden="true" />
+              <p className="text-sm font-medium text-neutral-400">{label}</p>
+              <span className="grid size-7 place-items-center rounded-lg bg-linear-to-b from-primary-500/20 to-primary-500/[0.06] text-primary-200 shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] ring-1 ring-primary-400/25 ring-inset">
+                <Icon className="size-3.5" aria-hidden="true" />
+              </span>
             </div>
             {/* The figure leads the card; label and detail stay quiet around it. */}
-            <p className="font-display text-3xl leading-tight font-semibold text-white tabular-nums">
+            <p className="mt-1 font-display text-[2rem] leading-none font-semibold tracking-[-0.035em] text-white tabular-nums">
               {value}
             </p>
             <p className="truncate text-xs text-neutral-400">{detail}</p>
@@ -240,10 +242,10 @@ export function OverviewPage() {
             )}
           </div>
           <Card className="p-0">
-            <dl className="divide-y divide-white/10 text-sm">
+            <dl className="divide-y divide-white/[0.06] text-sm">
               {details.map(([term, description]) => (
                 <div key={term} className="grid grid-cols-[7.5rem_1fr] gap-3 px-5 py-3">
-                  <dt className="text-neutral-500">{term}</dt>
+                  <dt className="text-neutral-400">{term}</dt>
                   <dd className="text-neutral-100">{description}</dd>
                 </div>
               ))}

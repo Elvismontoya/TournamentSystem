@@ -87,7 +87,7 @@ function Stepper({ step, copying }: { step: number; copying: boolean }) {
                   done
                     ? 'bg-secondary-500 text-neutral-950'
                     : current
-                      ? 'bg-primary-600 text-white shadow-lg ring-4 shadow-primary-600/30 ring-primary-600/20'
+                      ? 'bg-primary-600 text-white ring-4 ring-primary-600/20'
                       : copied
                         ? 'bg-secondary-500/15 text-secondary-300'
                         : 'bg-neutral-800 text-neutral-500'
@@ -117,7 +117,7 @@ function Stepper({ step, copying }: { step: number; copying: boolean }) {
       </ol>
       <div className="mt-3 h-1 overflow-hidden rounded-full bg-neutral-800" aria-hidden="true">
         <div
-          className="h-full rounded-full bg-[linear-gradient(90deg,var(--color-primary-400),var(--color-secondary-400))] transition-[width] duration-500 ease-out motion-reduce:transition-none"
+          className="h-full rounded-full bg-primary-500 transition-[width] duration-500 ease-out motion-reduce:transition-none"
           style={{ width: `${String(progress)}%` }}
         />
       </div>
@@ -178,9 +178,7 @@ function ModeChoice({ mode, onChange }: { mode: Mode; onChange: (mode: Mode) => 
               />
               <span
                 className={`grid size-11 shrink-0 place-items-center rounded-xl transition-colors ${
-                  checked
-                    ? 'bg-primary-600 text-white shadow-lg shadow-primary-600/30'
-                    : 'bg-neutral-800 text-neutral-400'
+                  checked ? 'bg-primary-600 text-white' : 'bg-neutral-800 text-neutral-400'
                 }`}
                 aria-hidden="true"
               >

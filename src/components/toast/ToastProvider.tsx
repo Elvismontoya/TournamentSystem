@@ -23,20 +23,20 @@ const TONE: Record<
 > = {
   success: {
     icon: CircleCheck,
-    style: 'border-secondary-500/40',
-    iconStyle: 'text-secondary-300',
+    style: 'bg-[radial-gradient(ellipse_at_top_left,rgb(34_197_94/0.14),transparent_60%)]',
+    iconStyle: 'bg-secondary-500/15 text-secondary-300 ring-secondary-400/30',
     timer: 'bg-secondary-400/70',
   },
   error: {
     icon: CircleAlert,
-    style: 'border-red-500/50',
-    iconStyle: 'text-red-300',
+    style: 'bg-[radial-gradient(ellipse_at_top_left,rgb(239_68_68/0.16),transparent_60%)]',
+    iconStyle: 'bg-red-500/15 text-red-300 ring-red-400/30',
     timer: 'bg-red-400/70',
   },
   info: {
     icon: Info,
-    style: 'border-primary-500/40',
-    iconStyle: 'text-primary-300',
+    style: 'bg-[radial-gradient(ellipse_at_top_left,rgb(61_79_240/0.18),transparent_60%)]',
+    iconStyle: 'bg-primary-500/15 text-primary-200 ring-primary-400/30',
     timer: 'bg-primary-400/70',
   },
 };
@@ -116,9 +116,9 @@ function ToastItem({ toast, onClose }: { toast: Toast; onClose: (id: number) => 
       {/* Clipped only while folding away (it is fading out then): its shadow shows the rest
           of the time. */}
       <div className={`min-h-0 pb-2 ${leaving ? 'overflow-hidden' : ''}`}>
-        <div
-          className={`relative flex animate-slide-in items-start gap-3 overflow-hidden rounded-xl border bg-neutral-900 px-4 py-3 text-sm shadow-2xl shadow-black/50 ${style}`}
-        >
+        <div className="surface relative isolate flex animate-slide-in items-start gap-3 overflow-hidden rounded-2xl border px-3.5 py-3 text-sm [--surface-shadow:0_16px_40px_-12px_rgb(0_0_0/0.75)]">
+          {/* A soft light of its tone (green, red, blue) from the corner of its icon. */}
+          <span aria-hidden="true" className={`absolute inset-0 -z-10 ${style}`} />
           {/* The time left: the line empties until the toast closes by itself (index.css). */}
           <span
             aria-hidden="true"
@@ -126,9 +126,13 @@ function ToastItem({ toast, onClose }: { toast: Toast; onClose: (id: number) => 
             style={{ '--toast-duration': `${String(DURATION[toast.tone])}ms` } as CSSProperties}
             className={`toast-timer absolute inset-x-0 bottom-0 h-0.5 ${timerStyle}`}
           />
-          <Icon className={`mt-0.5 size-5 shrink-0 ${iconStyle}`} aria-hidden="true" />
+          <span
+            className={`grid size-7 shrink-0 place-items-center rounded-lg ring-1 ring-inset ${iconStyle}`}
+          >
+            <Icon className="size-4" aria-hidden="true" />
+          </span>
           <div className="min-w-0 flex-1">
-            <p className="font-display font-semibold text-white">{toast.title}</p>
+            <p className="pt-0.5 font-display font-semibold text-white">{toast.title}</p>
             {toast.text && <p className="mt-0.5 text-neutral-300">{toast.text}</p>}
           </div>
           <button

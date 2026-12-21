@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -23,6 +24,7 @@ import {
 } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { LiveBadge } from '../components/LiveBadge.tsx';
+import { buttonClass } from '../components/ui/buttonStyles.ts';
 import { Card } from '../components/ui/Card.tsx';
 import { FormatsShowcase } from '../features/home/FormatsShowcase.tsx';
 import { Eyebrow, LiveDot, MaskLine } from '../features/home/parts.tsx';
@@ -33,7 +35,7 @@ import { useScrollProgress } from '../features/home/useScrollProgress.ts';
 import type { AppLayoutContext } from '../layouts/AppLayout.tsx';
 import { LegalLinks } from '../layouts/SiteFooter.tsx';
 
-// Landing page: dark and photographic, with big poster headlines, pill buttons and one block
+// Landing page: dark and photographic, with big poster headlines, the app's buttons and one block
 // per screen (hero on a full-bleed photo, product next to a photo, a drag-to-compare of two
 // sports, the sports, a full-bleed stadium, the steps, the formats, the FAQ and a closing
 // call). The platform is for any sport; today only table tennis is available. All content is
@@ -253,16 +255,9 @@ const DEMO_STOPS = [50, 30, 70, 50];
 const DEMO_WAIT_MS = 1000;
 const DEMO_LEG_MS = 850;
 
-// Pill buttons (as links), uppercase like the headlines.
-const pill =
-  'inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 font-display text-sm font-semibold transition duration-200 hover:-translate-y-px active:scale-[0.98] motion-reduce:transform-none';
-const pillPrimary = `${pill} shine icon-motion bg-primary-600 text-white shadow-lg shadow-primary-600/30 hover:bg-primary-500`;
-const pillOutline = (tone: 'primary' | 'secondary') =>
-  `${pill} h-11 border bg-neutral-950/30 text-white backdrop-blur-sm ${
-    tone === 'primary'
-      ? 'border-primary-400 hover:bg-primary-500/20'
-      : 'border-secondary-400 hover:bg-secondary-500/15'
-  }`;
+// The calls to action: the app's own buttons (buttonStyles.ts), a step taller on this page.
+const ctaPrimary = buttonClass('primary', 'shine icon-motion h-12 px-6');
+const ctaSecondary = buttonClass('outlined', 'h-12 px-6 backdrop-blur-md');
 
 /** Decorative product preview: a group table and a match played live, point by point. */
 function LivePreview() {
@@ -271,11 +266,11 @@ function LivePreview() {
   return (
     <Card
       aria-hidden="true"
-      className="flex flex-col gap-4 border-white/10 bg-neutral-950/75 p-0 shadow-2xl shadow-black/60 backdrop-blur-xl"
+      className="flex flex-col gap-4 p-0 [--surface-shadow:0_1px_2px_rgb(0_0_0/0.4),0_40px_80px_-24px_rgb(0_0_0/0.9)]"
     >
-      <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+      <div className="flex items-center justify-between border-b border-white/[0.07] px-5 py-4">
         <div>
-          <p className="font-display font-semibold text-white">Open Nacional 2026</p>
+          <p className="font-display font-semibold tracking-[-0.01em] text-white">Open Nacional 2026</p>
           <p className="text-xs text-neutral-400">U19 masculino · Grupo 3</p>
         </div>
         <LiveBadge />
@@ -293,7 +288,7 @@ function LivePreview() {
         </thead>
         <tbody>
           {GROUP.map((row, index) => (
-            <tr key={row.player} className="border-t border-white/10">
+            <tr key={row.player} className="border-t border-white/[0.06]">
               <td className="py-2 text-neutral-500">{index + 1}</td>
               <td className="py-2">
                 <span className="flex items-center gap-2 text-neutral-100">
@@ -309,7 +304,7 @@ function LivePreview() {
         </tbody>
       </table>
 
-      <div className="m-5 mt-0 rounded-xl bg-white/5 px-4 py-3">
+      <div className="m-5 mt-0 rounded-2xl border border-white/[0.06] bg-neutral-950/40 px-4 py-3">
         <div className="flex items-center justify-between text-xs text-neutral-400">
           <span className="flex items-center gap-1.5">
             <ListOrdered className="size-3.5" />
@@ -396,7 +391,7 @@ function CompareSports() {
     // right), so both show at the start, with the divider in the middle.
     <div
       ref={frame}
-      className="grain relative isolate aspect-[4/5] overflow-hidden rounded-3xl border border-white/10 select-none sm:aspect-video lg:aspect-[2/1]"
+      className="relative isolate aspect-[4/5] overflow-hidden rounded-3xl border border-white/[0.08] bg-neutral-900 select-none sm:aspect-video lg:aspect-[2/1]"
     >
       <img
         src={`${PHOTOS}/tenismesa-raquetas.jpg`}
@@ -412,10 +407,10 @@ function CompareSports() {
         className="absolute inset-0 size-full object-cover object-[35%_40%]"
       />
       {/* Which sport is which (and whether it is available yet). */}
-      <span className="absolute top-4 left-4 rounded-full bg-neutral-950/70 px-3 py-1.5 text-xs font-semibold tracking-wide text-neutral-200 uppercase backdrop-blur-md">
+      <span className="absolute top-4 left-4 inline-flex h-7 items-center rounded-lg bg-neutral-950/70 px-2.5 text-xs font-medium text-neutral-200 ring-1 ring-white/10 ring-inset backdrop-blur-md">
         Baloncesto<span className="hidden sm:inline"> · pronto</span>
       </span>
-      <span className="absolute top-4 right-4 flex items-center gap-2 rounded-full bg-neutral-950/70 px-3 py-1.5 text-xs font-semibold tracking-wide text-white uppercase backdrop-blur-md">
+      <span className="absolute top-4 right-4 inline-flex h-7 items-center gap-2 rounded-lg bg-neutral-950/70 px-2.5 text-xs font-medium text-white ring-1 ring-white/10 ring-inset backdrop-blur-md">
         <LiveDot />
         Tenis de mesa<span className="hidden sm:inline"> · disponible</span>
       </span>
@@ -496,7 +491,7 @@ export function HomePage() {
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgb(15_20_48/0.65),rgb(15_20_48/0.92)_75%)]"
+            className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgb(13_16_25/0.65),rgb(13_16_25/0.92)_75%)]"
           />
           {/* Behind the top bar: its logo and links stay readable. */}
           <div
@@ -550,17 +545,15 @@ export function HomePage() {
               </p>
               <div
                 style={delay(300)}
-                className="mt-10 flex animate-enter flex-col items-center gap-5 lg:items-start"
+                className="mt-10 flex animate-enter flex-wrap justify-center gap-3 lg:justify-start"
               >
-                <button type="button" onClick={openCreateTournament} className={pillPrimary}>
-                  <LiveDot />
+                <button type="button" onClick={openCreateTournament} className={ctaPrimary}>
                   Crea tu torneo
+                  <ArrowRight className="size-4" aria-hidden="true" />
                 </button>
-                <div className="flex flex-wrap justify-center gap-4">
-                  <a href="#como-funciona" className={pillOutline('secondary')}>
-                    Cómo funciona
-                  </a>
-                </div>
+                <a href="#como-funciona" className={ctaSecondary}>
+                  Cómo funciona
+                </a>
               </div>
             </div>
 
@@ -606,13 +599,11 @@ export function HomePage() {
         {/* minmax(0, 1fr): on a narrow phone the preview's content can't widen the column. */}
         <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-12 lg:grid-cols-2 lg:gap-20">
           <div>
-            <p className="max-w-md text-lg text-neutral-300">
+            <h2 className="title-display max-w-xl">Tu torneo, de la planilla al celular</h2>
+            <p className="mt-5 max-w-md text-lg text-neutral-300">
               Para clubes, ligas, colegios y federaciones: del primer inscrito a la última
               medalla, sin hojas de cálculo.
             </p>
-            <h2 className="mt-10 max-w-xl text-4xl leading-[1.05] font-medium sm:text-5xl 2xl:text-6xl">
-              Tu torneo, de la planilla al celular
-            </h2>
             <ul className="mt-8 grid max-w-xl gap-3 text-neutral-300 sm:grid-cols-2">
               {[
                 'Importa la planilla de inscritos',
@@ -620,14 +611,19 @@ export function HomePage() {
                 'Desempates calculados solos',
                 'Planillas listas para imprimir',
               ].map((item) => (
-                <li key={item} className="flex items-center gap-2 text-sm">
-                  <span className="size-1.5 rounded-full bg-secondary-400" aria-hidden="true" />
+                <li key={item} className="flex items-center gap-2.5 text-sm">
+                  <span
+                    aria-hidden="true"
+                    className="grid size-5 shrink-0 place-items-center rounded-md bg-primary-500/15 text-primary-300 ring-1 ring-primary-400/30 ring-inset"
+                  >
+                    <Check className="size-3" />
+                  </span>
                   {item}
                 </li>
               ))}
             </ul>
             <div className="mt-10 flex flex-wrap gap-4">
-              <button type="button" onClick={openCreateTournament} className={pillPrimary}>
+              <button type="button" onClick={openCreateTournament} className={ctaPrimary}>
                 Crear mi torneo
                 <ArrowRight className="size-4" aria-hidden="true" />
               </button>
@@ -635,7 +631,7 @@ export function HomePage() {
           </div>
 
           <div className="relative">
-            <div className="grain relative aspect-[4/3] overflow-hidden rounded-3xl border border-white/10 sm:aspect-square">
+            <div className="relative aspect-[4/3] overflow-hidden rounded-3xl border border-white/[0.08] bg-neutral-900 sm:aspect-square">
               <img
                 src={`${PHOTOS}/saque-tenis-de-mesa.jpg`}
                 alt="Un jugador de tenis de mesa, concentrado, con la pelota en la mano a punto de sacar."
@@ -660,10 +656,10 @@ export function HomePage() {
       <section className="page-container pb-24 lg:pb-32">
         <div className="mx-auto max-w-2xl text-center">
           <Eyebrow>Arrastra para comparar</Eyebrow>
-          <h2 className="mt-3 text-4xl leading-[1.05] font-medium sm:text-5xl">
+          <h2 className="title-display mt-3">
             Un sistema, cualquier deporte
           </h2>
-          <p className="mt-4 text-neutral-300">
+          <p className="mt-5 text-neutral-300">
             Cada deporte con su forma de puntuar: sets en el tenis de mesa, cuartos en el
             baloncesto. El sorteo, las tablas y las llaves funcionan igual.
           </p>
@@ -673,10 +669,10 @@ export function HomePage() {
           <CompareSports />
         </div>
         <div className="mt-10 flex flex-wrap justify-center gap-4">
-          <button type="button" onClick={openCreateTournament} className={pillPrimary}>
+          <button type="button" onClick={openCreateTournament} className={ctaPrimary}>
             Empieza con tenis de mesa
           </button>
-          <a href="#deportes" className={pillOutline('secondary')}>
+          <a href="#deportes" className={ctaSecondary}>
             Ver deportes
           </a>
         </div>
@@ -702,7 +698,7 @@ export function HomePage() {
         <div className="page-container py-24 text-on-photo lg:py-36">
           <div className="max-w-2xl">
             <Eyebrow>Funciones</Eyebrow>
-            <h2 className="mt-3 text-4xl leading-[1.05] font-medium sm:text-5xl 2xl:text-6xl">
+            <h2 className="title-display mt-3">
               Tu torneo, en vivo para todos
             </h2>
             <p className="mt-5 max-w-lg text-lg text-neutral-200">
@@ -713,7 +709,7 @@ export function HomePage() {
           <ul className="mt-12 grid max-w-3xl gap-x-10 gap-y-8 sm:grid-cols-2">
             {FEATURES.map(({ title, text, icon: Icon }) => (
               <li key={title} className="flex gap-4">
-                <span className="relative grid size-11 shrink-0 place-items-center rounded-full bg-primary-500/20 text-primary-200 ring-1 ring-primary-400/40 backdrop-blur-md">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-500/20 text-primary-200 shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] ring-1 ring-primary-400/35 ring-inset backdrop-blur-md">
                   <Icon className="size-5" aria-hidden="true" />
                 </span>
                 <div>
@@ -730,7 +726,7 @@ export function HomePage() {
       <section id="como-funciona" className="page-container scroll-mt-16 py-24 lg:py-32">
         <div className="mx-auto max-w-2xl text-center">
           <Eyebrow>Cómo funciona</Eyebrow>
-          <h2 className="mt-3 text-4xl leading-[1.05] font-medium sm:text-5xl">
+          <h2 className="title-display mt-3">
             Listo en tres pasos
           </h2>
         </div>
@@ -753,14 +749,14 @@ export function HomePage() {
             <li key={step.title} className="relative flex gap-5 md:flex-col">
               <span
                 style={stepsSeen ? delay(200 + index * 350) : undefined}
-                className={`grid size-14 shrink-0 place-items-center rounded-full bg-primary-600 font-poster text-2xl text-white shadow-lg shadow-primary-600/30 ring-8 ring-neutral-950 ${
+                className={`grid size-14 shrink-0 place-items-center rounded-full bg-linear-to-b from-primary-500 to-primary-600 font-display text-xl font-semibold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.22),0_10px_28px_-8px_rgb(61_79_240/0.7)] ring-8 ring-canvas ${
                   stepsSeen ? 'animate-pop' : ''
                 }`}
               >
                 {index + 1}
               </span>
               <div className="reveal-child" style={revealTiming({ after: 260 + index * 350 })}>
-                <h3 className="text-xl font-semibold">{step.title}</h3>
+                <h3 className="text-xl font-semibold tracking-[-0.02em]">{step.title}</h3>
                 <p className="mt-2 text-neutral-300">{step.text}</p>
               </div>
             </li>
@@ -789,17 +785,17 @@ export function HomePage() {
       <section className="page-container grid grid-cols-[minmax(0,1fr)] gap-10 py-24 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-16 lg:py-32">
         <div>
           <Eyebrow>Preguntas frecuentes</Eyebrow>
-          <h2 className="mt-3 text-4xl leading-[1.05] font-medium sm:text-5xl">¿Tienes dudas?</h2>
-          <p className="mt-4 max-w-sm text-neutral-300">
+          <h2 className="title-display mt-3">¿Tienes dudas?</h2>
+          <p className="mt-5 max-w-sm text-neutral-300">
             Lo que más preguntan quienes organizan su primer torneo aquí.
           </p>
         </div>
-        <div className="flex flex-col border-b border-white/10">
+        <div className="flex flex-col border-b border-white/[0.07]">
           {FAQS.map(({ q, a }) => (
-            <details key={q} className="group border-t border-white/10 py-5">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-display text-lg font-medium text-white [&::-webkit-details-marker]:hidden">
+            <details key={q} className="group border-t border-white/[0.07] py-5">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-display text-lg font-medium text-white transition-colors hover:text-primary-100 [&::-webkit-details-marker]:hidden">
                 {q}
-                <span className="grid size-8 shrink-0 place-items-center rounded-full border border-white/15 text-neutral-300 transition group-open:rotate-180 group-open:border-primary-400 group-open:text-primary-200">
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-white/10 bg-white/[0.03] text-neutral-300 transition duration-200 group-open:rotate-180 group-open:border-primary-400/50 group-open:bg-primary-500/15 group-open:text-primary-200">
                   <ChevronDown className="size-4" aria-hidden="true" />
                 </span>
               </summary>
@@ -837,15 +833,15 @@ export function HomePage() {
             Crea el torneo en minutos. Gratis mientras estamos en construcción.
           </p>
           <div className="reveal-child mt-10" style={revealTiming({ i: 7 })}>
-            <button type="button" onClick={openCreateTournament} className={pillPrimary}>
-              <LiveDot />
+            <button type="button" onClick={openCreateTournament} className={ctaPrimary}>
               Crea tu torneo
+              <ArrowRight className="size-4" aria-hidden="true" />
             </button>
           </div>
         </Reveal>
       </section>
 
-      <footer className="border-t border-white/10">
+      <footer className="border-t border-white/[0.07]">
         <div className="page-container py-14">
           <p className="font-poster text-[clamp(2.5rem,8vw,6rem)] leading-none tracking-tight text-white/90 uppercase">
             Tournament System

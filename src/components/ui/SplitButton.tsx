@@ -11,7 +11,7 @@ export interface SplitOption {
 
 /** Each part: no border of its own (the pill around both has it), lit on hover. */
 const part =
-  'inline-flex h-full items-center font-display text-sm font-semibold whitespace-nowrap text-neutral-200 transition-colors hover:bg-primary-500/10 hover:text-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-400';
+  'inline-flex h-full items-center font-display text-sm font-semibold whitespace-nowrap text-neutral-200 transition-colors hover:bg-primary-500/[0.08] hover:text-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-400';
 
 /**
  * A toolbar button (as the toolbar's other ones) in one pill: its main action, and at its end
@@ -61,8 +61,8 @@ export function SplitButton({
   return (
     <div ref={container} className="relative shrink-0">
       <div
-        className={`flex h-10 items-stretch overflow-hidden rounded-full border bg-neutral-950/60 transition-colors hover:border-primary-400 ${
-          open ? 'border-primary-400' : 'border-white/15'
+        className={`flex h-10 items-stretch overflow-hidden rounded-xl border bg-neutral-900 transition-colors hover:border-primary-400/60 ${
+          open ? 'border-primary-400' : 'border-white/10'
         }`}
       >
         <button
@@ -99,7 +99,7 @@ export function SplitButton({
         role="menu"
         aria-label={menuLabel}
         data-closed={open ? undefined : ''}
-        className="popover-surface absolute top-full right-0 z-20 mt-2 w-72 origin-top-right overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/95 py-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl"
+        className="popover-surface absolute top-full right-0 z-20 mt-2 w-72 origin-top-right overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/95 p-1 shadow-[0_16px_40px_-8px_rgb(0_0_0/0.65)] backdrop-blur-xl"
       >
         {options.map(({ label: text, description, onSelect }) => (
           <button
@@ -110,7 +110,7 @@ export function SplitButton({
               setOpen(false);
               onSelect();
             }}
-            className="flex w-full flex-col items-start gap-0.5 px-4 py-2.5 text-left transition-colors hover:bg-neutral-800"
+            className="flex w-full flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-left transition-colors hover:bg-neutral-800"
           >
             <span className="text-sm text-neutral-100">{text}</span>
             {description && <span className="text-xs text-neutral-500">{description}</span>}

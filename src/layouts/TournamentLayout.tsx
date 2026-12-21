@@ -40,6 +40,7 @@ import { PhotoBanner } from '../components/ui/PhotoBanner.tsx';
 import { sportPhoto } from '../components/ui/photos.ts';
 import { Button } from '../components/ui/Button.tsx';
 import { EmptyState } from '../components/ui/EmptyState.tsx';
+import { EmptyStatePhotoContext } from '../components/ui/emptyStatePhoto.ts';
 import { Skeleton, SkeletonArea } from '../components/ui/Skeleton.tsx';
 import { MATCH_PHASE_LABEL, matchPhasesOf } from '../features/matches/matchPhases.ts';
 import { ChampionCelebrationHost } from '../features/knockout/ChampionCelebration.tsx';
@@ -107,25 +108,25 @@ const VIEW_TRANSITIONS = 'startViewTransition' in document;
 function TournamentLoading() {
   return (
     <SkeletonArea label="Cargando torneo…">
-      <div className="-mt-16 bg-linear-to-b from-neutral-900/70 to-transparent pt-16">
-        <div className="page-container pt-8 pb-10 sm:pt-10 sm:pb-12">
+      <div className="page-container pt-4 sm:pt-6">
+        <div className="surface rounded-3xl border px-5 py-6 sm:px-8 sm:py-8">
           <Skeleton className="h-4 w-44" />
-          <Skeleton className="mt-4 h-10 w-72 max-w-full sm:h-12 sm:w-[28rem]" />
-          <div className="mt-4 flex flex-wrap gap-1.5">
-            <Skeleton className="h-7 w-28 rounded-full" />
-            <Skeleton className="h-7 w-36 rounded-full" />
-            <Skeleton className="h-7 w-24 rounded-full" />
+          <Skeleton className="mt-4 h-9 w-72 max-w-full sm:w-[28rem]" />
+          <div className="mt-4 flex flex-wrap gap-5">
+            <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-4 w-20" />
           </div>
         </div>
       </div>
-      <div className="page-container -mt-6 py-3 sm:-mt-8">
-        <Skeleton className="h-10 w-56 rounded-full" />
+      <div className="page-container py-3">
+        <Skeleton className="h-9 w-56" />
       </div>
       <div className="page-container pb-16">
         <div className="mt-8 flex flex-col gap-8 sm:mt-10 lg:flex-row lg:gap-10 2xl:gap-14">
           <div className="flex shrink-0 gap-1.5 overflow-hidden lg:w-48 lg:flex-col">
             {['a', 'b', 'c', 'd', 'e', 'f'].map((key) => (
-              <Skeleton key={key} className="h-10 w-28 shrink-0 rounded-full lg:w-full" />
+              <Skeleton key={key} className="h-9 w-28 shrink-0 lg:w-full" />
             ))}
           </div>
           <div className="flex min-w-0 flex-1 flex-col">
@@ -143,10 +144,11 @@ function TournamentLoading() {
   );
 }
 
+/** One detail of the tournament under its name: a quiet icon and the text (no chip). */
 function Meta({ icon: Icon, children }: { icon: LucideIcon; children: string }) {
   return (
-    <span className="flex items-center gap-1.5 rounded-full border border-white/10 bg-neutral-950/50 px-2.5 py-1 backdrop-blur-md">
-      <Icon className="size-3.5 text-secondary-400" aria-hidden="true" />
+    <span className="flex items-center gap-1.5">
+      <Icon className="size-4 text-neutral-400" aria-hidden="true" />
       {children}
     </span>
   );
@@ -235,7 +237,12 @@ function TournamentPages() {
   if (state.status === 'error') {
     return (
       <div className="page-container py-16">
-        <EmptyState icon={ServerCrash} title="No se pudo cargar el torneo" text={state.message}>
+        <EmptyState
+          icon={ServerCrash}
+          title="No se pudo cargar el torneo"
+          text={state.message}
+          photo={false}
+        >
           <Button variant="soft" onClick={state.retry}>
             <RotateCw className="size-4" aria-hidden="true" />
             Reintentar
@@ -264,14 +271,13 @@ function TournamentPages() {
 
   return (
     <>
-      {/* The tournament's banner: its sport's photo (behind the top bar), the name as a
-          poster headline. */}
-      <PhotoBanner src={sportPhoto(settings.sport)} compact>
+      {/* The tournament's cover: its sport's photo in a frame, the name, its state and details. */}
+      <PhotoBanner src={sportPhoto(settings.sport)} compact className="mb-0">
         {/* The trail is the way back (no «Volver» beside it: both went to the same place). */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <nav
             aria-label="Ruta de navegación"
-            className="flex min-w-0 items-center gap-1 text-sm font-semibold"
+            className="flex min-w-0 items-center gap-1 text-sm font-medium"
           >
             <Link to="/mis-torneos" className="-my-2 py-2 text-neutral-300 hover:text-white">
               Mis torneos
@@ -300,7 +306,7 @@ function TournamentPages() {
             </button>
           )}
         </div>
-        <div className="mt-4 flex flex-wrap gap-1.5 text-xs text-neutral-100">
+        <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-neutral-200">
           {details.map(
             ([icon, text]) =>
               text && (
@@ -313,14 +319,14 @@ function TournamentPages() {
       </PhotoBanner>
 
       {/* Each category and division plays its own competition: every section shows the chosen
-          one (but the summary, which is the whole tournament's). A strip from edge to edge, up
-          over the banner's faded bottom, that stays under the top bar (h-16 + its border) while
+          one (but the summary, which is the whole tournament's). A strip from edge to edge, under
+          the cover, that stays under the top bar (h-16 + its border) while
           scrolling (until the end of <main>). On its right, once scrolled up to it, the section's
           toolbar: print, search… (empty and hidden the rest of the time). */}
       {!onSummary && (
         <div
           ref={pickerRef}
-          className="edge-fade sticky top-[65px] z-[15] -mt-6 bg-canvas/60 py-3 [--edge:rgb(15_20_48/0.6)] backdrop-blur-xl sm:-mt-8"
+          className="edge-fade sticky top-[65px] z-[15] mt-2 bg-canvas/80 py-3 [--edge:rgb(13_16_25/0.8)] backdrop-blur-xl sm:mt-3"
         >
           <div className="page-container flex flex-wrap items-center gap-x-4 gap-y-2">
             <CompetitionPicker tournament={tournament} />
@@ -344,7 +350,7 @@ function TournamentPages() {
               <SegmentedIndicator
                 active={pathname}
                 selector=':scope > [aria-current="page"]'
-                className="bg-primary-600 shadow-lg shadow-primary-600/30"
+                className="rounded-xl bg-linear-to-r from-primary-500/20 to-primary-500/[0.06] shadow-[inset_0_1px_0_rgb(255_255_255/0.06)] ring-1 ring-primary-400/25 ring-inset"
               />
               {sections.map(({ to, label, icon: Icon }) => (
                 <Fragment key={to}>
@@ -353,14 +359,14 @@ function TournamentPages() {
                     end={to === '.'}
                     viewTransition
                     className={({ isActive }) =>
-                      `relative flex shrink-0 items-center gap-3 rounded-full px-4 py-2.5 font-display text-sm font-semibold transition-colors ${
+                      `group relative flex shrink-0 items-center gap-3 rounded-xl px-3 py-2 font-display text-sm font-medium transition-colors ${
                         isActive
-                          ? 'text-white'
-                          : 'text-neutral-400 hover:bg-white/10 hover:text-white'
+                          ? 'text-white [&>svg]:text-primary-300'
+                          : 'text-neutral-400 hover:bg-white/[0.04] hover:text-neutral-100'
                       }`
                     }
                   >
-                    <Icon className="size-4.5 shrink-0" aria-hidden="true" />
+                    <Icon className="size-4 shrink-0 transition-colors" aria-hidden="true" />
                     {label}
                   </NavLink>
                   {/* Partidos › Grupos and Partidos › Llaves (doubles: only Llaves). On a
@@ -370,7 +376,7 @@ function TournamentPages() {
                     <div
                       role="group"
                       aria-label="Fases de partidos"
-                      className={`${onMatches ? 'flex' : 'hidden lg:flex'} shrink-0 gap-1 lg:-mt-0.5 lg:mb-1 lg:ml-[25px] lg:flex-col lg:gap-0.5 lg:border-l lg:border-white/10 lg:pl-3`}
+                      className={`${onMatches ? 'flex' : 'hidden lg:flex'} shrink-0 gap-1 lg:-mt-0.5 lg:mb-1 lg:ml-[19px] lg:flex-col lg:gap-0.5 lg:border-l lg:border-white/10 lg:pl-3`}
                     >
                       {matchPhasesOf(tournament.view).map((phase) => (
                         <NavLink
@@ -378,10 +384,10 @@ function TournamentPages() {
                           to={`partidos/${phase}`}
                           viewTransition
                           className={({ isActive }) =>
-                            `relative flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 font-display text-xs font-semibold transition-colors lg:rounded-lg lg:before:absolute lg:before:top-1/2 lg:before:-left-[13.5px] lg:before:h-4 lg:before:w-0.5 lg:before:-translate-y-1/2 lg:before:rounded-full lg:before:transition-colors ${
+                            `relative flex shrink-0 items-center gap-2 rounded-lg px-3 py-1.5 font-display text-xs font-medium transition-colors lg:before:absolute lg:before:top-1/2 lg:before:-left-[13.5px] lg:before:h-4 lg:before:w-0.5 lg:before:-translate-y-1/2 lg:before:rounded-full lg:before:transition-colors ${
                               isActive
-                                ? 'bg-primary-500/20 text-primary-200 lg:bg-white/5 lg:text-white lg:before:bg-primary-400'
-                                : 'text-neutral-500 hover:bg-white/10 hover:text-white lg:before:bg-transparent'
+                                ? 'bg-primary-500/15 text-white lg:bg-primary-500/[0.08] lg:before:bg-primary-400'
+                                : 'text-neutral-500 hover:bg-white/[0.04] hover:text-neutral-100 lg:before:bg-transparent'
                             }`
                           }
                         >
@@ -405,18 +411,18 @@ function TournamentPages() {
                 <div
                   role="group"
                   aria-label="Fases de partidos"
-                  className="mb-5 flex gap-1.5 md:hidden"
+                  className="relative mb-5 flex gap-1 rounded-xl bg-white/[0.04] p-1 ring-1 ring-white/[0.06] ring-inset md:hidden"
                 >
+                  {/* The phase shown: the blue tile slides to it. */}
+                  <SegmentedIndicator active={pathname} selector=':scope > [aria-current="page"]' />
                   {matchPhasesOf(tournament.view).map((phase) => (
                     <NavLink
                       key={phase}
                       to={`partidos/${phase}`}
                       viewTransition
                       className={({ isActive }) =>
-                        `rounded-full px-4 py-2 font-display text-sm font-semibold transition-colors ${
-                          isActive
-                            ? 'bg-primary-600 text-white'
-                            : 'bg-white/5 text-neutral-300 active:bg-white/10'
+                        `relative flex-1 rounded-lg px-4 py-1.5 text-center font-display text-sm font-medium transition-colors ${
+                          isActive ? 'text-white' : 'text-neutral-400 active:bg-white/[0.05]'
                         }`
                       }
                     >
@@ -453,7 +459,10 @@ function TournamentPages() {
                 }
                 className="animate-enter [view-transition-name:tournament-content]"
               >
-                <Outlet context={tournament} />
+                {/* Its empty states show the sport's photo. */}
+                <EmptyStatePhotoContext value={sportPhoto(settings.sport)}>
+                  <Outlet context={tournament} />
+                </EmptyStatePhotoContext>
               </div>
               {/* Each competition (category + division) celebrates its champion when its final is
               played, whichever section is open. */}

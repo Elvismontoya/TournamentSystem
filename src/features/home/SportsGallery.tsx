@@ -97,7 +97,7 @@ export function SportsGallery({ sports, photos }: { sports: Sport[]; photos: str
     return (
       <section id="deportes" className="page-container scroll-mt-16 pb-24">
         <Eyebrow>Deportes</Eyebrow>
-        <h2 className="mt-3 text-4xl leading-[1.05] font-medium text-white sm:text-5xl">
+        <h2 className="title-display mt-3">
           Hoy tenis de mesa.
           <br className="hidden sm:block" /> Mañana, tu deporte.
         </h2>
@@ -105,7 +105,7 @@ export function SportsGallery({ sports, photos }: { sports: Sport[]; photos: str
           {sports.map((sport) => (
             <li
               key={sport.name}
-              className="grain relative isolate flex aspect-[4/5] flex-col justify-end overflow-hidden rounded-3xl border border-white/10 p-6"
+              className="relative isolate flex aspect-[4/5] flex-col justify-end overflow-hidden rounded-3xl border border-white/[0.08] bg-neutral-900 p-6"
             >
               <SportSlide sport={sport} photos={photos} big={false} />
             </li>
@@ -123,13 +123,10 @@ export function SportsGallery({ sports, photos }: { sports: Sport[]; photos: str
       aria-labelledby="deportes-titulo"
       className="relative isolate h-[calc(100svh-4rem)] max-h-[56rem] min-h-[34rem] scroll-mt-16 overflow-hidden"
     >
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-30 bg-linear-to-b from-neutral-950/80 to-transparent pt-10 pb-24">
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-30 bg-linear-to-b from-canvas/85 to-transparent pt-10 pb-24">
         <div className="page-container">
           <Eyebrow>Deportes</Eyebrow>
-          <h2
-            id="deportes-titulo"
-            className="mt-3 text-4xl leading-[1.05] font-medium text-white sm:text-5xl"
-          >
+          <h2 id="deportes-titulo" className="title-display mt-3">
             <span className="block">Hoy tenis de mesa.</span>
             <span className="block">Mañana, tu deporte.</span>
           </h2>
@@ -169,8 +166,8 @@ export function SportsGallery({ sports, photos }: { sports: Sport[]; photos: str
                   show(index);
                 }}
                 aria-current={index === turn.active ? 'true' : undefined}
-                className={`flex w-full items-center gap-3 rounded-md py-0.5 text-left transition-colors duration-300 hover:text-white ${
-                  index === turn.active ? 'font-semibold text-white' : 'text-neutral-300'
+                className={`flex w-full items-center gap-3 rounded-lg py-0.5 text-left transition-colors duration-200 hover:text-white ${
+                  index === turn.active ? 'font-medium text-white' : 'text-neutral-300'
                 }`}
               >
                 <span className="font-mono text-xs font-normal tabular-nums">
@@ -190,7 +187,7 @@ export function SportsGallery({ sports, photos }: { sports: Sport[]; photos: str
               key={`${String(turn.active)}-${String(turn.count)}`}
               onAnimationEnd={next}
               style={{ '--turn': `${String(TURN_MS)}ms` } as CSSProperties}
-              className={`sports-bar h-px origin-left bg-tertiary-500 ${running ? '' : 'paused'}`}
+              className={`sports-bar h-px origin-left bg-primary-400 ${running ? '' : 'paused'}`}
             />
           </div>
           <button
@@ -199,7 +196,7 @@ export function SportsGallery({ sports, photos }: { sports: Sport[]; photos: str
               setUserPaused((paused) => !paused);
             }}
             aria-label={userPaused ? 'Reanudar los deportes' : 'Pausar los deportes'}
-            className="grid size-8 place-items-center rounded-full border border-white/20 text-neutral-200 hover:border-white/50 hover:text-white"
+            className="grid size-8 place-items-center rounded-lg border border-white/15 bg-neutral-950/40 text-neutral-200 backdrop-blur-md transition-colors hover:border-primary-400/60 hover:bg-primary-500/15 hover:text-white"
           >
             {userPaused ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}
           </button>
@@ -251,10 +248,10 @@ function SportSlide({ sport, photos, big }: { sport: Sport; photos: string; big:
       />
       <div className={`sport-caption ${big ? 'page-container w-full' : ''}`}>
         <span
-          className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-semibold tracking-wide uppercase backdrop-blur-md ${
+          className={`inline-flex h-7 items-center gap-2 rounded-lg px-2.5 text-xs font-medium ring-1 ring-inset backdrop-blur-md ${
             available
-              ? 'bg-secondary-500/20 text-secondary-200'
-              : 'bg-neutral-950/60 text-neutral-300'
+              ? 'bg-secondary-500/15 text-secondary-200 ring-secondary-400/30'
+              : 'bg-neutral-950/60 text-neutral-300 ring-white/10'
           }`}
         >
           {available && <LiveDot />}

@@ -38,6 +38,7 @@ import { PlayerFinder } from '../../features/portal/PlayerFinder.tsx';
 import { usePortalPage } from '../../features/portal/usePortalPage.ts';
 import { PortalTopBar } from '../../features/portal/PortalTopBar.tsx';
 import { BackButton } from '../../components/ui/BackButton.tsx';
+import { SegmentedIndicator } from '../../components/ui/SegmentedIndicator.tsx';
 import { usePortalData } from '../../features/portal/usePortal.ts';
 
 /** The tabs of a tournament's page. */
@@ -119,7 +120,7 @@ function PortalHeader({
       />
       <span
         aria-hidden="true"
-        className="absolute -top-24 -left-24 -z-10 size-[28rem] rounded-full bg-court-blue/25 blur-3xl"
+        className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_left,rgb(47_91_255/0.3),transparent_55%)]"
       />
       <PortalTopBar />
       {/* One way back: to the tournament from inside it, else to the list. */}
@@ -225,7 +226,7 @@ export function PortalLayout() {
                 <button
                   type="button"
                   onClick={state.retry}
-                  className="rounded-full bg-court-blue px-4 py-2 text-sm font-semibold text-white hover:bg-court-blue/85 transition active:scale-[0.97]"
+                  className="rounded-full bg-linear-to-b from-court-blue to-court-deep px-4 py-2 text-sm font-semibold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.2),0_6px_18px_-6px_rgb(47_91_255/0.6)] transition hover:brightness-110 active:scale-[0.97]"
                 >
                   Reintentar
                 </button>
@@ -264,9 +265,15 @@ export function PortalLayout() {
       {/* The tabs, on a computer: they stay at the top while the page scrolls. */}
       <nav
         aria-label="Secciones del torneo"
-        className="edge-fade sticky top-0 z-20 hidden bg-court-bg/85 [--edge:rgb(6_10_20/0.85)] backdrop-blur-xl md:block"
+        className="edge-fade sticky top-0 z-20 hidden border-b border-court-line/60 bg-court-bg/85 [--edge:rgb(6_10_20/0.85)] backdrop-blur-xl md:block"
       >
-        <div className="mx-auto flex max-w-6xl gap-1 px-4 sm:px-6">
+        <div className="relative mx-auto flex max-w-6xl gap-1 px-4 sm:px-6">
+          {/* The tab shown: an orange line under it, sliding from one tab to the next. */}
+          <SegmentedIndicator
+            active={pathname}
+            selector=':scope > [aria-current="page"]'
+            className="rounded-none before:absolute before:inset-x-3 before:bottom-0 before:h-0.5 before:rounded-full before:bg-court-ball"
+          />
           {TABS.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={label}
@@ -279,16 +286,9 @@ export function PortalLayout() {
                 }`
               }
             >
-              {({ isActive }) => (
-                <>
-                  <Icon className="size-4" aria-hidden="true" />
-                  {label}
-                  {to === 'en-vivo' && playing > 0 && <LiveCount count={playing} />}
-                  {isActive && (
-                    <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-court-ball" />
-                  )}
-                </>
-              )}
+              <Icon className="size-4" aria-hidden="true" />
+              {label}
+              {to === 'en-vivo' && playing > 0 && <LiveCount count={playing} />}
             </NavLink>
           ))}
         </div>
@@ -308,6 +308,12 @@ export function PortalLayout() {
         aria-label="Secciones del torneo"
         className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-court-line bg-court-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
       >
+        {/* The tab shown: an orange line on top, sliding from one tab to the next. */}
+        <SegmentedIndicator
+          active={pathname}
+          selector=':scope > [aria-current="page"]'
+          className="rounded-none before:absolute before:inset-x-6 before:top-0 before:h-0.5 before:rounded-full before:bg-court-ball"
+        />
         {TABS.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={label}
@@ -320,22 +326,15 @@ export function PortalLayout() {
               }`
             }
           >
-            {({ isActive }) => (
-              <>
-                {isActive && (
-                  <span className="absolute inset-x-6 top-0 h-0.5 rounded-full bg-court-ball" />
-                )}
-                <span className="relative">
-                  <Icon className="size-5" aria-hidden="true" />
-                  {to === 'en-vivo' && playing > 0 && (
-                    <span className="absolute -top-1.5 -right-2.5">
-                      <LiveCount count={playing} />
-                    </span>
-                  )}
+            <span className="relative">
+              <Icon className="size-5" aria-hidden="true" />
+              {to === 'en-vivo' && playing > 0 && (
+                <span className="absolute -top-1.5 -right-2.5">
+                  <LiveCount count={playing} />
                 </span>
-                {label}
-              </>
-            )}
+              )}
+            </span>
+            {label}
           </NavLink>
         ))}
       </nav>

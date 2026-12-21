@@ -130,7 +130,7 @@ export function LegalDocument({
             <li key={page.path}>
               <Link
                 to={page.path}
-                className="inline-flex items-center gap-2 rounded-full border border-white/10 px-4 py-2 text-sm text-neutral-200 transition-colors hover:border-white/30 hover:text-white"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2 text-sm text-neutral-200 transition-colors hover:border-white/25 hover:text-white"
               >
                 <FileText className="size-4 text-primary-300" aria-hidden="true" />
                 {page.title}

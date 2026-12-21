@@ -78,7 +78,7 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
         onClick={() => {
           setOpen((value) => !value);
         }}
-        className="grid size-9 place-items-center rounded-full bg-primary-500/20 font-display text-xs font-bold text-primary-100 ring-1 ring-primary-500/40 transition-colors hover:bg-primary-500/30 focus-visible:ring-2 focus-visible:ring-primary-400 focus-visible:outline-none"
+        className="grid size-8 place-items-center rounded-full bg-neutral-800 font-display text-xs font-semibold text-neutral-100 ring-1 ring-white/[0.12] transition-colors hover:bg-neutral-700 focus-visible:ring-2 focus-visible:ring-primary-400 focus-visible:outline-none"
       >
         {/* The account's initials (no profile pictures yet). */}
         {initials(user.name)}
@@ -89,9 +89,9 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
         role="menu"
         aria-label="Cuenta"
         data-closed={open ? undefined : ''}
-        className="popover-surface absolute right-0 z-30 mt-2 w-56 origin-top-right overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/95 py-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl"
+        className="popover-surface absolute right-0 z-30 mt-2 w-56 origin-top-right overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/95 p-1 shadow-[0_16px_40px_-8px_rgb(0_0_0/0.65)] backdrop-blur-xl"
       >
-        <div className="border-b border-white/10 px-4 py-3">
+        <div className="mb-1 border-b border-white/[0.07] px-3 pt-2 pb-2.5">
           <p className="truncate font-display text-sm font-medium text-white">{user.name}</p>
           <p className="truncate text-xs text-neutral-500">{user.email}</p>
         </div>
@@ -105,7 +105,7 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
               setOpen(false);
               onSelect?.();
             }}
-            className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors disabled:cursor-not-allowed ${
+            className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors disabled:cursor-not-allowed ${
               danger
                 ? 'text-red-300 hover:bg-red-500/10'
                 : 'text-neutral-200 hover:bg-neutral-800 disabled:text-neutral-500 disabled:hover:bg-transparent'

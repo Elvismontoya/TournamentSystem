@@ -43,14 +43,12 @@ export function FormatsShowcase() {
   const about = ABOUT[format.name];
 
   return (
-    <section className="border-y border-white/5 bg-neutral-900/40">
+    <section className="border-y border-white/[0.06] bg-neutral-900/50">
       <div className="page-container grid grid-cols-[minmax(0,1fr)] gap-10 py-24 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-16 lg:py-32">
         <div>
           <Eyebrow>Formatos</Eyebrow>
-          <h2 className="mt-3 text-4xl leading-[1.05] font-medium sm:text-5xl">
-            El formato que tu torneo necesita
-          </h2>
-          <p className="mt-4 max-w-md text-neutral-300">
+          <h2 className="title-display mt-3">El formato que tu torneo necesita</h2>
+          <p className="mt-5 max-w-md text-neutral-300">
             Elige cómo se juega cada torneo: la plataforma arma los grupos, las tablas y las llaves
             de ese formato.
           </p>
@@ -65,19 +63,19 @@ export function FormatsShowcase() {
                     onClick={() => {
                       setChosen(item.name);
                     }}
-                    className={`flex w-full items-center gap-4 rounded-2xl px-4 py-3 text-left transition active:scale-[0.98] ${
+                    className={`flex w-full items-center gap-4 rounded-xl px-4 py-3 text-left transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:scale-none ${
                       on
-                        ? 'bg-white/8 text-white ring-1 ring-primary-400/50'
-                        : 'text-neutral-300 hover:bg-white/5 hover:text-white'
+                        ? 'bg-primary-500/15 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.06)] ring-1 ring-primary-400/40 ring-inset'
+                        : 'text-neutral-300 hover:bg-primary-500/[0.07] hover:text-white'
                     }`}
                   >
                     <FormatDiagram
                       format={item.name}
                       className={`h-8 w-14 shrink-0 ${on ? 'text-primary-300' : 'text-neutral-500'}`}
                     />
-                    <span className="min-w-0 flex-1 font-semibold">{item.name}</span>
+                    <span className="min-w-0 flex-1 font-display font-semibold">{item.name}</span>
                     {!item.available && (
-                      <span className="rounded-full bg-tertiary-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-tertiary-300">
+                      <span className="inline-flex h-6 items-center rounded-lg bg-tertiary-500/10 px-2 text-xs font-medium text-tertiary-300 ring-1 ring-tertiary-400/25 ring-inset">
                         Pronto
                       </span>
                     )}
@@ -89,10 +87,10 @@ export function FormatsShowcase() {
         </div>
 
         {about && (
-          <div className="rounded-3xl border border-white/10 bg-neutral-950/60 p-6 sm:p-8">
+          <div className="surface rounded-3xl border p-2">
             {/* Keyed: the drawing and its words come in again when the format changes. */}
             <div key={format.name} className="motion-safe:animate-enter">
-              <div className="grid place-items-center rounded-2xl bg-neutral-900/80 px-4 py-8 ring-1 ring-white/5 sm:py-10">
+              <div className="grid place-items-center rounded-2xl border border-white/[0.06] bg-neutral-950/50 bg-[radial-gradient(ellipse_at_top,rgb(31_45_230/0.2),transparent_70%)] px-4 py-8 sm:py-10">
                 <FormatDiagram
                   format={format.name}
                   className={`h-36 w-full max-w-md sm:h-48 ${
@@ -100,22 +98,21 @@ export function FormatsShowcase() {
                   }`}
                 />
               </div>
-              <div className="mt-6 flex flex-wrap items-center gap-3">
-                <h3 className="text-2xl font-semibold text-white">{format.name}</h3>
+              <div className="flex flex-wrap items-center gap-3 px-4 pt-6 sm:px-6">
+                <h3 className="text-2xl font-semibold tracking-[-0.025em] text-white">
+                  {format.name}
+                </h3>
                 {!format.available && (
-                  <span className="rounded-full bg-tertiary-500/15 px-2.5 py-0.5 text-xs font-semibold text-tertiary-300">
+                  <span className="inline-flex h-6 items-center rounded-lg bg-tertiary-500/10 px-2 text-xs font-medium text-tertiary-300 ring-1 ring-tertiary-400/25 ring-inset">
                     Pronto
                   </span>
                 )}
               </div>
-              <p className="mt-2 max-w-xl text-neutral-300">{about.text}</p>
-              <ul className="mt-5 grid gap-2.5 sm:grid-cols-3">
+              <p className="mt-2 max-w-xl px-4 text-neutral-300 sm:px-6">{about.text}</p>
+              <ul className="mt-5 grid gap-2.5 border-t border-white/[0.06] px-4 pt-5 pb-5 sm:grid-cols-3 sm:px-6 sm:pb-6">
                 {about.facts.map((fact) => (
                   <li key={fact} className="flex items-start gap-2 text-sm text-neutral-200">
-                    <Check
-                      className="mt-0.5 size-4 shrink-0 text-secondary-400"
-                      aria-hidden="true"
-                    />
+                    <Check className="mt-0.5 size-4 shrink-0 text-primary-300" aria-hidden="true" />
                     {fact}
                   </li>
                 ))}

@@ -47,20 +47,20 @@ function TournamentCard({
   return (
     // The whole card opens the tournament (the link's ::after covers it); the delete button
     // sits above that cover, so it isn't a button inside a link.
-    <div className="group lift relative flex h-full animate-enter flex-col overflow-hidden rounded-3xl border border-white/10 bg-neutral-900/45 backdrop-blur-sm hover:border-primary-400/60">
-      {/* The sport's photo on top, with the sport as a pill. */}
-      <div className="grain relative isolate h-36 overflow-hidden">
+    <div className="group lift relative flex h-full animate-enter flex-col overflow-hidden surface rounded-3xl border transition-colors hover:border-primary-400/50">
+      {/* The sport's photo on top, framed inside the card, with the sport as a label. */}
+      <div className="relative isolate m-1.5 mb-0 h-36 overflow-hidden rounded-2xl">
         <img
           src={sportPhoto(sport)}
           alt=""
           loading="lazy"
-          className="absolute inset-0 -z-20 size-full object-cover transition duration-700 ease-out group-hover:scale-105 motion-reduce:transform-none"
+          className="absolute inset-0 -z-20 size-full object-cover transition duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transform-none"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-linear-to-t from-neutral-900 via-neutral-900/40 to-transparent"
+          className="absolute inset-0 -z-10 bg-linear-to-t from-neutral-950/70 via-neutral-950/10 to-transparent"
         />
-        <span className="absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-secondary-500 px-3 py-1 font-display text-xs font-semibold text-neutral-950 shadow-md shadow-secondary-500/30">
+        <span className="absolute top-3 left-3 inline-flex h-6 items-center gap-1.5 rounded-lg bg-neutral-950/65 px-2 font-display text-xs font-medium text-white ring-1 ring-white/15 backdrop-blur-md ring-inset">
           <Table2 className="size-3.5" aria-hidden="true" />
           {sport}
         </span>
@@ -68,7 +68,7 @@ function TournamentCard({
         {divisions.length > 0 && (
           <span
             title={divisions.join(' · ')}
-            className="absolute top-4 right-4 inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-neutral-950/55 px-2.5 py-1.5 backdrop-blur-md"
+            className="absolute top-3 right-3 inline-flex h-6 items-center gap-1.5 rounded-lg bg-neutral-950/65 px-2 ring-1 ring-white/15 backdrop-blur-md ring-inset"
           >
             <span className="sr-only">Ramas: {divisions.join(', ')}</span>
             {divisions.map((division) => (
@@ -78,26 +78,26 @@ function TournamentCard({
         )}
       </div>
       {/* Not positioned: the link's ::after must stretch over the whole card (photo too). */}
-      <div className="px-5 pt-5">
+      <div className="px-5 pt-4 pb-5">
         <Link
           to={`/torneos/${encodeURIComponent(id)}`}
-          className="font-poster text-3xl leading-none tracking-tight text-white uppercase after:absolute after:inset-0 after:rounded-3xl"
+          className="font-display text-lg leading-snug font-semibold tracking-[-0.02em] text-white after:absolute after:inset-0 after:rounded-3xl"
         >
           {name}
         </Link>
-        <p className="mt-2 flex items-center gap-1.5 text-xs text-neutral-400">
+        <p className="mt-1 flex items-center gap-1.5 text-xs text-neutral-400">
           <ListOrdered className="size-3.5 shrink-0" aria-hidden="true" />
           {format}
         </p>
         {/* Modalities as pills with their icon and colour; categories with their age dot. */}
-        <ul aria-label="Modalidades" className="mt-3 flex flex-wrap gap-1.5">
+        <ul aria-label="Modalidades" className="mt-4 flex flex-wrap gap-1.5">
           {modalities.map((modality) => {
             const Icon = MODALITY_ICONS[modality];
             const tone = PILL_TONES[modality] ?? DEFAULT_TONE;
             return (
               <li
                 key={modality}
-                className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium text-neutral-100 ${tone.chosen}`}
+                className={`inline-flex h-6 items-center gap-1 rounded-lg border px-2 text-[11px] font-medium text-neutral-100 ${tone.chosen}`}
               >
                 {Icon && <Icon className={`size-3 ${tone.text}`} aria-hidden="true" />}
                 {modality}
@@ -110,7 +110,7 @@ function TournamentCard({
             {categories.map((category) => (
               <li
                 key={category}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/10 px-2 py-0.5 text-[11px] text-neutral-300"
+                className="inline-flex h-6 items-center gap-1.5 rounded-lg border border-white/[0.08] px-2 text-[11px] text-neutral-300"
               >
                 <span
                   aria-hidden="true"
@@ -122,7 +122,7 @@ function TournamentCard({
           </ul>
         )}
       </div>
-      <div className="mx-5 mt-auto flex items-center justify-between border-t border-white/10 py-4 text-xs text-neutral-400">
+      <div className="mx-5 mt-auto flex items-center justify-between border-t border-white/[0.07] pt-3 pb-3.5 text-xs text-neutral-400">
         <span className="flex items-center gap-1.5">
           <CalendarDays className="size-3.5" aria-hidden="true" />
           {startDate ? shortDate.format(new Date(`${startDate}T00:00:00Z`)) : 'Sin fecha'}
@@ -137,7 +137,7 @@ function TournamentCard({
             onClick={onDelete}
             aria-label={`Eliminar el torneo ${name}`}
             title="Eliminar torneo"
-            className="relative z-10 grid size-8 place-items-center rounded-full text-neutral-500 transition-colors hover:bg-red-500/10 hover:text-red-300"
+            className="relative z-10 grid size-8 place-items-center rounded-lg text-neutral-500 transition-colors hover:bg-red-500/10 hover:text-red-300"
           >
             <Trash2 className="size-4" aria-hidden="true" />
           </button>
@@ -214,11 +214,9 @@ function TournamentList() {
   return (
     <>
       <PhotoBanner src={photo('estadio-noche.jpg')}>
-        <p className="font-display text-sm font-semibold text-neutral-200">Panel del organizador</p>
-        <h1 className="mt-3 font-poster text-[clamp(2.5rem,6vw,4.5rem)] leading-[0.95] tracking-tight text-white uppercase">
-          Mis torneos
-        </h1>
-        <p className="mt-4 max-w-md text-sm leading-relaxed text-neutral-200 sm:text-base">
+        <p className="font-display text-sm font-medium text-neutral-300">Panel del organizador</p>
+        <h1 className="mt-2 title-page">Mis torneos</h1>
+        <p className="mt-3 max-w-md text-sm leading-relaxed text-neutral-200 sm:text-base">
           Administra tus torneos desde aquí: inscritos, grupos, llaves y resultados.
         </p>
       </PhotoBanner>
@@ -263,11 +261,11 @@ function TournamentList() {
             <button
               type="button"
               onClick={openCreateTournament}
-              className="grid h-full min-h-72 w-full place-items-center rounded-3xl border border-dashed border-white/15 p-5 text-neutral-400 transition-colors hover:border-primary-400/60 hover:text-white"
+              className="grid h-full min-h-72 w-full place-items-center rounded-3xl border border-dashed border-white/[0.12] p-5 text-neutral-400 transition-colors hover:border-primary-400/60 hover:bg-primary-500/[0.04] hover:text-white"
             >
-              <span className="flex flex-col items-center gap-3 font-display text-sm font-semibold">
-                <span className="grid size-12 place-items-center rounded-full bg-primary-500/20 text-primary-200 ring-1 ring-primary-400/40">
-                  <Plus className="size-6" aria-hidden="true" />
+              <span className="flex flex-col items-center gap-3 font-display text-sm font-medium">
+                <span className="grid size-11 place-items-center rounded-2xl bg-linear-to-b from-primary-500/20 to-primary-500/[0.06] text-primary-200 shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] ring-1 ring-primary-400/25">
+                  <Plus className="size-5" aria-hidden="true" />
                 </span>
                 Nuevo torneo
               </span>

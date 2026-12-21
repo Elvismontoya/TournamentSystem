@@ -187,7 +187,7 @@ function PairRow({
       {outside && (
         <span
           title="Se formó después del sorteo: no está en la llave hasta resortearla o ponerla en un bye."
-          className="shrink-0 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-300"
+          className="shrink-0 rounded-lg bg-amber-500/[0.12] px-2 py-0.5 text-[11px] font-medium text-amber-300 ring-1 ring-amber-400/25 ring-inset"
         >
           Sin llave
         </span>
@@ -277,7 +277,7 @@ export function PairsPage({ tournament }: { tournament: Tournament }) {
           <section
             key={category}
             aria-label={`${modality} ${category}`}
-            className="flex flex-col gap-4 rounded-3xl border border-white/10 bg-neutral-900/45 p-5 backdrop-blur-sm sm:p-6"
+            className="flex flex-col gap-4 surface rounded-3xl border p-5 sm:p-6"
           >
             <header>
               <h3 className="title-card">{category}</h3>

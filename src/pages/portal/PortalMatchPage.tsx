@@ -71,7 +71,7 @@ function SetsTable({ match }: { match: PortalMatch }) {
   );
   return (
     <PortalSection title="Sets">
-      <div className="overflow-x-auto rounded-2xl border border-court-line bg-court-surface">
+      <div className="overflow-x-auto court-card rounded-2xl border">
         <table className="w-full text-sm">
           <thead>
             <tr className="text-xs text-court-muted">
@@ -134,7 +134,7 @@ function EncounterGames({
 }) {
   return (
     <PortalSection title="Partidos del encuentro">
-      <ol className="divide-y divide-court-line overflow-hidden rounded-2xl border border-court-line bg-court-surface">
+      <ol className="divide-y divide-court-line overflow-hidden court-card rounded-2xl border">
         {encounter.games.map((game) => {
           const { summary } = game;
           const winner = summary.finished ? summary.winner : null;
@@ -201,7 +201,7 @@ function SidePlayers({ match, code }: { match: PortalMatch; code: string }) {
           <ul
             key={participant.id}
             aria-label={isTeam(participant) ? participant.name : undefined}
-            className="divide-y divide-court-line overflow-hidden rounded-2xl border border-court-line bg-court-surface"
+            className="divide-y divide-court-line overflow-hidden court-card rounded-2xl border"
           >
             {isTeam(participant) && (
               <li className="px-4 py-2 text-xs font-semibold text-court-muted">
@@ -285,7 +285,7 @@ export function PortalMatchPage() {
         />
         <span
           aria-hidden="true"
-          className="absolute -top-24 -right-16 -z-10 size-64 rounded-full bg-court-blue/30 blur-3xl"
+          className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,rgb(47_91_255/0.3),transparent_60%)]"
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-white/80">
@@ -398,7 +398,7 @@ export function PortalMatchPage() {
           ) : summary.started ? (
             <SetsTable match={match} />
           ) : (
-            <p className="rounded-2xl border border-dashed border-court-line px-4 py-8 text-center text-sm text-court-muted">
+            <p className="rounded-2xl bg-court-surface/50 ring-1 ring-court-line ring-inset px-4 py-8 text-center text-sm text-court-muted">
               Los sets aparecen aquí cuando empiece el partido.
             </p>
           )}
@@ -407,7 +407,7 @@ export function PortalMatchPage() {
 
       <Link
         to={stage}
-        className="group flex items-center gap-3 rounded-2xl border border-court-line bg-court-surface px-4 py-3.5 transition hover:border-court-blue/50 active:scale-[0.985]"
+        className="group flex items-center gap-3 court-card rounded-2xl border px-4 py-3.5 transition hover:border-court-blue/50 active:scale-[0.985]"
       >
         <span className="min-w-0 flex-1">
           <span className="block font-semibold text-court-ink">

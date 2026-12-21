@@ -82,10 +82,10 @@ function Menu({
           }
           setOpen(!open);
         }}
-        className={`flex h-10 items-center gap-1.5 rounded-full border px-4 font-display text-sm font-medium transition-colors ${
+        className={`flex h-9 items-center gap-1.5 rounded-xl border px-3 font-display text-sm font-medium transition-colors ${
           active
             ? `${activeTone} text-white`
-            : 'border-white/10 text-neutral-300 hover:border-white/30 hover:text-white'
+            : 'border-white/10 bg-neutral-900 text-neutral-300 hover:border-primary-400/60 hover:text-white'
         }`}
       >
         {label}
@@ -98,7 +98,7 @@ function Menu({
       <div
         role="menu"
         data-closed={open ? undefined : ''}
-        className={`popover-surface absolute z-20 mt-2 max-w-[calc(100vw-2rem)] min-w-52 overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/95 py-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl ${
+        className={`popover-surface absolute z-20 mt-2 max-w-[calc(100vw-2rem)] min-w-52 overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/95 p-1 shadow-[0_16px_40px_-8px_rgb(0_0_0/0.65)] backdrop-blur-xl ${
           toLeft ? 'right-0 origin-top-right' : 'left-0 origin-top-left'
         }`}
       >
@@ -134,7 +134,7 @@ function MenuItem({
       aria-checked={selected}
       disabled={disabled}
       onClick={onSelect}
-      className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-neutral-200 transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:text-neutral-600 disabled:hover:bg-transparent"
+      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-neutral-200 transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:text-neutral-600 disabled:hover:bg-transparent"
     >
       <span className="grid size-4 shrink-0 place-items-center">
         {selected && <Check className="size-4 text-primary-300" aria-hidden="true" />}
@@ -142,7 +142,7 @@ function MenuItem({
       </span>
       <span className="flex-1">{label}</span>
       {count !== undefined && (
-        <span className="rounded-full bg-neutral-800 px-1.5 text-[11px] text-neutral-400 tabular-nums">
+        <span className="rounded-md bg-white/[0.06] px-1.5 text-[11px] text-neutral-400 tabular-nums">
           {count}
         </span>
       )}
@@ -226,7 +226,7 @@ export function CompetitionPicker({ tournament }: { tournament: Tournament }) {
         }
       </Menu>
 
-      <span className="mx-1 hidden h-6 w-px bg-white/10 sm:block" aria-hidden="true" />
+      <span className="mx-1 hidden h-5 w-px bg-white/10 sm:block" aria-hidden="true" />
 
       {divisions.map((division) => {
         const inDivision = ofModality.filter((competition) => competition.division === division);

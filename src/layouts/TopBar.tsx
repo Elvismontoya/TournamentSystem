@@ -2,6 +2,7 @@ import { LogIn, Menu, Plus, Trophy, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { PUBLIC_HOME } from '../api/public.ts';
+import { buttonClass } from '../components/ui/buttonStyles.ts';
 import { useAuth } from '../features/auth/authContext.ts';
 import { UserMenu } from './UserMenu.tsx';
 
@@ -83,43 +84,44 @@ function useScrollToHash(): void {
   }, [pathname, hash, key]);
 }
 
+/** A link or button of the bar: 36px tall, 8px corners (the same as every button). */
 const pill =
-  'flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 font-display text-sm font-semibold transition-colors';
+  'flex h-9 items-center gap-2 whitespace-nowrap rounded-xl px-3 font-display text-sm font-medium transition-colors';
 
 export function TopBar({ onLogin, onCreate, onLogout }: Readonly<TopBarProps>) {
   const { user, checking } = useAuth();
   const { pathname } = useLocation();
   const scrolled = useScrolled();
-  const active = useActiveSection(pathname === '/');
+  const home = pathname === '/';
+  const active = useActiveSection(home);
+  // The home page's hero runs behind the bar, so there it only takes its background once the
+  // page scrolls; on every other page the bar is always solid, with a hairline under it.
+  const solid = scrolled || !home;
   useScrollToHash();
 
   return (
     <header
-      className={`sticky top-0 z-20 transition-[background-color,box-shadow] duration-300 ${
-        scrolled
-          ? 'edge-fade bg-canvas/85 backdrop-blur-xl [--edge:rgb(15_20_48/0.85)]'
-          : 'bg-transparent'
+      className={`sticky top-0 z-20 border-b transition-[background-color,border-color] duration-300 ${
+        solid
+          ? 'border-white/[0.07] bg-canvas/85 backdrop-blur-xl'
+          : 'border-transparent bg-transparent'
       }`}
     >
       <div className="page-container flex h-16 items-center gap-3">
-        {/* The name as a poster wordmark, like the home page's headlines. */}
-        <Link to="/" className="flex shrink-0 items-center gap-2.5">
-          <span
-            className={`grid size-9 place-items-center rounded-full bg-primary-600 text-white shadow-lg shadow-primary-600/30 transition-transform duration-300 ${
-              scrolled ? 'scale-90' : ''
-            }`}
-          >
-            <Trophy className="size-4.5" aria-hidden="true" />
+        {/* The mark (the trophy on the blue tile) and the name in the text face. */}
+        <Link to="/" className="flex shrink-0 items-center gap-2.5 rounded-xl">
+          <span className="grid size-8 place-items-center rounded-xl bg-primary-600 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_1px_2px_rgb(0_0_0/0.4)]">
+            <Trophy className="size-4" aria-hidden="true" />
           </span>
-          <span className="hidden font-poster text-2xl leading-none tracking-tight text-white uppercase sm:block">
-            Tournament<span className="text-primary-300"> System</span>
+          <span className="hidden font-display text-[0.9375rem] font-semibold tracking-[-0.02em] text-white sm:block">
+            Tournament <span className="text-neutral-400">System</span>
           </span>
         </Link>
 
         {/* The sections only where they fit on one line beside the actions (a session adds
             «Mis torneos»): narrower screens open them from the menu button. */}
         <nav aria-label="Secciones" className="hidden flex-1 justify-center xl:flex">
-          <ul className="flex items-center gap-1">
+          <ul className="flex items-center gap-0.5">
             {SECTIONS.map(({ id, label }) => (
               <li key={id}>
                 <SectionLink id={id} label={label} active={active === id} />
@@ -131,19 +133,18 @@ export function TopBar({ onLogin, onCreate, onLogout }: Readonly<TopBarProps>) {
           </ul>
         </nav>
 
-        <nav aria-label="Principal" className="ml-auto flex items-center gap-2 sm:gap-3 xl:ml-0">
+        <nav aria-label="Principal" className="ml-auto flex items-center gap-2 xl:ml-0">
           {user && (
             <NavLink
               to="/mis-torneos"
               className={({ isActive }) =>
                 `${pill} hidden sm:flex ${
                   isActive
-                    ? 'bg-white/10 text-white'
-                    : 'text-neutral-300 hover:bg-white/5 hover:text-white'
+                    ? 'bg-white/[0.08] text-white'
+                    : 'text-neutral-300 hover:bg-white/[0.05] hover:text-white'
                 }`
               }
             >
-              <span className="size-1.5 rounded-full bg-secondary-400" aria-hidden="true" />
               Mis torneos
             </NavLink>
           )}
@@ -155,7 +156,7 @@ export function TopBar({ onLogin, onCreate, onLogout }: Readonly<TopBarProps>) {
                 type="button"
                 onClick={onCreate}
                 aria-label="Crear torneo"
-                className={`${pill} shine icon-motion bg-primary-600 px-2.5 text-white shadow-lg shadow-primary-600/30 hover:bg-primary-500 sm:px-4`}
+                className={buttonClass('primary', 'shine icon-motion h-9 px-2.5 sm:px-3.5')}
               >
                 <Plus className="size-4" aria-hidden="true" />
                 <span className="hidden sm:inline">Crear torneo</span>
@@ -166,7 +167,7 @@ export function TopBar({ onLogin, onCreate, onLogout }: Readonly<TopBarProps>) {
                 <button
                   type="button"
                   onClick={onLogin}
-                  className={`${pill} text-neutral-200 ring-1 ring-white/15 hover:bg-white/5 hover:text-white`}
+                  className={`${pill} text-neutral-200 ring-1 ring-white/[0.12] ring-inset hover:bg-white/[0.05] hover:text-white`}
                 >
                   <LogIn className="size-4" aria-hidden="true" />
                   <span className="hidden sm:inline">Iniciar sesión</span>
@@ -179,12 +180,11 @@ export function TopBar({ onLogin, onCreate, onLogout }: Readonly<TopBarProps>) {
           <MobileMenu active={active} showMine={Boolean(user)} />
         </nav>
       </div>
-
-      {/* A thin cobalt-to-green line under the bar once the page scrolls under it. */}
+      {/* The brand's light along the bar's lower edge, brightest in the middle. */}
       <span
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-x-0 bottom-0 h-px bg-[linear-gradient(90deg,transparent,var(--color-primary-400),var(--color-secondary-400),transparent)] transition-opacity duration-300 ${
-          scrolled ? 'opacity-70' : 'opacity-0'
+        className={`pointer-events-none absolute inset-x-0 -bottom-px h-px bg-[linear-gradient(90deg,transparent,rgb(100_120_245/0.55)_50%,transparent)] transition-opacity duration-300 ${
+          solid ? 'opacity-100' : 'opacity-0'
         }`}
       />
     </header>
@@ -209,8 +209,10 @@ function SectionLink({
       to={{ pathname: '/', hash: id }}
       onClick={onClick}
       aria-current={active ? 'location' : undefined}
-      className={`${pill} ${block ? 'w-full rounded-xl py-3' : ''} ${
-        active ? 'bg-white/10 text-white' : 'text-neutral-300 hover:bg-white/5 hover:text-white'
+      className={`${pill} ${block ? 'h-11 w-full' : ''} ${
+        active
+          ? 'bg-white/[0.08] text-white'
+          : 'text-neutral-300 hover:bg-white/[0.05] hover:text-white'
       }`}
     >
       <span
@@ -234,7 +236,7 @@ function ResultsLink({
     <Link
       to={PUBLIC_HOME}
       onClick={onClick}
-      className={`${pill} ${block ? 'w-full rounded-xl py-3' : ''} text-neutral-300 hover:bg-white/5 hover:text-white`}
+      className={`${pill} ${block ? 'h-11 w-full' : ''} text-neutral-300 hover:bg-white/[0.05] hover:text-white`}
     >
       <span className="size-1.5 rounded-full bg-tertiary-400" aria-hidden="true" />
       Resultados
@@ -287,7 +289,7 @@ function MobileMenu({
         onClick={() => {
           setOpen((value) => !value);
         }}
-        className="grid size-9 place-items-center rounded-full text-neutral-200 ring-1 ring-white/15 transition-colors hover:bg-white/5 hover:text-white"
+        className="grid size-9 place-items-center rounded-xl text-neutral-200 ring-1 ring-white/[0.12] transition-colors ring-inset hover:bg-white/[0.05] hover:text-white"
       >
         {open ? (
           <X className="size-4" aria-hidden="true" />
@@ -300,7 +302,7 @@ function MobileMenu({
       <div
         id="menu-secciones"
         data-closed={open ? undefined : ''}
-        className="popover-surface absolute inset-x-0 top-full z-10 origin-top border-b border-white/10 bg-canvas/95 shadow-2xl shadow-black/50 backdrop-blur-xl"
+        className="popover-surface absolute inset-x-0 top-full z-10 origin-top border-b border-white/[0.07] bg-canvas/95 shadow-2xl shadow-black/50 backdrop-blur-xl"
       >
         <ul className="page-container flex flex-col gap-1 py-3">
           {SECTIONS.map(({ id, label }) => (
@@ -317,14 +319,13 @@ function MobileMenu({
                 to="/mis-torneos"
                 onClick={close}
                 className={({ isActive }) =>
-                  `${pill} w-full rounded-xl py-3 ${
+                  `${pill} h-11 w-full ${
                     isActive
-                      ? 'bg-white/10 text-white'
-                      : 'text-neutral-300 hover:bg-white/5 hover:text-white'
+                      ? 'bg-white/[0.08] text-white'
+                      : 'text-neutral-300 hover:bg-white/[0.05] hover:text-white'
                   }`
                 }
               >
-                <span className="size-1.5 rounded-full bg-secondary-400" aria-hidden="true" />
                 Mis torneos
               </NavLink>
             </li>

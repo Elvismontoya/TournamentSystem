@@ -59,14 +59,12 @@ export function PodiumStep({
           </Suspense>
         </div>
       )}
-      {champion && (
-        <p className="font-display text-[10px] font-semibold tracking-[0.25em] text-yellow-300 uppercase">
-          Campeón
-        </p>
-      )}
+      {champion && <p className="font-display text-xs font-medium text-yellow-300">Campeón</p>}
       <p
         className={`w-full truncate text-center text-white ${
-          champion ? 'font-poster text-xl leading-tight uppercase' : 'text-sm font-semibold'
+          champion
+            ? 'font-display text-lg leading-tight font-semibold tracking-[-0.02em]'
+            : 'text-sm font-semibold'
         }`}
       >
         {name}
@@ -101,7 +99,7 @@ export function Podium({ ranking }: { ranking: RankingEntry[] }) {
   return (
     <section
       aria-label="Podio"
-      className="grain relative isolate overflow-hidden rounded-3xl border border-white/10 bg-neutral-900/45 px-4 pt-3"
+      className="grain relative isolate overflow-hidden surface rounded-3xl border px-4 pt-3"
     >
       <PodiumGlow />
       <ol className="flex items-end justify-center gap-2 sm:gap-3">

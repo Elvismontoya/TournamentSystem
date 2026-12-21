@@ -539,7 +539,7 @@ export function ProgramPage() {
                       changeDay(day.id, (current) => ({ ...current, date: event.target.value }));
                     }
                   }}
-                  className="rounded-full border border-white/10 bg-neutral-950/60 px-3 py-1.5 text-sm text-neutral-100"
+                  className="rounded-xl border border-white/10 bg-neutral-950/50 px-3 py-1.5 text-sm text-neutral-100"
                 />
                 <span className="ml-auto flex flex-wrap gap-2">
                   <Button

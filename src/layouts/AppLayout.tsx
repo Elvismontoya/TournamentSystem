@@ -47,18 +47,30 @@ export function AppLayout() {
 
   return (
     <div className="relative isolate flex min-h-svh flex-col">
-      {/* The app's background on every page: a cobalt glow at the top and lights drifting
-          slowly (index.css, app-light). Fixed, behind everything, never in the way. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-10 overflow-hidden no-print"
-      >
-        <div className="absolute inset-x-0 top-0 h-[28rem] bg-linear-to-b from-primary-950/60 to-transparent" />
-        <div className="app-light app-light-a" />
-        <div className="app-light app-light-b" />
-        <div className="app-light app-light-c" />
-        <div className="app-light app-light-d" />
-      </div>
+      {/* The app's pages: the brand's light, still, from above (a cobalt halo under the top
+          bar) and a faint one low on the right, over the canvas. The home page keeps its lights
+          drifting behind it (index.css, app-light). */}
+      {pathname !== '/' && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 -z-10 overflow-hidden no-print"
+        >
+          <div className="absolute -top-[22rem] left-1/2 h-[44rem] w-[min(110rem,160vw)] -translate-x-1/2 bg-[radial-gradient(closest-side,rgb(31_45_230/0.22),rgb(31_45_230/0.06)_55%,transparent)]" />
+          <div className="absolute -right-[18rem] -bottom-[20rem] size-[44rem] bg-[radial-gradient(closest-side,rgb(61_79_240/0.08),transparent)]" />
+        </div>
+      )}
+      {pathname === '/' && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 -z-10 overflow-hidden no-print"
+        >
+          <div className="absolute inset-x-0 top-0 h-[28rem] bg-linear-to-b from-primary-950/60 to-transparent" />
+          <div className="app-light app-light-a" />
+          <div className="app-light app-light-b" />
+          <div className="app-light app-light-c" />
+          <div className="app-light app-light-d" />
+        </div>
+      )}
       {/* For keyboard users: straight past the top bar to the page (shown when reached). */}
       <a
         href="#contenido"
@@ -66,7 +78,7 @@ export function AppLayout() {
           event.preventDefault();
           document.getElementById('contenido')?.focus();
         }}
-        className="sr-only rounded-full bg-primary-600 px-4 py-2 font-display text-sm font-semibold text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
+        className="sr-only rounded-xl bg-primary-600 px-4 py-2 font-display text-sm font-semibold text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
       >
         Saltar al contenido
       </a>

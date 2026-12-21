@@ -1,4 +1,5 @@
 import type { CategoryView, PlayedModality } from '../../api/types.ts';
+import { SegmentedIndicator } from '../../components/ui/SegmentedIndicator.tsx';
 import { useCenterChosen } from './useCenterChosen.ts';
 
 const MODALITY_ORDER: PlayedModality[] = ['Individual', 'Dobles', 'Dobles mixtos', 'Equipos'];
@@ -44,8 +45,13 @@ export function CompetitionBar({
         <div
           role="group"
           aria-label="Modalidad"
-          className="flex w-fit gap-1 rounded-full bg-court-surface p-1 ring-1 ring-court-line"
+          className="relative flex w-fit gap-1 rounded-full bg-court-surface p-1 ring-1 ring-court-line"
         >
+          <SegmentedIndicator
+            active={current.modality}
+            selector=':scope > [aria-pressed="true"]'
+            className="rounded-full bg-linear-to-b from-court-blue to-court-deep shadow-[inset_0_1px_0_rgb(255_255_255/0.2),0_1px_2px_rgb(0_0_0/0.35)]"
+          />
           {modalities.map((modality) => {
             const chosen = modality === current.modality;
             return (
@@ -57,8 +63,8 @@ export function CompetitionBar({
                   const first = competitions.find((entry) => entry.modality === modality);
                   if (first) onChoose(first.name);
                 }}
-                className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition active:scale-[0.97] ${
-                  chosen ? 'bg-court-blue text-white' : 'text-court-muted hover:text-court-ink'
+                className={`relative rounded-full px-3.5 py-1.5 text-sm font-semibold transition active:scale-[0.97] ${
+                  chosen ? 'text-white' : 'text-court-muted hover:text-court-ink'
                 }`}
               >
                 {MODALITY_LABEL[modality]}

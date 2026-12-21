@@ -30,10 +30,10 @@ export function TournamentPreview({ values }: { values: SettingsFormValues }) {
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 -z-10 bg-linear-to-t from-neutral-900 via-neutral-900/40 to-transparent"
+            className="absolute inset-0 -z-10 bg-linear-to-t from-neutral-950/70 via-neutral-950/10 to-transparent"
           />
           {values.sport && (
-            <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-secondary-500 px-2.5 py-1 font-display text-xs font-semibold text-neutral-950 shadow-md shadow-secondary-500/30">
+            <span className="absolute top-3 left-3 inline-flex h-6 items-center gap-1.5 rounded-lg bg-neutral-950/65 px-2 font-display text-xs font-medium text-white ring-1 ring-white/15 backdrop-blur-md ring-inset">
               <Table2 className="size-3" aria-hidden="true" />
               {values.sport}
             </span>
@@ -41,7 +41,7 @@ export function TournamentPreview({ values }: { values: SettingsFormValues }) {
         </div>
         <div className="px-4 pt-3 pb-4">
           <p
-            className={`font-poster text-2xl leading-none tracking-normal break-words uppercase ${
+            className={`font-display text-lg leading-snug font-semibold tracking-[-0.02em] break-words ${
               name ? 'text-white' : 'text-neutral-500'
             }`}
           >
@@ -58,7 +58,7 @@ export function TournamentPreview({ values }: { values: SettingsFormValues }) {
               {values.divisions.map((division) => (
                 <span
                   key={division}
-                  className={`rounded-full border px-2 py-0.5 text-[11px] ${
+                  className={`rounded-lg border px-2 py-0.5 text-[11px] ${
                     DIVISION_BADGE[division] ?? 'border-white/10 text-neutral-300'
                   }`}
                 >

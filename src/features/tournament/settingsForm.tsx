@@ -166,7 +166,7 @@ function ChoiceCards({
               <span className="relative block">
                 {picture(item, { checked, locked })}
                 {!item.available && (
-                  <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-neutral-950/80 px-2 py-0.5 text-xs font-semibold text-neutral-300 backdrop-blur-sm">
+                  <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-lg bg-neutral-950/80 px-2 py-0.5 text-xs font-medium text-neutral-300 backdrop-blur-sm">
                     <Lock className="size-2.5" aria-hidden="true" />
                     Próximamente
                   </span>
@@ -299,7 +299,7 @@ function CheckboxGroup({
             <label
               key={item.id}
               title={item.available ? undefined : 'Próximamente'}
-              className={`inline-flex items-center gap-2 rounded-full border py-2 pr-4 pl-3 text-sm transition-colors has-focus-visible:ring-2 has-focus-visible:ring-primary-400 ${
+              className={`inline-flex items-center gap-2 rounded-xl border py-2 pr-3.5 pl-3 text-sm transition-colors has-focus-visible:ring-2 has-focus-visible:ring-primary-400 ${
                 !item.available
                   ? 'cursor-not-allowed border-white/10 text-neutral-600'
                   : checked
@@ -356,7 +356,7 @@ function RoundMark({ checked, radio = false }: Readonly<{ checked: boolean; radi
       aria-hidden="true"
       className={`grid size-5 shrink-0 place-items-center rounded-full border transition-colors ${
         checked
-          ? 'border-primary-400 bg-primary-500 text-white shadow-md shadow-primary-500/30'
+          ? 'border-primary-400 bg-primary-500 text-white'
           : 'border-white/25 bg-neutral-950/40'
       }`}
     >

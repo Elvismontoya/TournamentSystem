@@ -87,6 +87,7 @@ function BroadcastWorkspace() {
       <div className="page-container py-16">
         <EmptyState
           icon={ServerCrash}
+          photo={false}
           title="No se pudo cargar la transmisión"
           text={state.message}
         >
@@ -191,7 +192,7 @@ function Workspace({ slug, broadcast }: { slug: string; broadcast: Broadcast }) 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <nav
             aria-label="Ruta de navegación"
-            className="flex min-w-0 items-center gap-1 text-sm font-semibold"
+            className="flex min-w-0 items-center gap-1 text-sm font-medium"
           >
             <Link to="/transmisiones" className="-my-2 py-2 text-neutral-300 hover:text-white">
               Mis transmisiones
@@ -246,6 +247,7 @@ function Workspace({ slug, broadcast }: { slug: string; broadcast: Broadcast }) 
         {!board ? (
           <EmptyState
             icon={Tv}
+            photo={sportPhoto(data.settings.sport)}
             title={`La mesa ${String(table)} no se transmite`}
             text="Al transmitirla obtiene su marcador en vivo y se cargan sus partidos programados, uno tras otro. Sus resultados se guardan en el torneo."
           >
@@ -321,6 +323,7 @@ function Workspace({ slug, broadcast }: { slug: string; broadcast: Broadcast }) 
                 ) : (
                   <EmptyState
                     icon={Tv}
+                    photo={sportPhoto(data.settings.sport)}
                     title="Sin partido al aire"
                     text="Carga el siguiente partido programado, escribe uno a mano o corrige uno de Terminados."
                   />

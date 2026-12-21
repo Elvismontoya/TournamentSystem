@@ -141,7 +141,7 @@ export function PortalSchedulePage() {
           title={pendingOnly ? 'No queda nada por jugar este día' : 'No hay partidos este día'}
         />
       ) : (
-        <ul className="divide-y divide-court-line overflow-hidden rounded-2xl border border-court-line bg-court-surface">
+        <ul className="divide-y divide-court-line overflow-hidden court-card rounded-2xl border">
           {shown.map((match) => (
             <MatchRow key={match.key} match={match} table={liveTables.get(match.key)} />
           ))}

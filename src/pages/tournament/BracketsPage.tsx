@@ -114,7 +114,7 @@ function PairList({
   };
   const drawn = slots.length > 0;
   return (
-    <section className="overflow-hidden rounded-3xl border border-white/10 bg-neutral-900/45">
+    <section className="overflow-hidden surface rounded-3xl border">
       <h3 className="border-b border-white/10 px-5 py-4 title-card">
         {title} <span className="text-sm font-normal text-neutral-400">({pairs.length})</span>
       </h3>
@@ -184,7 +184,7 @@ function QualifierList({
   positionOf: (place: 1 | 2, groupIndex: number) => number | null;
 }) {
   return (
-    <section className="overflow-hidden rounded-3xl border border-white/10 bg-neutral-900/45">
+    <section className="overflow-hidden surface rounded-3xl border">
       <h3 className="border-b border-white/10 px-5 py-4 title-card">{title}</h3>
       <ul className="divide-y divide-neutral-800/60">
         {qualifiers.map((places, groupIndex) => {
@@ -570,7 +570,7 @@ export function BracketsPage() {
             knockout.hasResults && (
               // A pill like the buttons: the bar stays over the page when scrolling, and bare
               // text would mix with what passes under it.
-              <span className="flex h-10 items-center gap-1.5 rounded-full border border-white/10 bg-neutral-900/80 px-4 text-sm text-neutral-400 shadow-lg shadow-black/40 backdrop-blur-md">
+              <span className="flex h-10 items-center gap-1.5 rounded-xl border border-white/10 bg-neutral-900 px-3.5 text-sm text-neutral-400 shadow-lg shadow-black/40">
                 <Lock className="size-4" aria-hidden="true" />
                 Cuadro cerrado: ya hay resultados
               </span>
@@ -669,7 +669,7 @@ export function BracketsPage() {
       {knockout && !editing ? (
         <section
           aria-labelledby="bracket-section"
-          className="flex flex-col gap-5 rounded-3xl border border-white/10 bg-neutral-900/45 p-5 backdrop-blur-sm sm:p-6"
+          className="flex flex-col gap-5 surface rounded-3xl border p-5 sm:p-6"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>

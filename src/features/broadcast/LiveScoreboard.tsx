@@ -212,7 +212,7 @@ export function LiveScoreboard({
                 onClick={() => {
                   setFixing(editing === index ? null : { match: match.id, set: index });
                 }}
-                className={`rounded-full border px-3 py-1 text-xs text-neutral-300 tabular-nums transition-colors hover:border-white/30 ${
+                className={`rounded-lg border px-2.5 py-1 text-xs text-neutral-300 tabular-nums transition-colors hover:border-white/30 ${
                   editing === index
                     ? 'border-primary-400/60 bg-primary-500/25'
                     : 'border-white/10 bg-neutral-950/50'

@@ -54,11 +54,11 @@ export function FinalRanking({ ranking, limit, fullTo, labels, seenKey }: FinalR
   );
 
   return (
-    <div className="overflow-x-auto rounded-3xl border border-white/10 bg-neutral-900/45">
+    <div className="overflow-x-auto surface rounded-3xl border">
       <table className="w-full text-sm">
         <caption className="sr-only">Clasificación final del torneo</caption>
         <thead>
-          <tr className="border-b border-white/10 text-left font-display text-xs text-neutral-500">
+          <tr className="border-b border-white/[0.07] bg-white/[0.02] text-left font-display text-xs font-medium text-neutral-400">
             <th scope="col" className="w-24 py-3 pr-1 pl-4 font-medium sm:pl-5">
               Puesto
             </th>

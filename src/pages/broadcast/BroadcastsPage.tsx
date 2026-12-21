@@ -72,10 +72,8 @@ function BroadcastList() {
   return (
     <>
       <PhotoBanner src={photo('estadio-noche.jpg')} compact>
-        <h1 className="font-poster text-[clamp(2.5rem,6vw,4.5rem)] leading-[0.95] tracking-tight text-white uppercase">
-          Mis transmisiones
-        </h1>
-        <p className="mt-4 max-w-md text-sm leading-relaxed text-neutral-200 sm:text-base">
+        <h1 className="title-page">Mis transmisiones</h1>
+        <p className="mt-3 max-w-md text-sm leading-relaxed text-neutral-200 sm:text-base">
           Los torneos en los que llevas los marcadores en vivo de las mesas.
         </p>
       </PhotoBanner>
@@ -113,10 +111,10 @@ function BroadcastList() {
                 <li key={broadcast.slug}>
                   <Link
                     to={`/transmision/${encodeURIComponent(broadcast.slug)}`}
-                    className="group lift flex h-full animate-enter flex-col gap-3 rounded-3xl border border-white/10 bg-neutral-900/45 p-5 backdrop-blur-sm hover:border-primary-400/60"
+                    className="group lift flex h-full animate-enter flex-col gap-3 surface rounded-3xl border p-5 hover:border-primary-400/60"
                   >
                     <span className="flex items-start justify-between gap-3">
-                      <span className="font-poster text-2xl leading-none tracking-normal text-white uppercase">
+                      <span className="font-display text-lg leading-snug font-semibold tracking-[-0.02em] text-white">
                         {broadcast.name}
                       </span>
                       <ChevronRight

@@ -169,7 +169,7 @@ function TeamRow({
           {team.members.map((member) => (
             <li
               key={member.id}
-              className="flex items-center gap-1.5 rounded-full bg-neutral-800/80 py-0.5 pr-2 pl-0.5 text-xs text-neutral-300"
+              className="flex items-center gap-1.5 rounded-lg bg-white/[0.06] py-0.5 pr-2 pl-0.5 text-xs text-neutral-300"
             >
               <PlayerBib value={member.bib} />
               {member.name}
@@ -270,7 +270,7 @@ export function TeamsPage() {
           <section
             key={category}
             aria-label={`Equipos ${category}`}
-            className="flex flex-col gap-4 rounded-3xl border border-white/10 bg-neutral-900/45 p-5 backdrop-blur-sm sm:p-6"
+            className="flex flex-col gap-4 surface rounded-3xl border p-5 sm:p-6"
           >
             <header>
               <h3 className="title-card">{category}</h3>

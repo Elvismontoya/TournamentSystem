@@ -49,7 +49,12 @@ export function RefereePage() {
           />
         )}
         {state.status === 'error' && (
-          <EmptyState icon={ServerCrash} title="No se pudo cargar la mesa" text={state.message}>
+          <EmptyState
+            icon={ServerCrash}
+            title="No se pudo cargar la mesa"
+            text={state.message}
+            photo={false}
+          >
             <Button variant="soft" onClick={state.retry}>
               <RotateCw className="size-4" aria-hidden="true" />
               Reintentar
@@ -104,7 +109,7 @@ function RefereeTable({ code, referee }: { code: string; referee: Referee }) {
       <header className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="truncate text-xs text-neutral-400">{board.tournament}</p>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-white uppercase">
+          <h1 className="font-display text-2xl font-semibold tracking-[-0.025em] text-white">
             Mesa {table}
           </h1>
         </div>

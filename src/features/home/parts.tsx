@@ -27,10 +27,7 @@ export function MaskLine({ children, step = 0 }: { children: ReactNode; step?: n
   );
 }
 
+/** The short line over a section's heading: the brand blue, in sentence case. */
 export function Eyebrow({ children }: { children: ReactNode }) {
-  return (
-    <p className="font-display text-xs font-semibold tracking-[0.2em] text-neutral-300 uppercase">
-      {children}
-    </p>
-  );
+  return <p className="font-display text-sm font-semibold text-primary-300">{children}</p>;
 }

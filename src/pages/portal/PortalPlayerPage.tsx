@@ -89,7 +89,7 @@ export function PortalPlayerPage() {
 
       {standings.length > 0 && (
         <PortalSection title="En sus grupos">
-          <ul className="divide-y divide-court-line overflow-hidden rounded-2xl border border-court-line bg-court-surface">
+          <ul className="divide-y divide-court-line overflow-hidden court-card rounded-2xl border">
             {standings.map(({ competition, group, groupIndex, row }) => (
               <li key={`${competition.name}-${group.name}`}>
                 <Link
@@ -124,7 +124,7 @@ export function PortalPlayerPage() {
             text="Aparecerán cuando se sorteen sus grupos o sus llaves."
           />
         ) : (
-          <ul className="divide-y divide-court-line overflow-hidden rounded-2xl border border-court-line bg-court-surface">
+          <ul className="divide-y divide-court-line overflow-hidden court-card rounded-2xl border">
             {matches.map((match) => (
               <MatchRow
                 key={match.key}

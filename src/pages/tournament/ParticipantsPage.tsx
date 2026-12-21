@@ -519,7 +519,7 @@ export function ParticipantsPage() {
               onClick={() => {
                 setOpenModal('removeAll');
               }}
-              className="inline-flex h-10 items-center gap-2 rounded-full border border-red-500/40 px-5 font-display text-sm font-semibold text-red-300 hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+              className="inline-flex h-10 items-center gap-2 rounded-xl border border-red-500/40 px-4 font-display text-sm font-semibold text-red-300 hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
             >
               <Trash2 className="size-4" aria-hidden="true" />
               Eliminar todos
@@ -573,7 +573,7 @@ export function ParticipantsPage() {
         <div
           role="group"
           aria-label="Qué jugadores ver"
-          className="relative flex rounded-full border border-white/10 bg-neutral-900/80 p-1"
+          className="relative flex rounded-xl border border-white/[0.07] bg-neutral-950/40 p-1"
         >
           <SegmentedIndicator active={showAll} />
           {(
@@ -594,7 +594,7 @@ export function ParticipantsPage() {
                 // Each list starts in its own order (the seed column only exists in one).
                 setSort(null);
               }}
-              className={`relative rounded-full px-4 py-1.5 font-display text-sm font-semibold transition-colors ${
+              className={`relative rounded-lg px-4 py-1.5 font-display text-sm font-medium transition-colors ${
                 (showAll ? 'all' : 'competition') === value
                   ? 'text-white'
                   : 'text-neutral-400 hover:text-white'
@@ -621,7 +621,7 @@ export function ParticipantsPage() {
                 setQuery(event.target.value);
                 setPage(1);
               }}
-              className="h-11 w-full rounded-full border border-white/10 bg-neutral-900/80 pr-4 pl-10 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/30 focus:outline-none"
+              className="h-10 w-full rounded-xl border border-white/10 bg-neutral-900 pr-4 pl-10 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/30 focus:outline-none"
             />
           </label>
           {/* On a phone the Género and Categoría columns are hidden: their filters go here. */}
@@ -666,7 +666,7 @@ export function ParticipantsPage() {
       </div>
 
       {/* Players table */}
-      <div className="overflow-x-auto rounded-3xl border border-white/10 bg-neutral-900/45">
+      <div className="overflow-x-auto surface rounded-3xl border">
         <table className="w-full text-sm">
           <caption className="sr-only">
             {showAll
@@ -674,7 +674,7 @@ export function ParticipantsPage() {
               : 'Jugadores de la competencia, por ranking'}
           </caption>
           <thead>
-            <tr className="border-b border-white/10 text-left font-display text-xs text-neutral-500">
+            <tr className="border-b border-white/[0.07] bg-white/[0.02] text-left font-display text-xs font-medium text-neutral-400">
               {showSeed && (
                 <th
                   scope="col"

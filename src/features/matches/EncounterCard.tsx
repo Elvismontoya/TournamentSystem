@@ -681,9 +681,7 @@ export function EncounterCard({
   const lettersOf = (side: 0 | 1) => (side === abc ? 'ABC' : 'XYZ');
 
   return (
-    <li
-      className={`rounded-3xl border border-white/10 bg-neutral-900/45 p-4 ${open ? 'xl:col-span-2' : ''}`}
-    >
+    <li className={`surface rounded-3xl border p-4 ${open ? 'xl:col-span-2' : ''}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">{header}</div>
         <div className="flex items-center gap-2">

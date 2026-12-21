@@ -126,8 +126,8 @@ function BracketMatch({
       </div>
     </>
   );
-  const frame = `flex flex-col overflow-hidden rounded-xl border bg-court-surface ${
-    marked ? 'border-court-ball ring-2 ring-court-ball/40' : 'border-court-line'
+  const frame = `flex flex-col overflow-hidden rounded-xl border ${
+    marked ? 'border-court-ball bg-court-surface ring-2 ring-court-ball/40' : 'court-card'
   }`;
   return to === null ? (
     <div data-spot={matchKey} className={frame}>
@@ -162,7 +162,7 @@ function Ranking({ ranking }: { ranking: RankingEntry[] }) {
   const hidden = ranking.length - shown.length;
   return (
     <PortalSection title="Clasificación final">
-      <ol className="divide-y divide-court-line overflow-hidden rounded-2xl border border-court-line bg-court-surface">
+      <ol className="divide-y divide-court-line overflow-hidden court-card rounded-2xl border">
         {shown.map((entry) => (
           <li key={entry.player.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
             <span className="w-12 shrink-0">

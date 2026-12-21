@@ -69,7 +69,7 @@ function BranchPicker({
     <div
       role="radiogroup"
       aria-label="Rama del podio"
-      className="relative flex w-fit max-w-full flex-wrap gap-0.5 rounded-full border border-white/10 bg-neutral-900/60 p-0.5"
+      className="relative flex w-fit max-w-full flex-wrap gap-0.5 rounded-xl border border-white/[0.07] bg-neutral-950/40 p-1"
     >
       <SegmentedIndicator active={value} />
       {(['general', ...branches] as const).map((branch) => (
@@ -82,7 +82,7 @@ function BranchPicker({
           onClick={() => {
             onChange(branch);
           }}
-          className={`relative inline-flex items-center gap-1 rounded-full px-3 py-1 font-display text-xs font-semibold transition-colors ${
+          className={`relative inline-flex items-center gap-1 rounded-lg px-3 py-1 font-display text-xs font-medium transition-colors ${
             value === branch ? 'text-white' : 'text-neutral-400 hover:text-white'
           }`}
         >

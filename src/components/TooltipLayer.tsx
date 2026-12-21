@@ -10,7 +10,7 @@ const EDGE = 8;
 const DELAY = 150;
 
 const BUBBLE_CLASS =
-  'pointer-events-none fixed top-0 left-0 z-[100] max-w-72 rounded-lg border border-white/10 bg-neutral-950/90 px-2.5 py-1 text-sm leading-snug whitespace-pre-line text-neutral-100 shadow-lg shadow-black/40 backdrop-blur-sm print:hidden';
+  'pointer-events-none fixed top-0 left-0 z-[100] max-w-72 rounded-lg border border-white/[0.12] bg-neutral-900/95 px-2.5 py-1.5 text-xs leading-snug font-medium whitespace-pre-line text-neutral-100 shadow-[inset_0_1px_0_rgb(255_255_255/0.06),0_10px_28px_-8px_rgb(0_0_0/0.75)] backdrop-blur-md print:hidden';
 
 interface Shown {
   anchor: HTMLElement | SVGElement;

@@ -5,7 +5,7 @@
  * Primary cobalt #1F2DE6 · Secondary #22C55E (finished, qualified) · Tertiary #F97316 (seeds,
  * warnings) · Neutral #0B0E14. Green, the first palette dealt, already means "finished" here,
  * so the cobalt one is used. No violet.
- * Type: Host Grotesk (headlines 500, text 400) · JetBrains Mono (numbers).
+ * Type: Host Grotesk (titles 600, text 400) · Anton (scores, the home page's headlines).
  */
 @theme {
   --color-primary-50: #eef1ff;
@@ -44,23 +44,37 @@
   --color-tertiary-900: #7c2d12;
   --color-tertiary-950: #431407;
 
-  /* Slate greys with a touch of the cobalt, so cards and tables sit in the blue background. */
-  --color-neutral-50: #f3f5f9;
-  --color-neutral-100: #e4e8f0;
-  --color-neutral-200: #c8cedb;
-  --color-neutral-300: #a3abbd;
+  /*
+   * Ink greys: a deep, quiet navy (the table's blue, nearly black), so the page stays calm and
+   * the photos, the blue of the actions and the scores carry the colour. Each step reads apart:
+   * canvas (the page) < 900 (a card) < 850 (a card's header, a row on hover) < 800 (pressed).
+   */
+  --color-neutral-50: #f4f6fa;
+  --color-neutral-100: #e6e9f0;
+  --color-neutral-200: #cfd4de;
+  --color-neutral-300: #adb4c3;
   /* 400 and 500 are the secondary texts: at least 4.5:1 (WCAG AA) on every dark background of
-     the app, neutral-850 included (500 ≈ 4.7:1 there, 5.1:1 on neutral-900). */
-  --color-neutral-400: #8f97ab;
-  --color-neutral-500: #818a9f;
-  --color-neutral-600: #434a5e;
-  --color-neutral-700: #30364b;
-  --color-neutral-800: #22283a;
-  --color-neutral-850: #1a1f30;
-  --color-neutral-900: #141828;
-  --color-neutral-950: #0a0d18;
-  /* The page's background (and the top bar's): a navy a little lighter than neutral-950. */
-  --color-canvas: #0f1430;
+     the app, neutral-850 included (500 ≈ 5:1 there, 5.3:1 on neutral-900). */
+  --color-neutral-400: #9aa2b5;
+  --color-neutral-500: #8890a5;
+  --color-neutral-600: #454d62;
+  --color-neutral-700: #2e3549;
+  --color-neutral-800: #222839;
+  --color-neutral-850: #1a1f2e;
+  --color-neutral-900: #141825;
+  --color-neutral-950: #090c15;
+  /* The page's background (and the top bar's): flat, a step under the cards. */
+  --color-canvas: #0d1019;
+
+  /*
+   * Corners: tight and the same on every page. A card 14px, a block inside it 10px, a field,
+   * a button or a menu 8px, a chip 6px (the outer radius always the bigger one). The public
+   * portal keeps its own, rounder ones (html.portal-page, below).
+   */
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.625rem;
+  --radius-3xl: 0.875rem;
 
   /*
    * The public page (the QR for players and spectators), its own look, apart from the app's: a
@@ -386,14 +400,15 @@
 .skeleton {
   position: relative;
   overflow: hidden;
-  background-color: rgb(255 255 255 / 0.06);
+  /* A touch of the brand's blue in the grey. */
+  background-color: rgb(140 156 255 / 0.07);
 }
 .skeleton::after {
   content: '';
   position: absolute;
   inset: 0;
   translate: -100% 0;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.06), transparent);
+  background: linear-gradient(90deg, transparent, rgb(170 184 255 / 0.08), transparent);
   animation: skeleton-sweep 1.4s ease-in-out infinite;
 }
 @keyframes skeleton-sweep {
@@ -415,7 +430,7 @@
 
 /* In the components layer: a utility given to one button (absolute, a transform…) still wins. */
 @layer components {
-  /* The main button: on hover a streak of light crosses it once, on the slant. */
+  /* The buttons that create a tournament (top bar, home page): on hover a streak of light crosses it once, on the slant. */
   .shine {
     position: relative;
     overflow: hidden;
@@ -1315,60 +1330,72 @@ html.portal-page::view-transition-new(root) {
 }
 
 /*
- * Hierarchy: four title levels, each clearly below the one above, used on every page.
- *   title-page    the page's name (tournament, profile): the poster face, biggest.
- *   title-section a section's name (Participantes, Grupos…): poster, a step down.
- *   title-sub     a block inside a section (a day of the program, a new group): poster, small.
- *   title-card    a card's or panel's name: the text face, semibold.
+ * Hierarchy: four title levels, each clearly below the one above, used on every page. All in
+ * the text face (semibold, sentence case, tighter as they grow): a working tool reads calm, and
+ * the size and weight alone carry the order. The poster face (Anton) stays for the scores and
+ * the home page's headlines.
+ *   title-page    the page's name (tournament, profile): the biggest.
+ *   title-section a section's name (Participantes, Grupos…): a step down.
+ *   title-sub     a block inside a section (a day of the program, a new group).
+ *   title-card    a card's or panel's name.
  * text-lead is the paragraph under a title: lighter grey than body notes, readable measure.
  * In the components layer: a utility on the same element (text-red-300, text-xl) always wins.
  */
 @layer components {
   .title-page {
-    font-family: var(--font-poster);
-    font-size: clamp(2.25rem, 4.5vw, 3.5rem);
-    line-height: 0.95;
-    letter-spacing: -0.01em;
-    text-transform: uppercase;
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.028em;
     color: white;
   }
   .title-section {
-    font-family: var(--font-poster);
-    font-size: 1.875rem;
-    line-height: 1;
-    letter-spacing: -0.01em;
-    text-transform: uppercase;
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.022em;
     color: white;
 
     @media (width >= 40rem) {
-      font-size: 2.25rem;
+      font-size: 1.5rem;
     }
   }
   .title-sub {
-    font-family: var(--font-poster);
-    font-size: 1.375rem;
-    line-height: 1.05;
-    letter-spacing: -0.005em;
-    text-transform: uppercase;
-    color: white;
-
-    @media (width >= 40rem) {
-      font-size: 1.625rem;
-    }
-  }
-  .title-card {
     font-family: var(--font-display);
     font-size: 1.0625rem;
     font-weight: 600;
     line-height: 1.3;
+    letter-spacing: -0.015em;
+    color: white;
+
+    @media (width >= 40rem) {
+      font-size: 1.125rem;
+    }
+  }
+  .title-card {
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.35;
     letter-spacing: -0.01em;
+    color: white;
+  }
+  /* The home page's section headings: big, tight and semibold (its posters stay in Anton). */
+  .title-display {
+    font-family: var(--font-display);
+    font-size: clamp(2.25rem, 1.55rem + 2.6vw, 3.5rem);
+    font-weight: 600;
+    line-height: 1.04;
+    letter-spacing: -0.035em;
     color: white;
   }
   .text-lead {
     max-width: 42rem;
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
     line-height: 1.6;
-    color: var(--color-neutral-300);
+    color: var(--color-neutral-400);
     text-wrap: pretty;
   }
 
@@ -1446,6 +1473,42 @@ html.portal-page::view-transition-new(root) {
       text-decoration-color: white;
     }
   }
+}
+
+/*
+ * A card's material (cardStyles.ts): solid ink with a faint light on its upper part, and a
+ * hairline border that catches the light at the top and fades towards the bottom (a second
+ * background painted under the border: no extra element). A soft shadow sets it on the page.
+ * Give it `border` for the border's width; the colour is in the background. A deeper shadow
+ * (a modal): --surface-shadow.
+ */
+@utility surface {
+  border-color: transparent;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.035), rgb(255 255 255 / 0) 45%) padding-box,
+    linear-gradient(var(--color-neutral-900), var(--color-neutral-900)) padding-box,
+    linear-gradient(180deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.05) 55%) border-box;
+  box-shadow: var(--surface-shadow, 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px -16px rgb(0 0 0 / 0.7));
+}
+
+/*
+ * The public pages' card: the app's `surface` in the portal's colours. Its fill (--card-fill,
+ * court-surface unless given another, e.g. on hover) with a faint light on its upper part, and a
+ * hairline border lit in the brand's blue at the top. Give it `border` for the border's width.
+ */
+@utility court-card {
+  border-color: transparent;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.03), rgb(255 255 255 / 0) 45%) padding-box,
+    linear-gradient(
+        var(--card-fill, var(--color-court-surface)),
+        var(--card-fill, var(--color-court-surface))
+      )
+      padding-box,
+    linear-gradient(180deg, rgb(132 162 255 / 0.22), rgb(255 255 255 / 0.05) 55%) border-box;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.35),
+    0 14px 32px -18px rgb(0 0 0 / 0.8);
 }
 
 /* Rhythm: the room between a page's sections, generous and the same everywhere. */
@@ -1535,6 +1598,11 @@ html.portal-page::view-transition-new(root) {
   html.portal-page {
     color-scheme: dark;
     background: var(--color-court-bg);
+    /* The portal's own, rounder corners (the app's are tighter, @theme). */
+    --radius-lg: 0.5rem;
+    --radius-xl: 0.75rem;
+    --radius-2xl: 1rem;
+    --radius-3xl: 1.5rem;
   }
   html.portal-page body {
     background: var(--color-court-bg);
@@ -1733,7 +1801,9 @@ html.portal-page::view-transition-new(root) {
     --color-court-muted: #b8c2d6;
     --color-court-line: #3d4b6a;
   }
-  [class*='border-white/'] {
+  [class*='border-white/'],
+  .surface,
+  .court-card {
     border-color: rgb(255 255 255 / 0.35);
   }
 }

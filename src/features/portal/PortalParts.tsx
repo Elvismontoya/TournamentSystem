@@ -26,9 +26,9 @@ export function ScoreTile({
 }) {
   const changes = useChangeCount(value);
   const tones = {
-    blue: 'bg-court-blue text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.25)]',
+    blue: 'bg-linear-to-b from-court-blue to-court-deep text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.22),inset_0_-2px_0_rgb(0_0_0/0.25)]',
     ball: 'bg-court-ball text-court-bg shadow-[0_0_18px_rgb(255_107_26/0.35)]',
-    light: 'bg-court-raise text-court-ink',
+    light: 'bg-court-raise text-court-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.05)]',
     win: 'bg-court-win text-white',
   };
   const sizes = {
@@ -92,9 +92,11 @@ export function PortalSection({
   children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-3">
+    <section className="flex flex-col gap-3.5">
       <div className="flex items-end justify-between gap-3">
-        <h2 className="font-display text-lg font-semibold text-court-ink">{title}</h2>
+        <h2 className="font-display text-xl font-semibold tracking-[-0.02em] text-court-ink">
+          {title}
+        </h2>
         {action}
       </div>
       {children}
@@ -115,11 +117,13 @@ export function PortalEmpty({
   children?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-court-line bg-court-surface px-6 py-10 text-center">
-      <span className="grid size-12 place-items-center rounded-full bg-court-raise text-court-accent">
+    <div className="court-card flex flex-col items-center gap-3 rounded-2xl border px-6 py-12 text-center">
+      <span className="grid size-12 place-items-center rounded-xl bg-court-blue/15 text-court-accent shadow-[inset_0_1px_0_rgb(255_255_255/0.06)] ring-1 ring-court-accent/25 ring-inset">
         <Icon className="size-6" aria-hidden="true" />
       </span>
-      <p className="font-display text-base font-semibold text-court-ink">{title}</p>
+      <p className="font-display text-lg font-semibold tracking-[-0.015em] text-court-ink">
+        {title}
+      </p>
       {text && <p className="max-w-sm text-sm text-court-muted">{text}</p>}
       {children}
     </div>

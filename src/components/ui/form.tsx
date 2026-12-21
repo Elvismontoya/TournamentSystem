@@ -7,7 +7,7 @@ import type {
 
 // The border and the blue halo come in softly on focus; a field that turns invalid shakes once.
 const controlClass =
-  'mt-1 block w-full rounded-xl border border-white/10 bg-neutral-950/60 px-3.5 py-2.5 text-sm text-neutral-100 transition-[border-color,box-shadow,background-color] duration-200 ease-out placeholder:text-neutral-500 hover:border-white/20 focus:border-primary-500 focus:bg-neutral-950/80 focus:ring-2 focus:ring-primary-500/30 focus:outline-none aria-invalid:animate-shake aria-invalid:border-red-500 aria-invalid:focus:ring-red-500/30';
+  'mt-1.5 block w-full rounded-xl border border-white/10 bg-neutral-950/50 px-3 py-2.5 text-sm text-neutral-100 shadow-[inset_0_1px_1px_rgb(0_0_0/0.25)] transition-[border-color,box-shadow,background-color] duration-150 ease-out placeholder:text-neutral-500 hover:border-white/20 focus:border-primary-500 focus:bg-neutral-950/70 focus:ring-3 focus:ring-primary-500/20 focus:outline-none aria-invalid:animate-shake aria-invalid:border-red-500 aria-invalid:focus:ring-red-500/20';
 
 /** Red asterisk after the label of a required field. */
 export function RequiredMark() {
@@ -36,18 +36,18 @@ interface FieldProps {
 export function Field({ id, label, required, hint, error, children }: FieldProps) {
   return (
     <div>
-      <label htmlFor={id} className="block font-display text-sm font-medium text-neutral-300">
+      <label htmlFor={id} className="block font-display text-sm font-medium text-neutral-200">
         {label}
         {required && <RequiredMark />}
       </label>
       {children}
       {error ? (
-        <p id={`${id}-error`} className="mt-1 animate-unfold text-xs font-medium text-red-300">
+        <p id={`${id}-error`} className="mt-1.5 animate-unfold text-xs font-medium text-red-300">
           {error}
         </p>
       ) : (
         hint && (
-          <p id={`${id}-hint`} className="mt-1 text-xs text-neutral-500">
+          <p id={`${id}-hint`} className="mt-1.5 text-xs text-neutral-500">
             {hint}
           </p>
         )

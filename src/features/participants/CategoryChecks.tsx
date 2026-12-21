@@ -39,7 +39,7 @@ function CategoryPill({
   const locked = fixed || disabled;
   return (
     <label
-      className={`inline-flex items-center gap-2 rounded-full border py-2 pr-4 pl-3 text-sm transition-colors has-focus-visible:ring-2 has-focus-visible:ring-primary-400 ${
+      className={`inline-flex items-center gap-2 rounded-xl border py-2 pr-3.5 pl-3 text-sm transition-colors has-focus-visible:ring-2 has-focus-visible:ring-primary-400 ${
         checked ? `text-white shadow-sm ${tone.chosen}` : 'border-white/15 text-neutral-300'
       } ${locked ? 'cursor-default' : 'cursor-pointer'} ${
         !checked && !locked ? 'hover:border-white/30' : ''

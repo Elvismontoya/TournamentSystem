@@ -52,7 +52,7 @@ export function MatchScheduleControl({
         }}
         title="Programar día, hora y mesa"
         aria-label={`Programar ${label}: ${text ?? 'sin programar'}`}
-        className="flex items-center gap-1.5 rounded-full border border-white/10 px-2.5 py-1 transition-colors hover:border-primary-400 hover:bg-primary-500/10"
+        className="flex items-center gap-1.5 rounded-lg border border-white/10 px-2.5 py-1 transition-colors hover:border-primary-400/60 hover:bg-primary-500/[0.08]"
       >
         <CalendarClock className="size-3.5 text-secondary-400" aria-hidden="true" />
         {shown}

@@ -174,7 +174,7 @@ export function PublicLinkSection({ slug, open }: { slug: string; open: boolean 
                 <a
                   href={qr}
                   download="qr-torneo.png"
-                  className="inline-flex h-10 items-center gap-2 rounded-full border border-white/15 px-4 text-sm font-medium text-neutral-100 transition-colors hover:bg-white/10"
+                  className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/[0.12] px-4 text-sm font-medium text-neutral-100 transition-colors hover:bg-white/[0.06]"
                 >
                   <Download className="size-4" aria-hidden="true" />
                   Descargar QR
@@ -184,7 +184,7 @@ export function PublicLinkSection({ slug, open }: { slug: string; open: boolean 
                 href={url}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium text-neutral-200 transition-colors hover:bg-white/10"
+                className="inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-medium text-neutral-200 transition-colors hover:bg-white/[0.06]"
               >
                 <ExternalLink className="size-4" aria-hidden="true" />
                 Abrir página

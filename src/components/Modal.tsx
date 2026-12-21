@@ -44,9 +44,9 @@ export function Modal({
       type="button"
       onClick={onClose}
       aria-label="Cerrar"
-      className={`grid size-9 shrink-0 place-items-center rounded-full border text-neutral-400 hover:text-white ${className}`}
+      className={`grid size-8 shrink-0 place-items-center rounded-xl border text-neutral-400 transition-colors hover:text-white ${className}`}
     >
-      <X className="size-5" aria-hidden="true" />
+      <X className="size-4" aria-hidden="true" />
     </button>
   );
 
@@ -55,10 +55,10 @@ export function Modal({
       ref={dialogRef}
       aria-labelledby={titleId}
       onClose={onClose}
-      className={`m-auto w-[calc(100%-2rem)] ${WIDTH[size]} modal-surface max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-3xl border border-white/10 bg-neutral-900 p-0 text-neutral-200 shadow-2xl shadow-black/60 max-sm:mb-0 max-sm:max-h-[calc(100dvh-2.5rem)] max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none max-sm:border-b-0 max-sm:pb-[env(safe-area-inset-bottom)]`}
+      className={`m-auto w-[calc(100%-2rem)] ${WIDTH[size]} modal-surface max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-3xl surface border p-0 text-neutral-200 [--surface-shadow:0_24px_64px_-12px_rgb(0_0_0/0.75)] max-sm:mb-0 max-sm:max-h-[calc(100dvh-2.5rem)] max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none max-sm:border-b-0 max-sm:pb-[env(safe-area-inset-bottom)]`}
     >
       {media && (
-        <div className="grain relative isolate flex h-36 items-end overflow-hidden px-6 pb-5 sm:h-44 sm:px-7">
+        <div className="relative isolate flex h-36 items-end overflow-hidden px-6 pb-5 sm:h-44 sm:px-7">
           {/* A new photo (another sport) fades in over the last one. */}
           <img
             key={media}
@@ -72,13 +72,13 @@ export function Modal({
           />
           <h2
             id={titleId}
-            className="font-poster text-4xl leading-none tracking-tight text-white uppercase drop-shadow-lg sm:text-5xl"
+            className="font-display text-2xl leading-tight font-semibold tracking-[-0.028em] text-white text-shadow-sm sm:text-3xl"
           >
             {title}
           </h2>
           <div className="absolute top-4 right-4">
             {closeButton(
-              'border-white/15 bg-neutral-950/50 backdrop-blur-md hover:border-white/40',
+              'border-white/15 bg-neutral-950/60 backdrop-blur-md hover:border-white/40',
             )}
           </div>
         </div>
@@ -87,15 +87,12 @@ export function Modal({
         {media ? (
           description && <p className="mb-5 text-sm text-neutral-400">{description}</p>
         ) : (
-          <div className="mb-5 flex items-start justify-between gap-4">
+          <div className="mb-6 flex items-start justify-between gap-4">
             <div>
-              <h2
-                id={titleId}
-                className="font-poster text-3xl leading-none tracking-tight text-white uppercase"
-              >
+              <h2 id={titleId} className="title-section">
                 {title}
               </h2>
-              {description && <p className="mt-2 text-sm text-neutral-400">{description}</p>}
+              {description && <p className="mt-1.5 text-sm text-neutral-400">{description}</p>}
             </div>
             {closeButton('border-white/10 hover:border-white/30')}
           </div>

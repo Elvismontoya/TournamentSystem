@@ -310,7 +310,7 @@ export function CellModal({
           role="radiogroup"
           aria-label="Qué se juega"
           hidden={nothingLeft}
-          className="relative flex flex-wrap rounded-full border border-white/10 bg-neutral-900/80 p-1"
+          className="relative flex flex-wrap rounded-xl border border-white/[0.07] bg-neutral-950/40 p-1"
         >
           <SegmentedIndicator active={kind} />
           {kinds.map(([value, label]) => (
@@ -323,7 +323,7 @@ export function CellModal({
               onClick={() => {
                 setKind(value);
               }}
-              className={`relative flex-1 rounded-full px-3 py-1.5 font-display text-sm font-semibold whitespace-nowrap transition-colors ${
+              className={`relative flex-1 rounded-lg px-3 py-1.5 font-display text-sm font-medium whitespace-nowrap transition-colors ${
                 kind === value ? 'text-white' : 'text-neutral-400 hover:text-white'
               }`}
             >
@@ -366,7 +366,7 @@ export function CellModal({
           <div
             role="radiogroup"
             aria-label="Orden de los grupos"
-            className="relative flex rounded-full border border-white/10 bg-neutral-900/80 p-1"
+            className="relative flex rounded-xl border border-white/[0.07] bg-neutral-950/40 p-1"
           >
             <SegmentedIndicator active={descending} />
             {(
@@ -397,7 +397,7 @@ export function CellModal({
                 onClick={() => {
                   setDescending(value);
                 }}
-                className={`relative flex-1 rounded-full px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                className={`relative flex-1 rounded-lg px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
                   descending === value ? 'text-white' : 'text-neutral-400 hover:text-white'
                 }`}
               >

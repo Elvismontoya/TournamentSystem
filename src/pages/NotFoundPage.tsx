@@ -5,7 +5,7 @@ import { photo } from '../components/ui/photos.ts';
 
 export function NotFoundPage() {
   return (
-    <PhotoBanner src={photo('reflectores.jpg')}>
+    <PhotoBanner src={photo('reflectores.jpg')} className="mb-16">
       <section className="flex flex-col items-start py-10">
         <p className="font-poster text-[clamp(5rem,18vw,12rem)] leading-none tracking-tight text-primary-300">
           404
