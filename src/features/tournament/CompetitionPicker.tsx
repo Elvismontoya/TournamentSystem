@@ -12,6 +12,9 @@ import type { Tournament } from './useTournament.ts';
 
 const DIVISION_ORDER: Division[] = ['Masculino', 'Femenino', 'Mixto'];
 
+/** About how wide a menu opens (min-w-52 and its counts), to know if it fits to the right. */
+const MENU_WIDTH = 240;
+
 /** Players (pairs, in doubles) of these competitions. */
 const sumRegistered = (competitions: { registered: number }[]) =>
   competitions.reduce((total, competition) => total + competition.registered, 0);
@@ -41,6 +44,8 @@ function Menu({
   children: (close: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  // Opens toward the left when there isn't room to the right (a button near the edge).
+  const [toLeft, setToLeft] = useState(false);
   const container = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
 
@@ -71,7 +76,11 @@ function Menu({
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => {
-          setOpen((value) => !value);
+          const box = trigger.current?.getBoundingClientRect();
+          if (!open && box) {
+            setToLeft(box.left + MENU_WIDTH > document.documentElement.clientWidth - 8);
+          }
+          setOpen(!open);
         }}
         className={`flex h-10 items-center gap-1.5 rounded-full border px-4 font-display text-sm font-medium transition-colors ${
           active
@@ -89,7 +98,9 @@ function Menu({
       <div
         role="menu"
         data-closed={open ? undefined : ''}
-        className="popover-surface absolute left-0 z-20 mt-2 min-w-52 origin-top-left overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/95 py-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl"
+        className={`popover-surface absolute z-20 mt-2 max-w-[calc(100vw-2rem)] min-w-52 overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/95 py-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl ${
+          toLeft ? 'right-0 origin-top-right' : 'left-0 origin-top-left'
+        }`}
       >
         {children(() => {
           setOpen(false);

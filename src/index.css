@@ -213,22 +213,31 @@
  * A menu that opens from its button (popover-surface): always in the page, shown or hidden by
  * data-closed. It grows from its button's corner (an origin-* class on it) and goes back the
  * same way, a little faster than it came; being transitions, a click halfway turns it around
- * from where it is. Hidden (visibility), it can't be reached by Tab or a screen reader.
+ * from where it is. Closed, it is out of the layout (display: none once it has gone): it can't
+ * be reached by Tab or a screen reader, and a menu near the right edge doesn't make the page
+ * wider than the phone (which then zooms out and leaves an empty strip on the right).
  */
 .popover-surface {
   transition:
     opacity 180ms var(--ease-out-soft),
     scale 180ms var(--ease-out-soft),
     translate 180ms var(--ease-out-soft),
-    visibility 180ms;
+    display 180ms allow-discrete;
 }
 .popover-surface[data-closed] {
+  display: none;
   opacity: 0;
   scale: 0.96;
   translate: 0 -4px;
-  visibility: hidden;
   pointer-events: none;
   transition-duration: 130ms;
+}
+@starting-style {
+  .popover-surface:not([data-closed]) {
+    opacity: 0;
+    scale: 0.96;
+    translate: 0 -4px;
+  }
 }
 
 /*
@@ -310,6 +319,11 @@
 .popover-surface.from-below[data-closed] {
   translate: 0 4px;
 }
+@starting-style {
+  .popover-surface.from-below:not([data-closed]) {
+    translate: 0 4px;
+  }
+}
 
 /*
  * A page with the section bar at the bottom (a tournament on a phone: SectionTabBar): its end
@@ -327,10 +341,18 @@
 /* Under reduced motion they only fade: nothing grows, rises or sinks. */
 @media (prefers-reduced-motion: reduce) {
   .popover-surface[data-closed],
+  .popover-surface.from-below[data-closed],
   .modal-surface:not([open]) {
     opacity: 0;
     scale: 1;
     translate: none;
+  }
+  @starting-style {
+    .popover-surface:not([data-closed]),
+    .popover-surface.from-below:not([data-closed]) {
+      scale: 1;
+      translate: none;
+    }
   }
   @starting-style {
     .modal-surface[open] {
@@ -1384,8 +1406,11 @@ html.portal-page::view-transition-new(root) {
     color-scheme: dark;
   }
 
-  /* Scale everything up a bit on big monitors so the UI doesn't look tiny. */
+  /* Scale everything up a bit on big monitors so the UI doesn't look tiny. Nothing makes the
+     page wider than the screen: on a phone that zooms the whole page out (an empty strip on
+     the right). clip, not hidden: the page keeps scrolling as before (sticky bars too). */
   html {
+    overflow-x: clip;
     @media (width >= 120rem) {
       font-size: 112.5%;
     }
