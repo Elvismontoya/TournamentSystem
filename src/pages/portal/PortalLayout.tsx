@@ -45,6 +45,7 @@ import { PlayerFinder, PlayerSearch } from '../../features/portal/PlayerFinder.t
 import { usePortalPage } from '../../features/portal/usePortalPage.ts';
 import { PortalTopBar } from '../../features/portal/PortalTopBar.tsx';
 import { BackButton } from '../../components/ui/BackButton.tsx';
+import { SITE_NAME } from '../../constants/legal.ts';
 import { SegmentedIndicator } from '../../components/ui/SegmentedIndicator.tsx';
 import { usePortalData } from '../../features/portal/usePortal.ts';
 
@@ -76,8 +77,30 @@ function useScrolledPast(ref: RefObject<HTMLElement | null>, enabled: boolean): 
   return enabled && past;
 }
 
-/** Back to the list of every public tournament. */
-function BackToList({ inverse = false }: { inverse?: boolean }) {
+/**
+ * Back to the list of every public tournament. `compact`: a round button in the slim header
+ * (only the arrow on a phone, its words from a tablet up).
+ */
+function BackToList({
+  inverse = false,
+  compact = false,
+}: {
+  inverse?: boolean;
+  compact?: boolean;
+}) {
+  if (compact) {
+    return (
+      <Link
+        to={PUBLIC_HOME}
+        viewTransition
+        aria-label="Todos los torneos"
+        className="inline-flex size-9 shrink-0 items-center justify-center gap-1 rounded-full text-sm font-medium text-court-ink ring-1 ring-court-line transition-colors hover:bg-court-blue/15 hover:ring-court-accent/40 active:scale-[0.97] sm:w-auto sm:pr-3.5 sm:pl-2.5"
+      >
+        <ChevronLeft className="size-5 sm:size-4" aria-hidden="true" />
+        <span className="hidden sm:inline">Todos los torneos</span>
+      </Link>
+    );
+  }
   return (
     <Link
       to={PUBLIC_HOME}
@@ -96,7 +119,9 @@ function BackToList({ inverse = false }: { inverse?: boolean }) {
  * A tournament's header: the sport's photo darkened into the page, when and where, whether a
  * table is playing, and the name over the table's white line (in tenis de mesa a ball crosses
  * it). It carries the name its card in the list carries, so the card grows into it (index.css,
- * portal-hero). Also drawn while the tournament loads, with what the list said of it.
+ * portal-hero). Also drawn while the tournament loads, with what the list said of it. Only
+ * Inicio shows all of it: the other pages get a slim bar of one line (the way back and the
+ * name), so their own content starts near the top on a phone.
  */
 function PortalHeader({
   code,
@@ -115,7 +140,7 @@ function PortalHeader({
   dates: string | null;
   location: string;
   playing: number;
-  /** Inicio: `aside` (the player finder) beside the name. */
+  /** Inicio: the whole header, with `aside` (the player finder) beside the name. */
   home: boolean;
   /**
    * A table, a match or a player: its way back is «Volver» (where the person came from; opened
@@ -124,6 +149,37 @@ function PortalHeader({
   inner: boolean;
   aside?: ReactNode;
 }) {
+  if (!home) {
+    return (
+      <header
+        style={{ viewTransitionName: transitionName('torneo', code) }}
+        className="portal-hero relative isolate border-b border-court-line bg-court-surface text-court-ink"
+      >
+        <div className="mx-auto flex max-w-[90rem] items-center gap-3 px-4 py-2.5 sm:gap-4 sm:px-6 lg:px-10">
+          {inner ? (
+            <BackButton fallback={publicPath(code)} tone="inverse" className="shrink-0" />
+          ) : (
+            <BackToList compact />
+          )}
+          <h1 className="min-w-0 flex-1 truncate font-poster text-2xl leading-tight tracking-tight uppercase sm:text-[1.75rem]">
+            {name}
+          </h1>
+          {playing > 0 && (
+            <span className="hidden shrink-0 sm:block">
+              <LiveMark text={`${String(playing)} ${playing === 1 ? 'mesa' : 'mesas'} en juego`} />
+            </span>
+          )}
+          <Link
+            to="/"
+            className="hidden shrink-0 items-center gap-2 text-sm font-semibold text-court-muted transition-colors hover:text-court-ink lg:flex"
+          >
+            <span className="size-3 rounded-full bg-court-ball" aria-hidden="true" />
+            {SITE_NAME}
+          </Link>
+        </div>
+      </header>
+    );
+  }
   const meta = [
     { icon: Trophy, text: sport },
     dates && { icon: CalendarDays, text: dates },
@@ -147,14 +203,11 @@ function PortalHeader({
         className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_left,rgb(47_91_255/0.3),transparent_55%)]"
       />
       <PortalTopBar />
-      {/* One way back: to the tournament from inside it, else to the list. */}
       <div className="mx-auto max-w-[90rem] px-4 pt-3 sm:px-6 lg:px-10">
-        {inner ? <BackButton fallback={publicPath(code)} tone="inverse" /> : <BackToList inverse />}
+        <BackToList inverse />
       </div>
       <div className="mx-auto max-w-[90rem] px-4 pt-5 pb-8 sm:px-6 lg:px-10 sm:pt-8 sm:pb-10">
-        <div
-          className={`grid gap-6 ${home ? 'lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-end lg:gap-10' : ''}`}
-        >
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-end lg:gap-10">
           {/* The name stands on the table's white edge line; in tenis de mesa the ball
               crosses the page bouncing on it. */}
           <div className="relative overflow-hidden border-b-2 border-white/70 pb-4">
@@ -429,7 +482,7 @@ export function PortalLayout() {
 /** How many tables are playing, on the «En vivo» tab. */
 function LiveCount({ count }: { count: number }) {
   return (
-    <span className="grid h-4 min-w-4 place-items-center rounded-full bg-court-ball-deep px-1 text-[10px] leading-none font-bold text-white tabular-nums">
+    <span className="grid h-5 min-w-5 place-items-center rounded-full bg-court-ball-deep px-1 text-xs leading-none font-bold text-white tabular-nums">
       {count}
     </span>
   );

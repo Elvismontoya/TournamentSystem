@@ -50,7 +50,7 @@ function SearchField({
         }}
         placeholder={compact ? 'Busca tu nombre o Nr.' : 'Nombre o Nr.'}
         autoComplete="off"
-        className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-court-muted"
+        className="min-w-0 flex-1 bg-transparent text-base outline-none [&::-webkit-search-cancel-button]:appearance-none placeholder:text-court-muted"
       />
       {query !== '' && (
         <button

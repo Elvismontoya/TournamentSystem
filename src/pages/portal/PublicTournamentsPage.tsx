@@ -217,7 +217,7 @@ export function PublicTournamentsPage() {
                 change('q', event.target.value);
               }}
               placeholder="Nombre del torneo o ciudad"
-              className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-court-muted"
+              className="min-w-0 flex-1 bg-transparent text-base outline-none [&::-webkit-search-cancel-button]:appearance-none placeholder:text-court-muted"
             />
             {query !== '' && (
               <button

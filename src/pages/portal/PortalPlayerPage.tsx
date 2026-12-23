@@ -98,8 +98,11 @@ export function PortalPlayerPage() {
                     to={groupLink(code, competition.name, groupIndex)}
                     className="flex items-center gap-3 px-4 py-3 hover:bg-court-raise active:bg-court-raise"
                   >
-                    <span className="font-poster text-2xl text-court-ink tabular-nums">
-                      {row.position}.º
+                    <span className="flex w-12 shrink-0 flex-col items-center gap-0.5">
+                      <span className="text-xs leading-tight text-court-muted">Puesto</span>
+                      <span className="font-poster text-2xl leading-none text-court-ink tabular-nums">
+                        {row.position}
+                      </span>
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block font-semibold">

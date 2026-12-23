@@ -1,6 +1,7 @@
 import type { CategoryView } from '../../api/types.ts';
 import { SegmentedIndicator } from '../../components/ui/SegmentedIndicator.tsx';
 import { categoryLabel as chipLabel, MODALITY_LABEL, MODALITY_ORDER } from './format.ts';
+import { filterChip } from './filterChip.ts';
 import { useCenterChosen } from './useCenterChosen.ts';
 
 /**
@@ -76,11 +77,7 @@ export function CompetitionBar({
               onClick={() => {
                 onChoose(competition.name);
               }}
-              className={`shrink-0 snap-start rounded-xl border px-3.5 py-2 text-sm font-semibold transition active:scale-[0.97] ${
-                chosen
-                  ? 'border-court-ink bg-court-ink text-court-bg'
-                  : 'border-court-line bg-court-surface text-court-ink hover:border-court-blue/60'
-              }`}
+              className={`snap-start ${filterChip(chosen)}`}
             >
               {chipLabel(competition)}
             </button>

@@ -21,7 +21,7 @@ export function ScoreTile({
 }: {
   value: number | string;
   tone?: 'blue' | 'ball' | 'light' | 'win';
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md';
   /** What the number is, for screen readers ("Sets", "Puntos"). */
   label?: string;
   live?: boolean;
@@ -36,7 +36,6 @@ export function ScoreTile({
   const sizes = {
     sm: 'h-7 min-w-7 px-1 text-base',
     md: 'h-10 min-w-10 px-1.5 text-2xl',
-    lg: 'h-14 min-w-14 px-2 text-4xl',
   };
   return (
     <span
@@ -170,28 +169,74 @@ export function PortalEmpty({
   );
 }
 
-/** A side's name, and its league's code after it. */
+/**
+ * The light behind one side of a live scoreboard (useBoardSide gives its counters): the winner's
+ * fill, sweeping in when the match ends in front of you, and a flash each time the side wins a
+ * point. `place`: where the layers sit (position and corners); `winTone`: the winner's fill.
+ */
+export function SideGlow({
+  won,
+  ended,
+  scored,
+  place = 'inset-y-0 -inset-x-3 rounded-xl',
+  winTone = 'bg-court-win-soft',
+}: {
+  won: boolean;
+  ended: number;
+  scored: number;
+  place?: string;
+  winTone?: string;
+}) {
+  return (
+    <>
+      {won && (
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute -z-20 ${place} ${winTone} ${ended > 0 ? 'win-sweep' : ''}`}
+        />
+      )}
+      {scored > 0 && (
+        <span
+          key={scored}
+          aria-hidden="true"
+          className={`point-flash pointer-events-none absolute -z-10 ${place}`}
+        />
+      )}
+    </>
+  );
+}
+
+/**
+ * A side's name, and its league's code after it (`stacked`: under it, and the name wraps
+ * instead of being cut, for narrow columns and long doubles).
+ */
 export function SideName({
   name,
   code,
   strong = false,
   muted = false,
+  stacked = false,
 }: {
   name: string;
   code: string | null;
   strong?: boolean;
   muted?: boolean;
+  stacked?: boolean;
 }) {
   return (
-    <span className="flex min-w-0 items-baseline gap-1.5">
+    <span
+      className={stacked ? 'flex min-w-0 flex-col gap-0.5' : 'flex min-w-0 items-baseline gap-1.5'}
+    >
       <span
-        className={`truncate ${strong ? 'font-semibold text-court-ink' : ''} ${
-          muted ? 'text-court-muted' : 'text-court-ink'
-        }`}
+        className={`${stacked ? 'text-pretty break-words' : 'truncate'} ${
+          strong ? 'font-semibold text-court-ink' : ''
+        } ${muted ? 'text-court-muted' : 'text-court-ink'}`}
       >
         {name}
       </span>
-      {code && <span className="shrink-0 text-xs text-court-muted">{code}</span>}
+      {code && (
+        <span className={`${stacked ? '' : 'shrink-0 '}text-xs text-court-muted`}>{code}</span>
+      )}
     </span>
   );
 }

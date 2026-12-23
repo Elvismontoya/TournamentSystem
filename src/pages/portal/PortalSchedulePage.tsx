@@ -10,6 +10,9 @@ import { byWhen, tournamentMatches } from '../../features/portal/matches.ts';
 import { MatchRow } from '../../features/portal/MatchRow.tsx';
 import { ROW_CARD, ROW_COLUMNS } from '../../features/portal/rowColumns.ts';
 import { PortalEmpty } from '../../features/portal/PortalParts.tsx';
+import { ScheduleGrid } from '../../features/portal/ScheduleGrid.tsx';
+import { timeSlots } from '../../features/portal/scheduleSlots.ts';
+import { filterChip } from '../../features/portal/filterChip.ts';
 import { useCenterChosen } from '../../features/portal/useCenterChosen.ts';
 import { usePortal } from '../../features/portal/usePortal.ts';
 
@@ -28,8 +31,9 @@ const dayTab = (iso: string) => {
 
 /**
  * Programación of a tournament's public page: the program, day by day (today first, when the
- * tournament is on), each match at its time and table with how it is going; for one modality
- * and then one of its categories, or only what is still to play.
+ * tournament is on), by time (its hour big, «Ahora» while one of its matches is on air), each
+ * match at its table with how it is going; on a wide screen, a grid of times by tables. For one
+ * modality and then one of its categories, or only what is still to play.
  */
 export function PortalSchedulePage() {
   const { competitions, liveTables } = usePortal();
@@ -113,11 +117,7 @@ export function PortalSchedulePage() {
                 onClick={() => {
                   setChosenDay(entry);
                 }}
-                className={`shrink-0 rounded-xl px-3.5 py-2 text-sm font-semibold transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-35 disabled:active:scale-100 ${
-                  entry === day
-                    ? 'bg-court-ink text-court-bg'
-                    : 'bg-court-surface text-court-ink ring-1 ring-court-line enabled:hover:ring-court-blue/60'
-                }`}
+                className={filterChip(entry === day)}
               >
                 {entry === NO_DAY ? 'Sin día' : dayTab(entry)}
                 {entry === now && (
@@ -189,14 +189,44 @@ export function PortalSchedulePage() {
           title={pendingOnly ? 'No queda nada por jugar este día' : 'No hay partidos este día'}
         />
       ) : (
-        // Two columns on a wide screen: a row doesn't stretch across the whole page.
-        <div className={ROW_CARD}>
-          <ul className={ROW_COLUMNS}>
-            {shown.map((match) => (
-              <MatchRow key={match.key} match={match} table={liveTables.get(match.key)} />
+        <>
+          {/* Up to a wide screen: hour by hour, its matches under it (two columns from lg). */}
+          <div className="flex flex-col gap-6 xl:hidden">
+            {timeSlots(shown, liveTables).map((slot) => (
+              <section key={slot.time ?? 'sin-hora'} className="flex flex-col gap-2.5">
+                <div className="flex items-center gap-3">
+                  <h2
+                    className={`font-poster leading-none text-court-ink tabular-nums ${
+                      slot.time ? 'text-3xl' : 'text-xl'
+                    }`}
+                  >
+                    {slot.time ?? 'Sin hora'}
+                  </h2>
+                  {slot.live && (
+                    <span className="rounded-full bg-court-ball-deep px-2.5 py-0.5 text-xs font-semibold text-white">
+                      Ahora
+                    </span>
+                  )}
+                </div>
+                <div className={ROW_CARD}>
+                  <ul className={ROW_COLUMNS}>
+                    {slot.matches.map((match) => (
+                      <MatchRow
+                        key={match.key}
+                        match={match}
+                        table={liveTables.get(match.key)}
+                        lead="table"
+                      />
+                    ))}
+                  </ul>
+                </div>
+              </section>
             ))}
-          </ul>
-        </div>
+          </div>
+          <div className="hidden min-w-0 xl:block">
+            <ScheduleGrid matches={shown} />
+          </div>
+        </>
       )}
     </div>
   );

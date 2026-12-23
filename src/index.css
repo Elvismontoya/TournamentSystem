@@ -97,6 +97,9 @@
   --color-court-ball: #ff6b1a;
   /* The ball's orange dark enough to carry white text (5.2:1). */
   --color-court-ball-deep: #c2410c;
+  /* YouTube's red, dark enough to carry white text (5:1), and its hover. */
+  --color-court-youtube: #e00000;
+  --color-court-youtube-deep: #b80000;
   --color-court-win: #15803d;
   --color-court-win-text: #4ade80;
   --color-court-win-soft: #0f2a1e;

@@ -1,5 +1,5 @@
-import { ChevronDown, LayoutGrid, Network, Trophy } from 'lucide-react';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { ChevronDown, LayoutGrid, Network } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { publicPath } from '../../api/public.ts';
 import {
@@ -15,26 +15,15 @@ import { scheduleText, setsText, sideOf } from '../../features/portal/format.ts'
 import { matchPath, scrollToSpot } from '../../features/portal/links.ts';
 import {
   CardMarks,
-  LiveMark,
   PortalEmpty,
   PortalSection,
   ScoreTile,
   SideName,
 } from '../../features/portal/PortalParts.tsx';
+import { PortalTrophy } from '../../features/portal/PortalTrophy.tsx';
+import { filterChip } from '../../features/portal/filterChip.ts';
 import { useCenterChosen } from '../../features/portal/useCenterChosen.ts';
 import { useCompetition, usePortal } from '../../features/portal/usePortal.ts';
-
-// three.js is big: the trophy loads apart, only where there is a champion.
-const TrophyScene = lazy(() => import('../../features/knockout/TrophyScene.tsx'));
-
-/** The trophy's place while it loads: a cup on the ball. */
-function TrophyMark() {
-  return (
-    <span className="grid size-12 place-items-center rounded-full bg-court-ball">
-      <Trophy className="size-6" aria-hidden="true" />
-    </span>
-  );
-}
 
 /** One side of a bracket match: who (or a bye, or not known yet), their cards and the sets they won. */
 function EntrantRow({
@@ -44,6 +33,7 @@ function EntrantRow({
   started,
   winner,
   loser,
+  live,
 }: {
   entrant: Entrant;
   cards: MatchCard[];
@@ -51,10 +41,14 @@ function EntrantRow({
   started: boolean;
   winner: boolean;
   loser: boolean;
+  /** On air: on the table's blue (no winner yet). */
+  live: boolean;
 }) {
   return (
     <div
-      className={`flex min-h-11 items-center gap-2 px-3 py-2 text-sm ${winner ? 'bg-court-win-soft' : ''}`}
+      className={`flex min-h-11 items-center gap-2 px-3 py-2 text-sm ${
+        winner && !live ? 'bg-court-win-soft' : ''
+      }`}
     >
       <span className="flex min-w-0 flex-1 items-center gap-1.5">
         {entrant.kind === 'player' ? (
@@ -72,8 +66,10 @@ function EntrantRow({
 }
 
 /**
- * A match of the bracket: its two sides, and its sets, schedule or table on air. A played one
- * (both sides known) opens the match's own page; the one opened by a link is marked.
+ * A match of the bracket: over its two sides, how it is (the table on air, its sets, or when
+ * and where); on air, in the table's blue. A bye is a low card of one line: who goes on without
+ * playing (their name where the other cards have theirs). A played one (both sides known) opens the match's own page; the one opened by a link
+ * is marked.
  */
 function BracketMatch({
   match,
@@ -98,11 +94,49 @@ function BracketMatch({
   const goesOn = (side: 0 | 1) =>
     winner === side || (passes && match.entrants[side].kind === 'player');
   const detail = setsText(match.result, summary) ?? scheduleText(match.schedule);
+  const live = table !== undefined;
+  const bye = passes ? match.entrants.find((entrant) => entrant.kind === 'player') : undefined;
+  const frame = `flex flex-col overflow-hidden rounded-xl border ${
+    marked
+      ? 'border-court-ball bg-court-surface ring-2 ring-court-ball/40'
+      : live
+        ? 'border-court-blue bg-linear-to-b from-court-blue to-court-deep text-white'
+        : 'court-card'
+  }`;
+  if (bye?.kind === 'player') {
+    return (
+      <div data-spot={matchKey} className={frame}>
+        <div className="flex min-h-11 items-center gap-2 px-3 py-2 text-sm">
+          <span className="flex min-w-0 flex-1 items-center gap-1.5">
+            <SideName {...sideOf(bye.player)} strong />
+          </span>
+          <span className="shrink-0 text-xs text-court-muted">Pasa directo</span>
+        </div>
+      </div>
+    );
+  }
   const body = (
     <>
       {title && (
         <p className="border-b border-court-line px-3 py-1.5 text-xs font-semibold text-court-muted">
           {title}
+        </p>
+      )}
+      {/* How it is, over the names (nothing when there is nothing to say yet). */}
+      {(live || detail) && (
+        <p
+          className={`flex items-center gap-1.5 px-3 pt-2 text-xs ${
+            live ? 'font-semibold text-white' : 'text-court-muted'
+          }`}
+        >
+          {live ? (
+            <>
+              <span className="live-blink size-1.5 shrink-0 rounded-full bg-white" />
+              En vivo · Mesa {table}
+            </>
+          ) : (
+            detail
+          )}
         </p>
       )}
       <EntrantRow
@@ -112,8 +146,9 @@ function BracketMatch({
         started={summary.started}
         winner={goesOn(0)}
         loser={winner === 1}
+        live={live}
       />
-      <div className="h-px bg-court-line" />
+      <div className={`h-px ${live ? 'bg-white/20' : 'bg-court-line'}`} />
       <EntrantRow
         entrant={match.entrants[1]}
         cards={match.cards[1].map(({ card }) => card)}
@@ -121,21 +156,10 @@ function BracketMatch({
         started={summary.started}
         winner={goesOn(1)}
         loser={winner === 0}
+        live={live}
       />
-      {/* Always there (empty if nothing to say): every match of the bracket is as tall, so the
-          lines between rounds meet them in the middle. */}
-      <div className="flex min-h-8 items-center border-t border-court-line px-3 py-1 text-xs text-court-muted">
-        {table === undefined ? (
-          (detail ?? '\u00a0')
-        ) : (
-          <LiveMark text={`En vivo · Mesa ${String(table)}`} />
-        )}
-      </div>
     </>
   );
-  const frame = `flex flex-col overflow-hidden rounded-xl border ${
-    marked ? 'border-court-ball bg-court-surface ring-2 ring-court-ball/40' : 'court-card'
-  }`;
   return to === null ? (
     <div data-spot={matchKey} className={frame}>
       {body}
@@ -144,7 +168,7 @@ function BracketMatch({
     <Link
       to={to}
       data-spot={matchKey}
-      className={`${frame} transition hover:border-court-blue/50 active:scale-[0.98] focus-visible:border-court-blue`}
+      className={`${frame} transition hover:border-court-accent/60 active:scale-[0.98] focus-visible:border-court-blue`}
     >
       {body}
     </Link>
@@ -163,6 +187,7 @@ const MEDALS: Partial<Record<number, string>> = {
 
 /** The final ranking: each place (shared ones "5 a 8", the podium with its medal) and how far they went. */
 function Ranking({ ranking }: { ranking: RankingEntry[] }) {
+  // Each name whole, its league under it (a phone has no room for both on one line).
   // The first places; the rest on request (a big competition ranks dozens).
   const [all, setAll] = useState(false);
   const shown = all ? ranking : ranking.filter((entry) => entry.position <= RANKING_SHOWN);
@@ -184,7 +209,7 @@ function Ranking({ ranking }: { ranking: RankingEntry[] }) {
               </span>
             </span>
             <span className="min-w-0 flex-1">
-              <SideName {...sideOf(entry.player)} strong={entry.position === 1} />
+              <SideName {...sideOf(entry.player)} strong={entry.position === 1} stacked />
             </span>
             <span className="shrink-0 text-xs text-court-muted">{entry.reached}</span>
           </li>
@@ -294,11 +319,7 @@ function Bracket({
             onClick={() => {
               setChosen({ competition: competition.name, round: tab.id });
             }}
-            className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-semibold transition active:scale-[0.97] ${
-              selected === tab.id
-                ? 'bg-court-ink text-court-bg'
-                : 'bg-court-surface text-court-muted ring-1 ring-court-line'
-            }`}
+            className={filterChip(selected === tab.id)}
           >
             {tab.label}
           </button>
@@ -324,24 +345,51 @@ function Bracket({
                 <h3 className="hidden pb-1.5 text-sm font-semibold text-court-muted lg:block">
                   {matches[0]?.roundName}
                 </h3>
-                <div className="flex flex-1 flex-col">
-                  {pairs.map((pair) => (
-                    <div
-                      key={pair[0]?.index}
-                      className={`relative flex flex-1 flex-col justify-around ${
-                        pair.length === 2 ? 'bracket-pair' : ''
-                      }`}
-                    >
-                      {pair.map((match) => (
+                <div className="flex flex-1 flex-col max-lg:gap-5">
+                  {pairs.map((pair, at) => {
+                    // Where the pair meets: the next round's match (on a phone, under it).
+                    const next = last ? undefined : rounds[index + 1]?.[at];
+                    const meet = next && [
+                      rounds[index + 1].length > 1
+                        ? `${next.roundName} ${String(at + 1)}`
+                        : next.roundName,
+                      scheduleText(next.schedule),
+                    ];
+                    return (
+                      <div key={pair[0]?.index} className="flex flex-1 flex-col">
+                        {/* Each match in an exact half of the pair, centred in it: the lines
+                            between rounds (index.css, bracket-*) meet them in the middle,
+                            whatever each card's height. */}
                         <div
-                          key={match.index}
-                          className={`py-1.5 ${index > 0 ? 'bracket-in' : ''}`}
+                          className={`relative flex flex-1 flex-col ${
+                            pair.length === 2 ? 'bracket-pair max-lg:pr-4' : ''
+                          }`}
                         >
-                          <BracketMatch {...matchProps(match)} />
+                          {pair.length === 2 && (
+                            <span
+                              aria-hidden="true"
+                              className="absolute top-1/4 right-0 bottom-1/4 w-3 rounded-r-lg border-2 border-l-0 border-court-line lg:hidden"
+                            />
+                          )}
+                          {pair.map((match) => (
+                            <div
+                              key={match.index}
+                              className={`flex flex-1 flex-col justify-center py-1.5 lg:min-h-34 ${
+                                index > 0 ? 'bracket-in' : ''
+                              }`}
+                            >
+                              <BracketMatch {...matchProps(match)} />
+                            </div>
+                          ))}
                         </div>
-                      ))}
-                    </div>
-                  ))}
+                        {meet && pair.length === 2 && (
+                          <p className="text-sm text-court-muted lg:hidden">
+                            Se cruzan en {meet.filter(Boolean).join(' · ')}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             );
@@ -429,14 +477,12 @@ export function PortalBracketPage() {
             aria-hidden="true"
             className="absolute -top-10 -left-10 -z-10 size-44 rounded-full bg-[radial-gradient(circle,rgb(242_97_12/0.35),transparent_70%)] blur-xl"
           />
-          <span className="relative grid size-20 shrink-0 place-items-center sm:size-24">
-            <Suspense fallback={<TrophyMark />}>
-              <TrophyScene className="absolute inset-0" />
-            </Suspense>
+          <span className="relative block size-20 shrink-0 sm:size-24">
+            <PortalTrophy className="absolute inset-0 size-full" />
           </span>
           <span className="min-w-0">
             <span className="block text-xs text-white/75">Campeón</span>
-            <span className="block truncate font-poster text-2xl tracking-normal uppercase sm:text-3xl sm:tracking-tight">
+            <span className="block font-poster text-2xl leading-tight tracking-normal text-balance break-words uppercase sm:text-3xl sm:tracking-tight">
               {champion.name}
             </span>
             {champion.code && <span className="block text-xs text-white/75">{champion.code}</span>}

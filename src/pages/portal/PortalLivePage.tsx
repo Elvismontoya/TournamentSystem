@@ -7,7 +7,8 @@ import { usePortal } from '../../features/portal/usePortal.ts';
 /**
  * En vivo of a tournament's public page: every table with a live scoreboard, the ones playing
  * first, each one following its match point by point, with its video on YouTube when it has one.
- * When a table starts or ends, the cards glide to their new order.
+ * When a table starts or ends, the cards glide to their new order. One table takes the whole
+ * width; more share it (two a row, three on a wide screen).
  */
 export function PortalLivePage() {
   const { boards } = usePortal();
@@ -29,7 +30,12 @@ export function PortalLivePage() {
   }
   return (
     <PortalSection title="Mesas">
-      <div ref={grid} className="relative grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+      <div
+        ref={grid}
+        className={`relative grid gap-4 ${boards.length > 1 ? 'md:grid-cols-2' : ''} ${
+          boards.length > 2 ? '2xl:grid-cols-3' : ''
+        }`}
+      >
         {sorted.map((board) => (
           <LiveTableCard key={board.table} board={board} />
         ))}
