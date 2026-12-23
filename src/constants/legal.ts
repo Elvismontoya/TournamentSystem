@@ -15,7 +15,7 @@ export const LEGAL_OWNER = {
   address: '[Dirección]',
   city: '[Ciudad]',
   /** Where the requests about data, refunds and complaints are sent. */
-  email: '[correo de contacto]',
+  email: 'deportivostorneos@gmail.com',
   phone: '[Teléfono]',
 } as const;
 
