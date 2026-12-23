@@ -118,18 +118,29 @@ export function usePortalData(code: string): PortalState {
 export const usePortal = () => useOutletContext<Portal>();
 
 /**
- * The competition shown in Grupos and Llaves: the one in the address (`?c=`, kept when moving
- * between tabs), else the first one. Choosing another one drops the group or match opened
- * (`?g=`, `?m=`).
+ * The competition shown in Grupos and Llaves, among those the tab has (`offered`: Grupos leaves
+ * out the ones without groups, Llaves the ones without a bracket): the one in the address
+ * (`?c=`, kept when moving between tabs), else one of the same category, else the first one.
+ * Choosing another one drops the group or match opened (`?g=`, `?m=`).
  */
-export function useCompetition(portal: Portal): {
+export function useCompetition(
+  portal: Portal,
+  offered: (competition: CategoryView) => boolean = () => true,
+): {
   competition: CategoryView | null;
+  /** The competitions the tab has. */
+  competitions: CategoryView[];
   choose: (name: string) => void;
 } {
   const [params, setParams] = useSearchParams();
   const wanted = params.get('c');
+  const competitions = portal.competitions.filter(offered);
+  const asked = portal.competitions.find((entry) => entry.name === wanted);
   const competition =
-    portal.competitions.find((entry) => entry.name === wanted) ?? portal.competitions.at(0) ?? null;
+    competitions.find((entry) => entry === asked) ??
+    competitions.find((entry) => entry.category === asked?.category) ??
+    competitions.at(0) ??
+    null;
   const choose = (name: string) => {
     const next = new URLSearchParams(params);
     next.set('c', name);
@@ -138,5 +149,5 @@ export function useCompetition(portal: Portal): {
     next.delete('m');
     setParams(next, { replace: true, preventScrollReset: true });
   };
-  return { competition, choose };
+  return { competition, competitions, choose };
 }

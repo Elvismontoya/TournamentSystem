@@ -268,12 +268,15 @@ function GroupCard({
 /**
  * Grupos of a tournament's public page: the competition chosen, and each of its groups with
  * its table and matches (by rounds in «Grupos sucesivos»). Doubles (and teams sent straight to
- * the bracket) have no groups: they point to the bracket. A link to a group (`?g=`) scrolls to
+ * the bracket) have no groups: they aren't offered here. A link to a group (`?g=`) scrolls to
  * it, marked and with its matches open.
  */
 export function PortalGroupsPage() {
   const portal = usePortal();
-  const { competition, choose } = useCompetition(portal);
+  const { competition, competitions, choose } = useCompetition(
+    portal,
+    (entry) => !isDirectKnockout(entry) && !entry.direct,
+  );
   const [params] = useSearchParams();
   const wanted = params.get('g');
   const opened = wanted === null ? null : Number(wanted);
@@ -282,7 +285,23 @@ export function PortalGroupsPage() {
     if (opened !== null && competitionName !== undefined) scrollToSpot(`grupo-${String(opened)}`);
   }, [opened, competitionName]);
   if (!competition) {
-    return <PortalEmpty icon={LayoutGrid} title="Todavía no hay competencias" />;
+    if (portal.competitions.length === 0) {
+      return <PortalEmpty icon={LayoutGrid} title="Todavía no hay competencias" />;
+    }
+    return (
+      <PortalEmpty
+        icon={Network}
+        title="Este torneo no tiene grupos"
+        text="Sus competencias se juegan directo en las llaves."
+      >
+        <Link
+          to={`${publicPath(portal.code)}/llaves`}
+          className="rounded-full bg-court-blue px-4 py-2 text-sm font-semibold text-white hover:bg-court-blue/85 transition active:scale-[0.97]"
+        >
+          Ver las llaves
+        </Link>
+      </PortalEmpty>
+    );
   }
 
   const stage = competition.groupStage;
@@ -309,29 +328,7 @@ export function PortalGroupsPage() {
   );
 
   let body;
-  if (isDirectKnockout(competition) || competition.direct) {
-    body = (
-      <PortalEmpty
-        icon={Network}
-        title="Esta competencia no tiene grupos"
-        text={
-          competition.modality === 'Equipos'
-            ? 'Los equipos juegan directo en las llaves.'
-            : 'Las parejas juegan directo en las llaves.'
-        }
-      >
-        <Link
-          to={{
-            pathname: `${publicPath(portal.code)}/llaves`,
-            search: `?c=${encodeURIComponent(competition.name)}`,
-          }}
-          className="rounded-full bg-court-blue px-4 py-2 text-sm font-semibold text-white hover:bg-court-blue/85 transition active:scale-[0.97]"
-        >
-          Ver las llaves
-        </Link>
-      </PortalEmpty>
-    );
-  } else if (!stage) {
+  if (!stage) {
     body = (
       <PortalEmpty
         icon={LayoutGrid}
@@ -358,7 +355,7 @@ export function PortalGroupsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <CompetitionBar competitions={portal.competitions} current={competition} onChoose={choose} />
+      <CompetitionBar competitions={competitions} current={competition} onChoose={choose} />
       {body}
     </div>
   );

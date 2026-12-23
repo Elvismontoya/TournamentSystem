@@ -368,33 +368,34 @@ function Bracket({
  */
 export function PortalBracketPage() {
   const portal = usePortal();
-  const { competition, choose } = useCompetition(portal);
+  // Those decided in groups alone (one group, «Grupos sucesivos») have no bracket.
+  const { competition, competitions, choose } = useCompetition(
+    portal,
+    (entry) => !groupsOnly(entry),
+  );
   const [params] = useSearchParams();
   if (!competition) {
-    return <PortalEmpty icon={Network} title="Todavía no hay competencias" />;
-  }
-  const groupsTab = {
-    pathname: `${publicPath(portal.code)}/grupos`,
-    search: `?c=${encodeURIComponent(competition.name)}`,
-  };
-
-  let body;
-  if (groupsOnly(competition)) {
-    body = (
+    if (portal.competitions.length === 0) {
+      return <PortalEmpty icon={Network} title="Todavía no hay competencias" />;
+    }
+    return (
       <PortalEmpty
         icon={LayoutGrid}
-        title="Esta competencia se define en grupos"
-        text="No tiene llaves: la tabla del grupo final da las posiciones."
+        title="Este torneo no tiene llaves"
+        text="Sus competencias se definen en grupos: la tabla da las posiciones."
       >
         <Link
-          to={groupsTab}
+          to={`${publicPath(portal.code)}/grupos`}
           className="rounded-full bg-court-blue px-4 py-2 text-sm font-semibold text-white hover:bg-court-blue/85 transition active:scale-[0.97]"
         >
           Ver los grupos
         </Link>
       </PortalEmpty>
     );
-  } else if (!competition.knockout) {
+  }
+
+  let body;
+  if (!competition.knockout) {
     body = (
       <PortalEmpty
         icon={Network}
@@ -420,7 +421,7 @@ export function PortalBracketPage() {
   const champion = competition.champion ? sideOf(competition.champion) : null;
   return (
     <div className="flex flex-col gap-5">
-      <CompetitionBar competitions={portal.competitions} current={competition} onChoose={choose} />
+      <CompetitionBar competitions={competitions} current={competition} onChoose={choose} />
       {champion && (
         <div className="relative isolate flex items-center gap-3 overflow-hidden rounded-2xl bg-court-deep py-2 pr-5 pl-2 text-white sm:gap-4">
           {/* A warm light behind the trophy. */}
