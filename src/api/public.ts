@@ -29,7 +29,7 @@ export interface PublicListing {
 }
 
 /** The tournament as the public page gets it: everything but what only the organizer sees. */
-export type PublicTournament = Omit<TournamentData, 'ownerId'>;
+export type PublicTournament = Omit<TournamentData, 'ownerId' | 'id'>;
 
 const linkPath = (slug: string) => `/torneos/${encodeURIComponent(slug)}/publico`;
 const pagePath = (code: string) => `/publico/${encodeURIComponent(code)}`;
