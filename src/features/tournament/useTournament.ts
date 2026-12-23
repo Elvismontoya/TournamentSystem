@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../api/client.ts';
 import { useAuth } from '../auth/authContext.ts';
+import { canOrganize } from '../../api/auth.ts';
 import { tournamentsApi } from '../../api/tournaments.ts';
 import {
   categoriesOf,
@@ -43,10 +44,16 @@ export interface Tournament {
   /** Everything the API returned: every competition (e.g. for the tournament report). */
   data: TournamentData;
   /**
-   * The logged-in organizer owns it: only then the sections show their editing tools (anyone
-   * else sees the tournament read-only; the API refuses their changes anyway).
+   * The logged-in organizer owns it, with an active subscription (or is the superuser): only
+   * then the sections show their editing tools (anyone else sees the tournament read-only; the
+   * API refuses their changes anyway).
    */
   canEdit: boolean;
+  /**
+   * The logged-in account owns it but its subscription isn't active: it sees its tournament
+   * (and its public page stays), but can't change it until it subscribes again.
+   */
+  readOnly: boolean;
   /**
    * Competitions (a category in a division) with registered players, each with how many: each
    * one plays apart. While nobody is registered, all of them.
@@ -578,7 +585,10 @@ export function useTournament(
     tournament: {
       view: viewOf(data, category),
       data,
-      canEdit: user !== null && user.id === data.ownerId,
+      canEdit:
+        user !== null &&
+        (user.role === 'superusuario' || (user.id === data.ownerId && canOrganize(user))),
+      readOnly: user !== null && user.id === data.ownerId && !canOrganize(user),
       competitions: offered,
       selectCategory: (competition) => {
         setChosen(competition);

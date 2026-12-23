@@ -1,4 +1,5 @@
 import {
+  BadgeCheck,
   CheckCircle2,
   KeyRound,
   LogIn,
@@ -10,7 +11,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
-import { profileApi, type Profile, type ProfileSummary } from '../../api/auth.ts';
+import { profileApi, type Profile, type ProfileSummary, type User } from '../../api/auth.ts';
 import { ApiError } from '../../api/client.ts';
 import { useToast } from '../../components/toast/toastContext.ts';
 import { Button } from '../../components/ui/Button.tsx';
@@ -23,6 +24,8 @@ import { PhotoBanner } from '../../components/ui/PhotoBanner.tsx';
 import { photo } from '../../components/ui/photos.ts';
 import { useAuth } from '../../features/auth/authContext.ts';
 import { initials } from '../../features/auth/initials.ts';
+import { PLAN_LABEL, ROLE_LABEL, subscriptionEnd } from '../../features/auth/roles.ts';
+import { Badge } from '../../components/ui/Badge.tsx';
 import { useFormProblem } from '../../features/tournament/useFormProblem.ts';
 import type { AppLayoutContext } from '../../layouts/AppLayout.tsx';
 import { ContactEmail } from '../legal/LegalDocument.tsx';
@@ -358,6 +361,42 @@ function SessionsCard({ sessions, onClosed }: { sessions: number; onClosed: () =
   );
 }
 
+/** The account's role and subscription: its plan and until when, or how to get one. */
+function SubscriptionCard({ account, onSubscribe }: { account: User; onSubscribe: () => void }) {
+  const { role, subscription } = account;
+  let text: string;
+  if (role === 'superusuario') {
+    text = 'Administras la plataforma: creas torneos y activas las suscripciones de las cuentas.';
+  } else if (subscription) {
+    text = `Plan ${PLAN_LABEL[subscription.plan].toLowerCase()}. ${subscriptionEnd(subscription)}. Puedes crear y administrar tus torneos.`;
+  } else {
+    text =
+      'No tienes una suscripción activa: ves resultados y llevas las transmisiones que te compartan. Tus torneos, si los tienes, quedan en solo lectura.';
+  }
+  return (
+    <Card className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex min-w-0 flex-1 items-start gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-500/15 text-primary-200">
+          <BadgeCheck className="size-5" aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="font-display text-base font-semibold text-white">Suscripción</h2>
+            <Badge tone={role === 'visor' ? 'neutral' : 'primary'}>{ROLE_LABEL[role]}</Badge>
+          </div>
+          <p className="mt-1 text-sm leading-relaxed text-neutral-400">{text}</p>
+        </div>
+      </div>
+      {role === 'superusuario' && (
+        <Link to="/admin" className="text-sm font-medium text-primary-300 hover:text-primary-200">
+          Ir a administración →
+        </Link>
+      )}
+      {role === 'visor' && <Button onClick={onSubscribe}>Activar suscripción</Button>}
+    </Card>
+  );
+}
+
 /** Their data: where to ask to see it, correct it or delete the account (Ley 1581 de 2012). */
 function DataCard() {
   return (
@@ -387,7 +426,8 @@ type State =
   | { status: 'ready'; profile: Profile };
 
 function ProfileContent() {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
+  const { openPlans } = useOutletContext<AppLayoutContext>();
   const [state, setState] = useState<State>({ status: 'loading' });
   // Bumped to load the profile again (sessions closed, password changed).
   const [version, setVersion] = useState(0);
@@ -399,7 +439,10 @@ function ProfileContent() {
     let active = true;
     profileApi.get().then(
       (profile) => {
-        if (active) setState({ status: 'ready', profile });
+        if (!active) return;
+        setState({ status: 'ready', profile });
+        // Its role may have changed since the page loaded (a subscription activated or ended).
+        updateUser(profile.user);
       },
       (failure: unknown) => {
         if (active) {
@@ -413,7 +456,7 @@ function ProfileContent() {
     return () => {
       active = false;
     };
-  }, [version]);
+  }, [version, updateUser]);
 
   const name = user?.name ?? '';
   return (
@@ -455,6 +498,7 @@ function ProfileContent() {
                 Ver mis torneos →
               </Link>
             </div>
+            <SubscriptionCard account={state.profile.user} onSubscribe={openPlans} />
             <div className="grid items-start gap-6 lg:grid-cols-2 lg:gap-8">
               <AccountCard profile={state.profile} />
               <PasswordCard onChanged={reload} />

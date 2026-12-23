@@ -2,11 +2,41 @@
 // confirming the email and choosing a new password.
 import { request } from './client.ts';
 
+/**
+ * What an account can do: every new one is a «visor» (it sees, and runs the broadcasts shared
+ * with it); with an active subscription, an «organizador» (it creates and changes its
+ * tournaments); the «superusuario» runs the platform.
+ */
+export type Role = 'visor' | 'organizador' | 'superusuario';
+
+/** A subscription's plan («sin_vencimiento»: never ends). */
+export type SubscriptionPlan = 'mensual' | 'anual' | 'sin_vencimiento';
+
+export interface Subscription {
+  plan: SubscriptionPlan;
+  /** ISO dates; `until` is null for one that never ends. */
+  since: string;
+  until: string | null;
+  /** Given at the start, activated by hand, or paid. */
+  origin: 'inicial' | 'manual' | 'pasarela';
+}
+
 export interface User {
   id: string;
   name: string;
   email: string;
+  role: Role;
+  /** The active subscription (null: none, or it ended). */
+  subscription: Subscription | null;
 }
+
+/** Whether the account can create tournaments (and change its own). */
+export const canOrganize = (user: Pick<User, 'role'>): boolean => user.role !== 'visor';
+
+/** Error code of an account that needs a subscription to create tournaments. */
+export const NO_SUBSCRIPTION = 'sin-suscripcion';
+/** Error code of a change to a tournament whose owner's subscription ended. */
+export const READ_ONLY = 'solo-lectura';
 
 export interface Session {
   token: string;

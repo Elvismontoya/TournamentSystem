@@ -42,6 +42,16 @@ export const router = createBrowserRouter([
           (module) => module.ProfilePage,
         ),
       },
+      // The superuser's panel: every account (and its subscription, activated by hand) and
+      // every tournament. Anyone else sees «Página no encontrada».
+      {
+        path: 'admin',
+        handle: { title: 'Administración' },
+        lazy: page(
+          () => import('./pages/admin/AdminPage.tsx'),
+          (module) => module.AdminPage,
+        ),
+      },
       // Transmisión: the tournaments shared with the account to run their live scoreboards,
       // the link that joins one, and its scoreboards.
       {

@@ -145,6 +145,11 @@ export interface SavedResult {
 export interface BroadcastView {
   tournament: string;
   role: 'organizer' | 'broadcaster';
+  /**
+   * The organizer's subscription isn't active: the broadcast is seen, not changed (missing on
+   * an older server).
+   */
+  readOnly?: boolean;
   tables: number;
   /** The tables with a scoreboard, in order. */
   boards: BoardView[];

@@ -160,7 +160,7 @@ function Meta({ icon: Icon, children }: { icon: LucideIcon; children: string }) 
  */
 export function TournamentLayout() {
   const { user, checking } = useAuth();
-  const { openLogin } = useOutletContext<AppLayoutContext>();
+  const { openLogin, openPlans } = useOutletContext<AppLayoutContext>();
 
   if (checking) return <TournamentLoading />;
   if (!user) {
@@ -180,10 +180,10 @@ export function TournamentLayout() {
     );
   }
   // Keyed by account: another login loads the tournament again with its own session.
-  return <TournamentPages key={user.id} />;
+  return <TournamentPages key={user.id} onSubscribe={openPlans} />;
 }
 
-function TournamentPages() {
+function TournamentPages({ onSubscribe }: { onSubscribe: () => void }) {
   const { slug = '' } = useParams();
   const { pathname } = useLocation();
   // Loaded once here and shared by every section (Outlet context).
@@ -292,8 +292,9 @@ function TournamentPages() {
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
           <h1 className="title-page">{name}</h1>
           <Badge tone={STATUS_TONE[status]}>{STATUS_LABEL[status]}</Badge>
-          {/* The organizer's links: the broadcast's (live scoreboards) and, later, the public one. */}
-          {tournament.canEdit && (
+          {/* The organizer's links: the broadcast's (live scoreboards) and the public one (still
+              shown read only: its public page stays). */}
+          {(tournament.canEdit || tournament.readOnly) && (
             <button
               type="button"
               onClick={() => {
@@ -431,6 +432,22 @@ function TournamentPages() {
                   ))}
                 </div>
               )}
+              {tournament.readOnly && (
+                <div
+                  role="status"
+                  className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-tertiary-400/30 bg-tertiary-500/10 px-4 py-3 text-sm text-tertiary-100"
+                >
+                  <Lock className="size-4 shrink-0 text-tertiary-300" aria-hidden="true" />
+                  <p className="min-w-0 flex-1">
+                    <span className="font-display font-semibold text-white">Solo lectura.</span> Tu
+                    suscripción no está activa: ves el torneo y su página pública sigue en línea,
+                    pero no puedes cambiarlo.
+                  </p>
+                  <Button variant="soft" className="h-9" onClick={onSubscribe}>
+                    Activar suscripción
+                  </Button>
+                </div>
+              )}
               {tournament.actionError && (
                 <p
                   role="alert"
@@ -480,7 +497,7 @@ function TournamentPages() {
         </div>
       </ToolbarDockContext>
       <SectionTabBar sections={sections} />
-      {tournament.canEdit && (
+      {(tournament.canEdit || tournament.readOnly) && (
         <ShareModal
           slug={slug}
           open={sharing}

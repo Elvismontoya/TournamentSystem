@@ -2,6 +2,7 @@ import {
   CalendarDays,
   ChevronRight,
   ListOrdered,
+  Lock,
   LogIn,
   Plus,
   Table2,
@@ -10,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
+import { canOrganize } from '../../api/auth.ts';
 import { ApiError } from '../../api/client.ts';
 import { tournamentsApi } from '../../api/tournaments.ts';
 import type { TournamentSummary } from '../../api/types.ts';
@@ -185,7 +187,10 @@ export function TournamentsPage() {
 }
 
 function TournamentList() {
-  const { openCreateTournament } = useOutletContext<AppLayoutContext>();
+  const { openCreateTournament, openPlans } = useOutletContext<AppLayoutContext>();
+  const { user } = useAuth();
+  // No active subscription: its tournaments are read only (their public pages stay).
+  const subscribed = user !== null && canOrganize(user);
   const [state, setState] = useState<ListState>({ status: 'loading' });
   // Tournament whose deletion is being confirmed.
   const [deleting, setDeleting] = useState<TournamentSummary | null>(null);
@@ -231,6 +236,24 @@ function TournamentList() {
           <p role="alert" className="text-sm text-red-300">
             {state.message}
           </p>
+        )}
+
+        {!subscribed && state.status === 'ready' && state.tournaments.length > 0 && (
+          <div
+            role="status"
+            className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-tertiary-400/30 bg-tertiary-500/10 px-4 py-3 text-sm text-tertiary-100"
+          >
+            <Lock className="size-4 shrink-0 text-tertiary-300" aria-hidden="true" />
+            <p className="min-w-0 flex-1">
+              <span className="font-display font-semibold text-white">
+                Tus torneos están en solo lectura.
+              </span>{' '}
+              Tu suscripción no está activa: puedes verlos y sus páginas públicas siguen en línea.
+            </p>
+            <Button variant="soft" className="h-9" onClick={openPlans}>
+              Activar suscripción
+            </Button>
+          </div>
         )}
 
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6 2xl:grid-cols-4">

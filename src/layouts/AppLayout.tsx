@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '../components/toast/toastContext.ts';
+import { canOrganize } from '../api/auth.ts';
 import { useAuth } from '../features/auth/authContext.ts';
+import { SubscriptionModal } from '../pages/account/SubscriptionModal.tsx';
 import { CreateTournamentModal } from '../pages/admin/CreateTournamentModal.tsx';
 import { LoginModal } from '../pages/auth/LoginModal.tsx';
 import { SiteFooter } from './SiteFooter.tsx';
@@ -10,12 +12,17 @@ import { usePageTitle } from './usePageTitle.ts';
 
 /** Shared with child pages through useOutletContext(). */
 export interface AppLayoutContext {
-  /** Opens the creation wizard; without a session, the login first (then the wizard). */
+  /**
+   * Opens the creation wizard; without a session, the login first (then the wizard); without a
+   * subscription (a «visor»), the plans.
+   */
   openCreateTournament: () => void;
   openLogin: () => void;
+  /** The subscription's plans (to subscribe, or again once it ended). */
+  openPlans: () => void;
 }
 
-type OpenModal = 'create' | 'login' | null;
+type OpenModal = 'create' | 'plans' | 'login' | null;
 
 export function AppLayout() {
   const { user, checking, logout } = useAuth();
@@ -30,7 +37,7 @@ export function AppLayout() {
   const context: AppLayoutContext = {
     openCreateTournament: () => {
       if (user) {
-        setOpenModal('create');
+        setOpenModal(canOrganize(user) ? 'create' : 'plans');
         return;
       }
       setThenCreate(true);
@@ -39,6 +46,10 @@ export function AppLayout() {
     openLogin: () => {
       setThenCreate(false);
       setOpenModal('login');
+    },
+    openPlans: () => {
+      setThenCreate(false);
+      setOpenModal(user ? 'plans' : 'login');
     },
   };
   const closeModal = () => {
@@ -55,7 +66,7 @@ export function AppLayout() {
   if (sent && handled !== key) {
     setHandled(key);
     setThenCreate(sent === 'crear' && !user);
-    setOpenModal(sent === 'crear' && user ? 'create' : 'login');
+    setOpenModal(sent === 'crear' && user ? (canOrganize(user) ? 'create' : 'plans') : 'login');
   }
   // Then out of the address, so a reload or going back doesn't open it again.
   useEffect(() => {
@@ -126,6 +137,16 @@ export function AppLayout() {
       {pathname !== '/' && <SiteFooter />}
 
       {user && <CreateTournamentModal open={openModal === 'create'} onClose={closeModal} />}
+      {user && (
+        <SubscriptionModal
+          open={openModal === 'plans'}
+          user={user}
+          onClose={closeModal}
+          onActivated={() => {
+            setOpenModal('create');
+          }}
+        />
+      )}
       <LoginModal
         open={openModal === 'login'}
         reason={thenCreate ? 'Inicia sesión para crear un torneo.' : undefined}
@@ -140,7 +161,7 @@ export function AppLayout() {
           toast.success('Sesión iniciada', `Hola, ${account.name}. Estos son tus torneos.`);
           // To «Mis torneos»; if the login was to create a tournament, the wizard opens there.
           void navigate('/mis-torneos');
-          if (thenCreate) setOpenModal('create');
+          if (thenCreate) setOpenModal(canOrganize(account) ? 'create' : 'plans');
           setThenCreate(false);
         }}
       />

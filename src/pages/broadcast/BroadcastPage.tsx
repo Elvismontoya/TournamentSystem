@@ -222,6 +222,20 @@ function Workspace({ slug, broadcast }: { slug: string; broadcast: Broadcast }) 
           onChoose={chooseTable}
         />
 
+        {view.readOnly && (
+          <p
+            role="status"
+            className="flex items-start gap-2 rounded-xl border border-tertiary-400/30 bg-tertiary-500/10 px-4 py-3 text-sm text-tertiary-100"
+          >
+            <Lock className="mt-0.5 size-4 shrink-0 text-tertiary-300" aria-hidden="true" />
+            <span className="flex-1">
+              <span className="font-display font-semibold text-white">Solo lectura.</span> La
+              suscripción del organizador no está activa: la transmisión se puede ver, pero no
+              cambiar ni llevar el marcador.
+            </span>
+          </p>
+        )}
+
         {broadcast.actionError && (
           <p
             role="alert"

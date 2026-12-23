@@ -1,8 +1,9 @@
-import { LogOut, RadioTower, User, type LucideIcon } from 'lucide-react';
+import { LogOut, RadioTower, ShieldCheck, User, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { User as Account } from '../api/auth.ts';
 import { initials } from '../features/auth/initials.ts';
+import { ROLE_LABEL } from '../features/auth/roles.ts';
 
 interface UserMenuProps {
   user: Account;
@@ -20,8 +21,9 @@ interface MenuItem {
 
 /**
  * Account menu: a round profile picture in the navbar that opens Mi perfil (the account's
- * name, password and sessions) and Cerrar sesión. Closes on Escape, on a click outside, or
- * after choosing.
+ * name, password, sessions and subscription), Mis transmisiones, the superuser's panel (only
+ * for the superuser) and Cerrar sesión. Its head says the account's role. Closes on Escape, on
+ * a click outside, or after choosing.
  */
 export function UserMenu({ user, onLogout }: UserMenuProps) {
   const navigate = useNavigate();
@@ -64,6 +66,18 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
         void navigate('/transmisiones');
       },
     },
+    ...(user.role === 'superusuario'
+      ? [
+          {
+            // Every account and tournament, and the subscriptions activated by hand.
+            label: 'Administración',
+            icon: ShieldCheck,
+            onSelect: () => {
+              void navigate('/admin');
+            },
+          },
+        ]
+      : []),
     { label: 'Cerrar sesión', icon: LogOut, onSelect: onLogout, danger: true },
   ];
 
@@ -94,6 +108,9 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
         <div className="mb-1 border-b border-white/[0.07] px-3 pt-2 pb-2.5">
           <p className="truncate font-display text-sm font-medium text-white">{user.name}</p>
           <p className="truncate text-xs text-neutral-500">{user.email}</p>
+          <p className="mt-1.5 inline-flex h-5 items-center rounded-md bg-primary-500/[0.12] px-1.5 font-display text-[11px] font-medium text-primary-200 ring-1 ring-primary-400/25 ring-inset">
+            {ROLE_LABEL[user.role]}
+          </p>
         </div>
         {items.map(({ label, icon: Icon, soon, onSelect, danger }) => (
           <button
