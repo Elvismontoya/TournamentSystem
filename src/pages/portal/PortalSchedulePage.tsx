@@ -8,6 +8,7 @@ import {
 } from '../../features/portal/format.ts';
 import { byWhen, tournamentMatches } from '../../features/portal/matches.ts';
 import { MatchRow } from '../../features/portal/MatchRow.tsx';
+import { ROW_CARD, ROW_COLUMNS } from '../../features/portal/rowColumns.ts';
 import { PortalEmpty } from '../../features/portal/PortalParts.tsx';
 import { useCenterChosen } from '../../features/portal/useCenterChosen.ts';
 import { usePortal } from '../../features/portal/usePortal.ts';
@@ -188,11 +189,14 @@ export function PortalSchedulePage() {
           title={pendingOnly ? 'No queda nada por jugar este día' : 'No hay partidos este día'}
         />
       ) : (
-        <ul className="divide-y divide-court-line overflow-hidden court-card rounded-2xl border">
-          {shown.map((match) => (
-            <MatchRow key={match.key} match={match} table={liveTables.get(match.key)} />
-          ))}
-        </ul>
+        // Two columns on a wide screen: a row doesn't stretch across the whole page.
+        <div className={ROW_CARD}>
+          <ul className={ROW_COLUMNS}>
+            {shown.map((match) => (
+              <MatchRow key={match.key} match={match} table={liveTables.get(match.key)} />
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   );

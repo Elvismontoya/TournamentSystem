@@ -199,7 +199,7 @@ export function PublicTournamentsPage() {
           className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_left,rgb(47_91_255/0.3),transparent_55%)]"
         />
         <PortalTopBar fallback="/" />
-        <div className="mx-auto max-w-6xl px-4 pt-8 pb-10 sm:px-6 sm:pt-12 sm:pb-14">
+        <div className="mx-auto max-w-[90rem] px-4 pt-8 pb-10 sm:px-6 lg:px-10 sm:pt-12 sm:pb-14">
           <h1 className="font-poster text-[clamp(2.25rem,6vw,3.75rem)] leading-none tracking-tight uppercase">
             Resultados de torneos
           </h1>
@@ -259,7 +259,7 @@ export function PublicTournamentsPage() {
         </div>
       </header>
 
-      <main className="mx-auto flex max-w-6xl flex-col gap-10 px-4 py-8 sm:px-6 sm:py-10">
+      <main className="mx-auto flex max-w-[90rem] flex-col gap-10 px-4 py-8 sm:px-6 lg:px-10 sm:py-10">
         {error && !list && (
           <PortalEmpty icon={Trophy} title="No se pudo cargar la lista" text={error} />
         )}
@@ -290,7 +290,7 @@ export function PublicTournamentsPage() {
             when === 'past' ? here.toSorted((a, b) => byStart(b, a)) : here.toSorted(byStart);
           return (
             <PortalSection key={when} title={`${title} (${String(here.length)})`}>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
                 {sorted.map((tournament) => (
                   <TournamentCard
                     key={tournament.code}

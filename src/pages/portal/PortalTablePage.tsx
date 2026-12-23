@@ -209,13 +209,13 @@ export function PortalTablePage() {
 
       {coming.length > 0 && (
         <PortalSection title="Próximos en esta mesa">
-          <MatchList matches={coming} liveTables={liveTables} showDay />
+          <MatchList matches={coming} liveTables={liveTables} showDay columns="lg" limit={6} />
         </PortalSection>
       )}
 
       {played.length > 0 && (
         <PortalSection title="Ya jugados en esta mesa">
-          <MatchList matches={played} liveTables={liveTables} showDay />
+          <MatchList matches={played} liveTables={liveTables} showDay columns="lg" limit={6} />
         </PortalSection>
       )}
     </div>

@@ -148,10 +148,10 @@ function PortalHeader({
       />
       <PortalTopBar />
       {/* One way back: to the tournament from inside it, else to the list. */}
-      <div className="mx-auto max-w-6xl px-4 pt-3 sm:px-6">
+      <div className="mx-auto max-w-[90rem] px-4 pt-3 sm:px-6 lg:px-10">
         {inner ? <BackButton fallback={publicPath(code)} tone="inverse" /> : <BackToList inverse />}
       </div>
-      <div className="mx-auto max-w-6xl px-4 pt-5 pb-8 sm:px-6 sm:pt-8 sm:pb-10">
+      <div className="mx-auto max-w-[90rem] px-4 pt-5 pb-8 sm:px-6 lg:px-10 sm:pt-8 sm:pb-10">
         <div
           className={`grid gap-6 ${home ? 'lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-end lg:gap-10' : ''}`}
         >
@@ -340,7 +340,7 @@ export function PortalLayout() {
           </div>
         )}
         <nav aria-label="Secciones del torneo" className="hidden md:block">
-          <div className="relative mx-auto flex max-w-6xl items-center gap-1 px-4 sm:px-6">
+          <div className="relative mx-auto flex max-w-[90rem] items-center gap-1 px-4 sm:px-6 lg:px-10">
             {/* The tab shown: an orange line under it, sliding from one tab to the next. */}
             <SegmentedIndicator
               active={pathname}
@@ -380,7 +380,7 @@ export function PortalLayout() {
 
       {/* A page opened starts at its top; going back returns to where it was left. */}
       <ScrollRestoration />
-      <main className="mx-auto max-w-6xl px-4 py-6 pb-28 sm:px-6 md:pb-12">
+      <main className="mx-auto max-w-[90rem] px-4 py-6 pb-28 sm:px-6 lg:px-10 md:pb-12">
         <Outlet context={portal} />
         <p className="mt-10 flex items-center justify-center gap-2 text-center text-xs text-court-muted">
           <span className="live-blink size-1.5 rounded-full bg-court-win-text" aria-hidden="true" />

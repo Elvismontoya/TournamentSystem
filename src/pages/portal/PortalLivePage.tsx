@@ -29,7 +29,7 @@ export function PortalLivePage() {
   }
   return (
     <PortalSection title="Mesas">
-      <div ref={grid} className="relative grid gap-4 md:grid-cols-2">
+      <div ref={grid} className="relative grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
         {sorted.map((board) => (
           <LiveTableCard key={board.table} board={board} />
         ))}

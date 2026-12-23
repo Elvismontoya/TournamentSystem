@@ -5,6 +5,7 @@ import { competitionLabel } from '../../features/portal/format.ts';
 import { groupLink } from '../../features/portal/links.ts';
 import { byWhen, playsMatch, tournamentMatches } from '../../features/portal/matches.ts';
 import { MatchRow } from '../../features/portal/MatchRow.tsx';
+import { ROW_CARD, ROW_COLUMNS } from '../../features/portal/rowColumns.ts';
 import { PortalEmpty, PortalSection } from '../../features/portal/PortalParts.tsx';
 import { usePortal } from '../../features/portal/usePortal.ts';
 
@@ -89,30 +90,32 @@ export function PortalPlayerPage() {
 
       {standings.length > 0 && (
         <PortalSection title="En sus grupos">
-          <ul className="divide-y divide-court-line overflow-hidden court-card rounded-2xl border">
-            {standings.map(({ competition, group, groupIndex, row }) => (
-              <li key={`${competition.name}-${group.name}`}>
-                <Link
-                  to={groupLink(code, competition.name, groupIndex)}
-                  className="flex items-center gap-3 px-4 py-3 hover:bg-court-raise active:bg-court-raise"
-                >
-                  <span className="font-poster text-2xl text-court-ink tabular-nums">
-                    {row.position}.º
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">
-                      {competitionLabel(competition)} · Grupo {group.name}
+          <div className={ROW_CARD}>
+            <ul className={ROW_COLUMNS}>
+              {standings.map(({ competition, group, groupIndex, row }) => (
+                <li key={`${competition.name}-${group.name}`}>
+                  <Link
+                    to={groupLink(code, competition.name, groupIndex)}
+                    className="flex items-center gap-3 px-4 py-3 hover:bg-court-raise active:bg-court-raise"
+                  >
+                    <span className="font-poster text-2xl text-court-ink tabular-nums">
+                      {row.position}.º
                     </span>
-                    <span className="block text-xs text-court-muted">
-                      de {group.table.rows.length} · {row.played} jugados, {row.won} ganados ·{' '}
-                      {row.points} pts
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold">
+                        {competitionLabel(competition)} · Grupo {group.name}
+                      </span>
+                      <span className="block text-xs text-court-muted">
+                        de {group.table.rows.length} · {row.played} jugados, {row.won} ganados ·{' '}
+                        {row.points} pts
+                      </span>
                     </span>
-                  </span>
-                  <ChevronRight className="size-4 shrink-0 text-court-muted" aria-hidden="true" />
-                </Link>
-              </li>
-            ))}
-          </ul>
+                    <ChevronRight className="size-4 shrink-0 text-court-muted" aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
         </PortalSection>
       )}
 
@@ -124,17 +127,19 @@ export function PortalPlayerPage() {
             text="Aparecerán cuando se sorteen sus grupos o sus llaves."
           />
         ) : (
-          <ul className="divide-y divide-court-line overflow-hidden court-card rounded-2xl border">
-            {matches.map((match) => (
-              <MatchRow
-                key={match.key}
-                match={match}
-                table={liveTables.get(match.key)}
-                showDay
-                marked={marked(match)}
-              />
-            ))}
-          </ul>
+          <div className={ROW_CARD}>
+            <ul className={ROW_COLUMNS}>
+              {matches.map((match) => (
+                <MatchRow
+                  key={match.key}
+                  match={match}
+                  table={liveTables.get(match.key)}
+                  showDay
+                  marked={marked(match)}
+                />
+              ))}
+            </ul>
+          </div>
         )}
       </PortalSection>
     </div>

@@ -305,6 +305,7 @@ export function PortalHomePage() {
                     matches={rows}
                     liveTables={liveTables}
                     limit={filter === 'todos' ? 4 : 6}
+                    columns="xl"
                     showDay={filter !== 'vivo'}
                     header={
                       <Link
