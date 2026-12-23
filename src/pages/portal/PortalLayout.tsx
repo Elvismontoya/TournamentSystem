@@ -45,7 +45,6 @@ import { PlayerFinder, PlayerSearch } from '../../features/portal/PlayerFinder.t
 import { usePortalPage } from '../../features/portal/usePortalPage.ts';
 import { PortalTopBar } from '../../features/portal/PortalTopBar.tsx';
 import { BackButton } from '../../components/ui/BackButton.tsx';
-import { SITE_NAME } from '../../constants/legal.ts';
 import { SegmentedIndicator } from '../../components/ui/SegmentedIndicator.tsx';
 import { usePortalData } from '../../features/portal/usePortal.ts';
 
@@ -121,7 +120,7 @@ function BackToList({
  * it). It carries the name its card in the list carries, so the card grows into it (index.css,
  * portal-hero). Also drawn while the tournament loads, with what the list said of it. Only
  * Inicio shows all of it: the other pages get a slim bar of one line (the way back and the
- * name), so their own content starts near the top on a phone.
+ * name), so their own content starts near the top on a phone. Over both, the portal's navbar.
  */
 function PortalHeader({
   code,
@@ -151,33 +150,31 @@ function PortalHeader({
 }) {
   if (!home) {
     return (
-      <header
-        style={{ viewTransitionName: transitionName('torneo', code) }}
-        className="portal-hero relative isolate border-b border-court-line bg-court-surface text-court-ink"
-      >
-        <div className="mx-auto flex max-w-[90rem] items-center gap-3 px-4 py-2.5 sm:gap-4 sm:px-6 lg:px-10">
-          {inner ? (
-            <BackButton fallback={publicPath(code)} tone="inverse" className="shrink-0" />
-          ) : (
-            <BackToList compact />
-          )}
-          <h1 className="min-w-0 flex-1 truncate font-poster text-2xl leading-tight tracking-tight uppercase sm:text-[1.75rem]">
-            {name}
-          </h1>
-          {playing > 0 && (
-            <span className="hidden shrink-0 sm:block">
-              <LiveMark text={`${String(playing)} ${playing === 1 ? 'mesa' : 'mesas'} en juego`} />
-            </span>
-          )}
-          <Link
-            to="/"
-            className="hidden shrink-0 items-center gap-2 text-sm font-semibold text-court-muted transition-colors hover:text-court-ink lg:flex"
-          >
-            <span className="size-3 rounded-full bg-court-ball" aria-hidden="true" />
-            {SITE_NAME}
-          </Link>
-        </div>
-      </header>
+      <>
+        <PortalTopBar />
+        <header
+          style={{ viewTransitionName: transitionName('torneo', code) }}
+          className="portal-hero relative isolate border-b border-court-line bg-court-surface text-court-ink"
+        >
+          <div className="mx-auto flex max-w-[90rem] items-center gap-3 px-4 py-2.5 sm:gap-4 sm:px-6 lg:px-10">
+            {inner ? (
+              <BackButton fallback={publicPath(code)} tone="inverse" className="shrink-0" />
+            ) : (
+              <BackToList compact />
+            )}
+            <h1 className="min-w-0 flex-1 truncate font-poster text-2xl leading-tight tracking-tight uppercase sm:text-[1.75rem]">
+              {name}
+            </h1>
+            {playing > 0 && (
+              <span className="hidden shrink-0 sm:block">
+                <LiveMark
+                  text={`${String(playing)} ${playing === 1 ? 'mesa' : 'mesas'} en juego`}
+                />
+              </span>
+            )}
+          </div>
+        </header>
+      </>
     );
   }
   const meta = [
@@ -302,9 +299,7 @@ export function PortalLayout() {
             inner={inner}
           />
         ) : (
-          <div className="pb-3">
-            <PortalTopBar />
-          </div>
+          <PortalTopBar />
         )}
         <div className="mx-auto max-w-3xl px-4 py-6">
           {!listed && <BackToList />}

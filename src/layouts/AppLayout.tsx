@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '../components/toast/toastContext.ts';
 import { useAuth } from '../features/auth/authContext.ts';
 import { CreateTournamentModal } from '../pages/admin/CreateTournamentModal.tsx';
@@ -18,10 +18,10 @@ export interface AppLayoutContext {
 type OpenModal = 'create' | 'login' | null;
 
 export function AppLayout() {
-  const { user, logout } = useAuth();
+  const { user, checking, logout } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, key } = useLocation();
   usePageTitle();
   const [openModal, setOpenModal] = useState<OpenModal>(null);
   // The login opened to create a tournament: once logged in, the wizard opens.
@@ -44,6 +44,30 @@ export function AppLayout() {
   const closeModal = () => {
     setOpenModal(null);
   };
+
+  // Sent from the public pages' navbar (?accion=entrar / crear): its login or its wizard opens
+  // (the wizard, without a session, after the login), once the saved session is known.
+  const [params, setParams] = useSearchParams();
+  const action = params.get('accion');
+  const sent = !checking && (action === 'entrar' || action === 'crear') ? action : null;
+  // Once per visit that brings it (adjusted while rendering, not in an effect).
+  const [handled, setHandled] = useState<string | null>(null);
+  if (sent && handled !== key) {
+    setHandled(key);
+    setThenCreate(sent === 'crear' && !user);
+    setOpenModal(sent === 'crear' && user ? 'create' : 'login');
+  }
+  // Then out of the address, so a reload or going back doesn't open it again.
+  useEffect(() => {
+    if (!sent) return;
+    setParams(
+      (current) => {
+        current.delete('accion');
+        return current;
+      },
+      { replace: true },
+    );
+  }, [sent, setParams]);
 
   return (
     <div className="relative isolate flex min-h-svh flex-col">
