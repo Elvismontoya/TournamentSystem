@@ -1,6 +1,7 @@
 import {
   ExternalLink,
   Lock,
+  MailCheck,
   RotateCw,
   Search,
   ShieldCheck,
@@ -214,7 +215,10 @@ function Row({ children }: { children: ReactNode }) {
 
 const PLAN_OPTIONS: SubscriptionPlan[] = ['mensual', 'anual', 'sin_vencimiento'];
 
-/** The account's subscription: activated or renewed with a plan, or ended (confirmed first). */
+/**
+ * The account's subscription: activated or renewed with a plan, or ended (confirmed first);
+ * and its email confirmed by hand, while its link hasn't been opened.
+ */
 function AccountActions({
   account,
   onChanged,
@@ -227,8 +231,35 @@ function AccountActions({
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
+  const confirmEmail = () => {
+    setBusy(true);
+    adminApi.confirm(account.id).then(
+      (changed) => {
+        setBusy(false);
+        onChanged(changed);
+        toast.success('Correo confirmado', `${changed.name} ya puede iniciar sesión.`);
+      },
+      (failure: unknown) => {
+        setBusy(false);
+        toast.error('No se pudo confirmar', failureText(failure, 'Inténtalo de nuevo.'));
+      },
+    );
+  };
+  const confirmButton = !account.verified && (
+    <Button
+      variant="outlined"
+      className="h-9"
+      disabled={busy}
+      onClick={confirmEmail}
+      title="Para cuando el enlace de confirmación no le llegó: podrá iniciar sesión."
+    >
+      <MailCheck className="size-4" aria-hidden="true" />
+      Confirmar correo
+    </Button>
+  );
+
   if (account.role === 'superusuario') {
-    return <p className="text-sm text-neutral-500">Acceso total</p>;
+    return confirmButton || <p className="text-sm text-neutral-500">Acceso total</p>;
   }
 
   const activate = () => {
@@ -267,6 +298,7 @@ function AccountActions({
 
   return (
     <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+      {confirmButton}
       <label className="sr-only" htmlFor={`plan-${account.id}`}>
         Plan para {account.name}
       </label>
