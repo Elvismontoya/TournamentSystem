@@ -9,14 +9,14 @@
  */
 export const LEGAL_OWNER = {
   /** Name of the person or company (razón social). */
-  name: '[Nombre o razón social del responsable]',
+  name: 'Elvis Montoya',
   /** Cédula or NIT. */
-  id: '[Cédula o NIT]',
-  address: '[Dirección]',
-  city: '[Ciudad]',
+  id: 'C.C. 1193036444',
+  address: 'Coliseo Rodrigo Pérez Castro',
+  city: 'Medellín',
   /** Where the requests about data, refunds and complaints are sent. */
   email: 'deportivostorneos@gmail.com',
-  phone: '[Teléfono]',
+  phone: '+57 320 518 0379',
 } as const;
 
 /** The site's name, as it is shown. */
