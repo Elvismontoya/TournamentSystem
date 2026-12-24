@@ -35,8 +35,8 @@ export function SubscriptionModal({
   open: boolean;
   user: User;
   onClose: () => void;
-  /** The account turned out to be subscribed already (activated meanwhile). */
-  onActivated: () => void;
+  /** The account turned out to be subscribed already (activated meanwhile), as it is now. */
+  onActivated: (user: User) => void;
 }) {
   const { updateUser } = useAuth();
   const [plan, setPlan] = useState<PaidPlan>('mensual');
@@ -48,7 +48,7 @@ export function SubscriptionModal({
     try {
       const found = await authApi.me();
       updateUser(found);
-      if (canOrganize(found)) onActivated();
+      if (canOrganize(found)) onActivated(found);
     } catch {
       // No server, or the session ended: the modal stays as it is.
     } finally {
@@ -64,7 +64,7 @@ export function SubscriptionModal({
       (found) => {
         if (!active) return;
         updateUser(found);
-        if (canOrganize(found)) onActivated();
+        if (canOrganize(found)) onActivated(found);
       },
       () => {
         // Nothing to do: the plans stay.

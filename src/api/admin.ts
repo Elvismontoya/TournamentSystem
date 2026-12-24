@@ -68,7 +68,7 @@ export const adminApi = {
     request<AdminAccount>('POST', `/admin/cuentas/${encodeURIComponent(userId)}/suscripcion`, {
       plan,
     }),
-  /** Confirms the account's email by hand (its link didn't arrive): it can log in. */
+  /** Confirms the account's email by hand (its link didn't arrive): it can create tournaments. */
   confirm: (userId: string) =>
     request<AdminAccount>('POST', `/admin/cuentas/${encodeURIComponent(userId)}/confirmar`),
   deactivate: (userId: string) =>

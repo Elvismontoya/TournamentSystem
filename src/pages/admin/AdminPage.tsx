@@ -237,7 +237,10 @@ function AccountActions({
       (changed) => {
         setBusy(false);
         onChanged(changed);
-        toast.success('Correo confirmado', `${changed.name} ya puede iniciar sesión.`);
+        toast.success(
+          'Correo confirmado',
+          `${changed.name} ya puede crear torneos (si tiene suscripción).`,
+        );
       },
       (failure: unknown) => {
         setBusy(false);
@@ -251,7 +254,7 @@ function AccountActions({
       className="h-9"
       disabled={busy}
       onClick={confirmEmail}
-      title="Para cuando el enlace de confirmación no le llegó: podrá iniciar sesión."
+      title="Para cuando el enlace de confirmación no le llegó: lo necesita para crear torneos."
     >
       <MailCheck className="size-4" aria-hidden="true" />
       Confirmar correo

@@ -25,13 +25,24 @@ export interface User {
   id: string;
   name: string;
   email: string;
+  /** The email was confirmed: not needed to log in, but to create tournaments. */
+  verified: boolean;
   role: Role;
   /** The active subscription (null: none, or it ended). */
   subscription: Subscription | null;
 }
 
-/** Whether the account can create tournaments (and change its own). */
+/** Whether the account's role lets it create tournaments (and change its own). */
 export const canOrganize = (user: Pick<User, 'role'>): boolean => user.role !== 'visor';
+
+/**
+ * What «Crear torneo» leads to: the plans without a subscription, confirming the email if it
+ * isn't yet, else the wizard.
+ */
+export const createStep = (
+  user: Pick<User, 'role' | 'verified'>,
+): 'plans' | 'confirm' | 'create' =>
+  !canOrganize(user) ? 'plans' : user.verified ? 'create' : 'confirm';
 
 /** Error code of an account that needs a subscription to create tournaments. */
 export const NO_SUBSCRIPTION = 'sin-suscripcion';
@@ -43,7 +54,7 @@ export interface Session {
   user: User;
 }
 
-/** Error code of an account whose email isn't confirmed yet. */
+/** Error code of creating a tournament with the email not confirmed yet. */
 export const UNCONFIRMED_EMAIL = 'correo-sin-confirmar';
 
 export const authApi = {
@@ -85,9 +96,12 @@ export const profileApi = {
 };
 
 export const accountApi = {
-  /** Only with the terms and the privacy policy accepted (the box ticked): the server keeps it. */
+  /**
+   * Only with the terms and the privacy policy accepted (the box ticked): the server keeps it.
+   * The account is logged in at once (its session); the link to confirm the email is sent too.
+   */
   register: (name: string, email: string, password: string, acceptTerms: boolean) =>
-    request<Message>('POST', '/cuenta/registro', { name, email, password, acceptTerms }),
+    request<Session>('POST', '/cuenta/registro', { name, email, password, acceptTerms }),
   /** Confirms the email of the link: the account is logged in. */
   verify: (token: string) => request<Session>('POST', '/cuenta/verificar', { token }),
   resendVerification: (email: string) =>

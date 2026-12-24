@@ -1,6 +1,6 @@
 import { LogIn, MailCheck, TriangleAlert, UserPlus } from 'lucide-react';
 import { useState, type SyntheticEvent } from 'react';
-import { accountApi, UNCONFIRMED_EMAIL, type User } from '../../api/auth.ts';
+import { accountApi, type User } from '../../api/auth.ts';
 import { ApiError } from '../../api/client.ts';
 import { Modal } from '../../components/Modal.tsx';
 import { Button } from '../../components/ui/Button.tsx';
@@ -19,9 +19,9 @@ const linkClass =
   'font-medium text-primary-300 underline-offset-4 hover:text-primary-200 hover:underline';
 
 /**
- * Logs an organizer in, creates an account (confirmed by a link sent to the email) or sends a
- * link to choose a new password, all in the same window. `reason` says why it opened (e.g. to
- * create a tournament).
+ * Logs an account in, creates one (logged in at once; a link to confirm the email is sent, needed
+ * later to create tournaments) or sends a link to choose a new password, all in the same window.
+ * `reason` says why it opened (e.g. to create a tournament).
  */
 export function LoginModal({
   open,
@@ -32,10 +32,10 @@ export function LoginModal({
   open: boolean;
   reason?: string;
   onClose: () => void;
-  /** After a successful login, with the account (e.g. to greet and go on). */
-  onLoggedIn?: (user: User) => void;
+  /** After a successful login, with the account (e.g. to greet and go on); `created` on signing up. */
+  onLoggedIn?: (user: User, created: boolean) => void;
 }) {
-  const { login } = useAuth();
+  const { login, adopt } = useAuth();
   const [mode, setMode] = useState<Mode>('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -48,8 +48,6 @@ export function LoginModal({
   const [accepted, setAccepted] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // The account exists but its email isn't confirmed: offer a new link.
-  const [unconfirmed, setUnconfirmed] = useState(false);
   // What the server answered after sending an email ("Te enviamos un enlace…").
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -57,7 +55,6 @@ export function LoginModal({
     setMode(next);
     setError(null);
     setNotice(null);
-    setUnconfirmed(false);
     setPassword('');
     setRepeated('');
   };
@@ -69,14 +66,12 @@ export function LoginModal({
 
   const fail = (failure: unknown, fallback: string) => {
     setSending(false);
-    setUnconfirmed(failure instanceof ApiError && failure.code === UNCONFIRMED_EMAIL);
     setError(failure instanceof ApiError ? failure.message : fallback);
   };
 
   const sent = (message: string) => {
     setSending(false);
     setError(null);
-    setUnconfirmed(false);
     setNotice(message);
     setPassword('');
     setRepeated('');
@@ -94,7 +89,7 @@ export function LoginModal({
           setSending(false);
           setPassword('');
           onClose();
-          onLoggedIn?.(user);
+          onLoggedIn?.(user, false);
         },
         (failure: unknown) => {
           fail(failure, 'No se pudo iniciar sesión.');
@@ -102,8 +97,15 @@ export function LoginModal({
       );
     } else if (mode === 'register') {
       accountApi.register(name, email, password, accepted).then(
-        ({ message }) => {
-          sent(`${message} Ábrelo para activar tu cuenta.`);
+        (session) => {
+          // Logged in at once (a session of this visit only, as after confirming the email).
+          adopt(session);
+          setSending(false);
+          switchTo('login');
+          setName('');
+          setAccepted(false);
+          onClose();
+          onLoggedIn?.(session.user, true);
         },
         (failure: unknown) => {
           fail(failure, 'No se pudo crear la cuenta.');
@@ -121,23 +123,11 @@ export function LoginModal({
     }
   };
 
-  const resend = () => {
-    setSending(true);
-    accountApi.resendVerification(email).then(
-      ({ message }) => {
-        sent(message);
-      },
-      (failure: unknown) => {
-        fail(failure, 'No se pudo enviar el enlace.');
-      },
-    );
-  };
-
   const description =
     mode === 'login'
       ? (reason ?? 'Entra para crear y administrar tus torneos.')
       : mode === 'register'
-        ? 'Crea tu cuenta de organizador. Te enviaremos un enlace para confirmar tu correo.'
+        ? 'Crea tu cuenta y entra de una vez. Te enviaremos un enlace para confirmar tu correo: lo necesitas para crear torneos.'
         : 'Escribe el correo de tu cuenta y te enviaremos un enlace para elegir una contraseña nueva.';
 
   return (
@@ -284,14 +274,7 @@ export function LoginModal({
             className="flex items-start gap-2 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200"
           >
             <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            <div className="flex flex-col items-start gap-2">
-              {error}
-              {unconfirmed && (
-                <button type="button" onClick={resend} disabled={sending} className={linkClass}>
-                  Enviarme otro enlace
-                </button>
-              )}
-            </div>
+            {error}
           </div>
         )}
         {notice && (

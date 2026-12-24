@@ -4,14 +4,22 @@ import {
   KeyRound,
   LogIn,
   LogOut,
+  MailWarning,
   MonitorSmartphone,
   Save,
+  Send,
   ShieldCheck,
   TriangleAlert,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
-import { profileApi, type Profile, type ProfileSummary, type User } from '../../api/auth.ts';
+import {
+  accountApi,
+  profileApi,
+  type Profile,
+  type ProfileSummary,
+  type User,
+} from '../../api/auth.ts';
 import { ApiError } from '../../api/client.ts';
 import { useToast } from '../../components/toast/toastContext.ts';
 import { Button } from '../../components/ui/Button.tsx';
@@ -397,6 +405,45 @@ function SubscriptionCard({ account, onSubscribe }: { account: User; onSubscribe
   );
 }
 
+/** The email not confirmed yet: it is needed to create tournaments; another link on request. */
+function ConfirmEmailCard({ email }: { email: string }) {
+  const toast = useToast();
+  const [sending, setSending] = useState(false);
+  const send = () => {
+    setSending(true);
+    accountApi.resendVerification(email).then(
+      () => {
+        setSending(false);
+        toast.success('Enlace enviado', `Revisa ${email} (también la carpeta de spam).`);
+      },
+      (failure: unknown) => {
+        setSending(false);
+        toast.error('No se pudo enviar', failureText(failure, 'Inténtalo de nuevo en un rato.'));
+      },
+    );
+  };
+  return (
+    <Card className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex min-w-0 flex-1 items-start gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-tertiary-500/15 text-tertiary-300">
+          <MailWarning className="size-5" aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <h2 className="font-display text-base font-semibold text-white">Confirma tu correo</h2>
+          <p className="mt-1 text-sm leading-relaxed text-neutral-400">
+            Lo necesitas para crear torneos. Abre el enlace que te enviamos a{' '}
+            <span className="break-all text-neutral-200">{email}</span>.
+          </p>
+        </div>
+      </div>
+      <Button variant="outlined" onClick={send} disabled={sending}>
+        <Send className="size-4" aria-hidden="true" />
+        {sending ? 'Enviando…' : 'Enviarme otro enlace'}
+      </Button>
+    </Card>
+  );
+}
+
 /** Their data: where to ask to see it, correct it or delete the account (Ley 1581 de 2012). */
 function DataCard() {
   return (
@@ -470,8 +517,13 @@ function ProfileContent() {
             <p className="font-display text-sm font-medium text-neutral-300">Mi perfil</p>
             <h1 className="mt-1 truncate title-page leading-tight">{name}</h1>
             <p className="mt-1 flex items-center gap-1.5 truncate text-sm text-neutral-200">
-              <CheckCircle2 className="size-4 shrink-0 text-secondary-400" aria-hidden="true" />
+              {user?.verified === false ? (
+                <MailWarning className="size-4 shrink-0 text-tertiary-300" aria-hidden="true" />
+              ) : (
+                <CheckCircle2 className="size-4 shrink-0 text-secondary-400" aria-hidden="true" />
+              )}
               {user?.email}
+              {user?.verified === false && <span className="sr-only"> (sin confirmar)</span>}
             </p>
           </div>
         </div>
@@ -498,6 +550,7 @@ function ProfileContent() {
                 Ver mis torneos →
               </Link>
             </div>
+            {!state.profile.user.verified && <ConfirmEmailCard email={state.profile.user.email} />}
             <SubscriptionCard account={state.profile.user} onSubscribe={openPlans} />
             <div className="grid items-start gap-6 lg:grid-cols-2 lg:gap-8">
               <AccountCard profile={state.profile} />

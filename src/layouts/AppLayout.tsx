@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '../components/toast/toastContext.ts';
-import { canOrganize } from '../api/auth.ts';
+import { createStep } from '../api/auth.ts';
 import { useAuth } from '../features/auth/authContext.ts';
+import { ConfirmEmailModal } from '../pages/account/ConfirmEmailModal.tsx';
 import { SubscriptionModal } from '../pages/account/SubscriptionModal.tsx';
 import { CreateTournamentModal } from '../pages/admin/CreateTournamentModal.tsx';
 import { LoginModal } from '../pages/auth/LoginModal.tsx';
@@ -14,7 +15,7 @@ import { usePageTitle } from './usePageTitle.ts';
 export interface AppLayoutContext {
   /**
    * Opens the creation wizard; without a session, the login first (then the wizard); without a
-   * subscription (a «visor»), the plans.
+   * subscription (a «visor»), the plans; with the email not confirmed, how to confirm it.
    */
   openCreateTournament: () => void;
   openLogin: () => void;
@@ -22,7 +23,7 @@ export interface AppLayoutContext {
   openPlans: () => void;
 }
 
-type OpenModal = 'create' | 'plans' | 'login' | null;
+type OpenModal = 'create' | 'plans' | 'confirm' | 'login' | null;
 
 export function AppLayout() {
   const { user, checking, logout } = useAuth();
@@ -37,7 +38,7 @@ export function AppLayout() {
   const context: AppLayoutContext = {
     openCreateTournament: () => {
       if (user) {
-        setOpenModal(canOrganize(user) ? 'create' : 'plans');
+        setOpenModal(createStep(user));
         return;
       }
       setThenCreate(true);
@@ -66,7 +67,7 @@ export function AppLayout() {
   if (sent && handled !== key) {
     setHandled(key);
     setThenCreate(sent === 'crear' && !user);
-    setOpenModal(sent === 'crear' && user ? (canOrganize(user) ? 'create' : 'plans') : 'login');
+    setOpenModal(sent === 'crear' && user ? createStep(user) : 'login');
   }
   // Then out of the address, so a reload or going back doesn't open it again.
   useEffect(() => {
@@ -142,8 +143,18 @@ export function AppLayout() {
           open={openModal === 'plans'}
           user={user}
           onClose={closeModal}
-          onActivated={() => {
-            setOpenModal('create');
+          onActivated={(account) => {
+            setOpenModal(createStep(account));
+          }}
+        />
+      )}
+      {user && (
+        <ConfirmEmailModal
+          open={openModal === 'confirm'}
+          user={user}
+          onClose={closeModal}
+          onConfirmed={(account) => {
+            setOpenModal(createStep(account));
           }}
         />
       )}
@@ -151,17 +162,24 @@ export function AppLayout() {
         open={openModal === 'login'}
         reason={thenCreate ? 'Inicia sesión para crear un torneo.' : undefined}
         onClose={closeModal}
-        onLoggedIn={(account) => {
+        onLoggedIn={(account, created) => {
           // Logged in to join a broadcast (its link) or to run one: it stays there.
           if (pathname.startsWith('/transmision')) {
-            toast.success('Sesión iniciada', `Hola, ${account.name}.`);
+            toast.success(created ? 'Cuenta creada' : 'Sesión iniciada', `Hola, ${account.name}.`);
             setThenCreate(false);
             return;
           }
-          toast.success('Sesión iniciada', `Hola, ${account.name}. Estos son tus torneos.`);
+          if (created) {
+            toast.success(
+              'Cuenta creada',
+              `Hola, ${account.name}. Te enviamos un enlace para confirmar tu correo.`,
+            );
+          } else {
+            toast.success('Sesión iniciada', `Hola, ${account.name}. Estos son tus torneos.`);
+          }
           // To «Mis torneos»; if the login was to create a tournament, the wizard opens there.
           void navigate('/mis-torneos');
-          if (thenCreate) setOpenModal(canOrganize(account) ? 'create' : 'plans');
+          if (thenCreate) setOpenModal(createStep(account));
           setThenCreate(false);
         }}
       />

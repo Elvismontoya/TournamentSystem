@@ -54,7 +54,10 @@ function useLinkToken(): string {
   return token;
 }
 
-/** /verificar?token=…: confirms the email, logs in and goes to «Mis torneos». */
+/**
+ * /verificar?token=…: confirms the email (needed to create tournaments), logs in and goes to
+ * «Mis torneos».
+ */
 export function VerifyEmailPage() {
   const token = useLinkToken();
   const { adopt } = useAuth();
@@ -74,7 +77,9 @@ export function VerifyEmailPage() {
         adopt(session);
         toast.success(
           'Correo confirmado',
-          `Bienvenido, ${session.user.name}. Ya puedes crear tus torneos.`,
+          session.user.role === 'visor'
+            ? `Listo, ${session.user.name}. Con una suscripción activa podrás crear torneos.`
+            : `Listo, ${session.user.name}. Ya puedes crear tus torneos.`,
         );
         void navigate('/mis-torneos', { replace: true });
       },
