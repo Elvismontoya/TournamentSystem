@@ -1,4 +1,6 @@
 import {
+  Ban,
+  EyeOff,
   ExternalLink,
   Lock,
   MailCheck,
@@ -6,6 +8,7 @@ import {
   Search,
   ShieldCheck,
   Trophy,
+  UserCheck,
   UserRound,
   Users,
 } from 'lucide-react';
@@ -13,12 +16,14 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
   adminApi,
+  type AccountFilter,
   type AdminAccount,
   type AdminTournament,
   type PageOf,
+  type PlatformStats,
   type PlatformTotals,
 } from '../../api/admin.ts';
-import type { Role, SubscriptionPlan } from '../../api/auth.ts';
+import type { SubscriptionPlan } from '../../api/auth.ts';
 import { ApiError } from '../../api/client.ts';
 import { Modal } from '../../components/Modal.tsx';
 import { useToast } from '../../components/toast/toastContext.ts';
@@ -32,12 +37,21 @@ import { PhotoBanner } from '../../components/ui/PhotoBanner.tsx';
 import { photo } from '../../components/ui/photos.ts';
 import { Skeleton, SkeletonArea } from '../../components/ui/Skeleton.tsx';
 import { useAuth } from '../../features/auth/authContext.ts';
-import { dateText, PLAN_LABEL, ROLE_LABEL, subscriptionEnd } from '../../features/auth/roles.ts';
+import {
+  dateText,
+  PLAN_LABEL,
+  ROLE_LABEL,
+  subscriptionEnd,
+  suspensionLabel,
+} from '../../features/auth/roles.ts';
+import { AdminStats } from './AdminStats.tsx';
+import { SuspendAccountModal } from './SuspendAccountModal.tsx';
 
 // The superuser's panel: the platform's totals, every account with its role and subscription
-// (activated, renewed or ended by hand until the payment gateway does it), and every
-// tournament with its owner (the superuser opens and changes any of them). Anyone else gets
-// «Página no encontrada», as the API answers them.
+// (activated, renewed or ended by hand until the payment gateway does it) and its suspension
+// (until a day, or blocked), every tournament with its owner (the superuser opens and changes
+// any of them), and the platform's statistics. Anyone else gets «Página no encontrada», as the
+// API answers them.
 
 const failureText = (failure: unknown, fallback: string) =>
   failure instanceof ApiError ? failure.message : fallback;
@@ -97,9 +111,10 @@ function Totals({ totals }: { totals: PlatformTotals }) {
       value: totals.publicTournaments,
       label: totals.publicTournaments === 1 ? 'torneo público' : 'torneos públicos',
     },
+    { value: totals.suspended, label: totals.suspended === 1 ? 'suspendida' : 'suspendidas' },
   ];
   return (
-    <Card className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-5">
+    <Card className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-6">
       {items.map(({ value, label }) => (
         <div key={label}>
           <p className="font-display text-3xl font-semibold tracking-[-0.03em] text-white tabular-nums">
@@ -216,8 +231,9 @@ function Row({ children }: { children: ReactNode }) {
 const PLAN_OPTIONS: SubscriptionPlan[] = ['mensual', 'anual', 'sin_vencimiento'];
 
 /**
- * The account's subscription: activated or renewed with a plan, or ended (confirmed first);
- * and its email confirmed by hand, while its link hasn't been opened.
+ * The account's subscription: activated or renewed with a plan, or ended (confirmed first); its
+ * email confirmed by hand, while its link hasn't been opened; and suspending it, or lifting its
+ * suspension (confirmed first). Never a superuser's.
  */
 function AccountActions({
   account,
@@ -230,6 +246,8 @@ function AccountActions({
   const [plan, setPlan] = useState<SubscriptionPlan>('mensual');
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [suspending, setSuspending] = useState(false);
+  const [lifting, setLifting] = useState(false);
 
   const confirmEmail = () => {
     setBusy(true);
@@ -299,9 +317,90 @@ function AccountActions({
     );
   };
 
+  const lift = () => {
+    setBusy(true);
+    adminApi.lift(account.id).then(
+      (changed) => {
+        setBusy(false);
+        setLifting(false);
+        onChanged(changed);
+        toast.success(
+          'Cuenta reactivada',
+          `${changed.name} ya puede entrar y sus torneos se ven de nuevo.`,
+        );
+      },
+      (failure: unknown) => {
+        setBusy(false);
+        toast.error('No se pudo reactivar', failureText(failure, 'Inténtalo de nuevo.'));
+      },
+    );
+  };
+
   return (
     <div className="flex flex-wrap items-center gap-2 lg:justify-end">
       {confirmButton}
+      {account.suspension ? (
+        <Button
+          variant="outlined"
+          className="h-9"
+          disabled={busy}
+          onClick={() => {
+            setLifting(true);
+          }}
+        >
+          <UserCheck className="size-4" aria-hidden="true" />
+          Reactivar
+        </Button>
+      ) : (
+        <Button
+          variant="ghost"
+          className="h-9"
+          disabled={busy}
+          onClick={() => {
+            setSuspending(true);
+          }}
+        >
+          <Ban className="size-4" aria-hidden="true" />
+          Suspender
+        </Button>
+      )}
+      <SuspendAccountModal
+        open={suspending}
+        account={account}
+        onClose={() => {
+          setSuspending(false);
+        }}
+        onSuspended={(changed) => {
+          setSuspending(false);
+          onChanged(changed);
+          toast.info(
+            changed.suspension?.until === null ? 'Cuenta bloqueada' : 'Cuenta suspendida',
+            `Se cerraron las sesiones de ${changed.name} y sus torneos dejaron de verse.`,
+          );
+        }}
+      />
+      <Modal
+        open={lifting}
+        onClose={() => {
+          setLifting(false);
+        }}
+        title="Reactivar la cuenta"
+        description={`${account.name} podrá volver a entrar y sus torneos se verán de nuevo (página pública, transmisión y árbitros).`}
+      >
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setLifting(false);
+            }}
+          >
+            Cancelar
+          </Button>
+          <Button disabled={busy} onClick={lift}>
+            {busy ? 'Reactivando…' : 'Reactivar cuenta'}
+          </Button>
+        </div>
+      </Modal>
       <label className="sr-only" htmlFor={`plan-${account.id}`}>
         Plan para {account.name}
       </label>
@@ -370,13 +469,14 @@ function AccountActions({
   );
 }
 
-type RoleFilter = Role | 'todas';
+type RoleFilter = AccountFilter | 'todas';
 
 const ROLE_FILTERS: { value: RoleFilter; label: string }[] = [
   { value: 'todas', label: 'Todas' },
   { value: 'visor', label: 'Visores' },
   { value: 'organizador', label: 'Organizadores' },
   { value: 'superusuario', label: 'Superusuario' },
+  { value: 'suspendida', label: 'Suspendidas' },
 ];
 
 function AccountsView({ onTotalsChanged }: { onTotalsChanged: () => void }) {
@@ -441,8 +541,19 @@ function AccountsView({ onTotalsChanged }: { onTotalsChanged: () => void }) {
                           {ROLE_LABEL[account.role]}
                         </Badge>
                         {!account.verified && <Badge tone="tertiary">Sin confirmar</Badge>}
+                        {account.suspension && (
+                          <Badge tone="danger">
+                            <Ban className="size-3" aria-hidden="true" />
+                            {suspensionLabel(account.suspension)}
+                          </Badge>
+                        )}
                       </div>
                       <p className="truncate text-sm text-neutral-400">{account.email}</p>
+                      {account.suspension && (
+                        <p className="mt-1 text-sm text-red-200/90">
+                          Motivo: {account.suspension.reason}
+                        </p>
+                      )}
                       <p className="mt-1 text-xs text-neutral-500">
                         {account.subscription
                           ? `${PLAN_LABEL[account.subscription.plan]} · ${subscriptionEnd(account.subscription)}`
@@ -452,6 +563,10 @@ function AccountsView({ onTotalsChanged }: { onTotalsChanged: () => void }) {
                         {account.broadcasts > 0 &&
                           ` · ${String(account.broadcasts)} ${account.broadcasts === 1 ? 'transmisión' : 'transmisiones'}`}
                         {' · '}Desde el {dateText(account.created)}
+                        {' · '}
+                        {account.lastAccess
+                          ? `Último acceso el ${dateText(account.lastAccess)}`
+                          : 'Sin accesos registrados'}
                       </p>
                     </div>
                   </div>
@@ -529,6 +644,12 @@ function TournamentsView() {
                           Solo lectura
                         </Badge>
                       )}
+                      {tournament.ownerSuspended && (
+                        <Badge tone="danger">
+                          <EyeOff className="size-3" aria-hidden="true" />
+                          Oculto: cuenta suspendida
+                        </Badge>
+                      )}
                     </div>
                     <p className="truncate text-sm text-neutral-400">
                       {tournament.owner.name} · {tournament.owner.email}
@@ -570,7 +691,26 @@ function TournamentsView() {
   );
 }
 
-type View = 'cuentas' | 'torneos';
+/** The statistics, asked each time the view opens. */
+function StatsView() {
+  const { state, reload } = useLoaded<PlatformStats>(
+    () => adminApi.stats(),
+    'stats',
+    'No se pudieron cargar las estadísticas.',
+  );
+  if (state.status === 'loading') {
+    return (
+      <SkeletonArea label="Cargando las estadísticas…" className="flex flex-col gap-4">
+        <Skeleton className="h-80 rounded-3xl" />
+        <Skeleton className="h-56 rounded-3xl" />
+      </SkeletonArea>
+    );
+  }
+  if (state.status === 'error') return <ListProblem message={state.message} onRetry={reload} />;
+  return <AdminStats stats={state.data} />;
+}
+
+type View = 'cuentas' | 'torneos' | 'estadisticas';
 
 function AdminContent() {
   const [view, setView] = useState<View>('cuentas');
@@ -585,7 +725,7 @@ function AdminContent() {
         </p>
         <h1 className="mt-2 title-page">Administración</h1>
         <p className="mt-3 max-w-md text-sm leading-relaxed text-neutral-200 sm:text-base">
-          Las cuentas de la plataforma, sus suscripciones y todos los torneos.
+          Las cuentas de la plataforma, sus suscripciones, todos los torneos y las estadísticas.
         </p>
       </PhotoBanner>
 
@@ -606,15 +746,14 @@ function AdminContent() {
             options={[
               { value: 'cuentas', label: 'Cuentas' },
               { value: 'torneos', label: 'Torneos' },
+              { value: 'estadisticas', label: 'Estadísticas' },
             ]}
             value={view}
             onChange={setView}
           />
-          {view === 'cuentas' ? (
-            <AccountsView onTotalsChanged={totals.reload} />
-          ) : (
-            <TournamentsView />
-          )}
+          {view === 'cuentas' && <AccountsView onTotalsChanged={totals.reload} />}
+          {view === 'torneos' && <TournamentsView />}
+          {view === 'estadisticas' && <StatsView />}
         </div>
       </div>
     </>

@@ -54,6 +54,9 @@ export interface Session {
   user: User;
 }
 
+/** Error code of logging in with a suspended account (the message says until when and why). */
+export const SUSPENDED = 'cuenta-suspendida';
+
 /** Error code of creating a tournament with the email not confirmed yet. */
 export const UNCONFIRMED_EMAIL = 'correo-sin-confirmar';
 

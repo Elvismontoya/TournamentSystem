@@ -29,3 +29,13 @@ export function subscriptionEnd(subscription: Subscription): string {
 
 /** A date as «23 de diciembre de 2026». */
 export const dateText = (iso: string): string => longDate.format(new Date(iso));
+
+/** The last day of a suspension that ends at `until` (the midnight after that day, in Colombia). */
+export const suspensionLastDay = (until: string): string =>
+  longDate.format(new Date(Date.parse(until) - 1));
+
+/** «Suspendida hasta el 10 de enero de 2027», or «Bloqueada» (no end). */
+export const suspensionLabel = (suspension: { until: string | null }): string =>
+  suspension.until === null
+    ? 'Bloqueada'
+    : `Suspendida hasta el ${suspensionLastDay(suspension.until)}`;

@@ -1,10 +1,11 @@
 import { LogIn, MailCheck, TriangleAlert, UserPlus } from 'lucide-react';
 import { useState, type SyntheticEvent } from 'react';
-import { accountApi, type User } from '../../api/auth.ts';
+import { accountApi, SUSPENDED, type User } from '../../api/auth.ts';
 import { ApiError } from '../../api/client.ts';
 import { Modal } from '../../components/Modal.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { Field, Input } from '../../components/ui/form.tsx';
+import { isPending, LEGAL_OWNER } from '../../constants/legal.ts';
 import { useAuth } from '../../features/auth/authContext.ts';
 
 type Mode = 'login' | 'register' | 'recover';
@@ -48,6 +49,8 @@ export function LoginModal({
   const [accepted, setAccepted] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The account is suspended: the error says until when and why; how to ask is added.
+  const [suspended, setSuspended] = useState(false);
   // What the server answered after sending an email ("Te enviamos un enlace…").
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -55,6 +58,7 @@ export function LoginModal({
     setMode(next);
     setError(null);
     setNotice(null);
+    setSuspended(false);
     setPassword('');
     setRepeated('');
   };
@@ -66,6 +70,7 @@ export function LoginModal({
 
   const fail = (failure: unknown, fallback: string) => {
     setSending(false);
+    setSuspended(failure instanceof ApiError && failure.code === SUSPENDED);
     setError(failure instanceof ApiError ? failure.message : fallback);
   };
 
@@ -274,7 +279,18 @@ export function LoginModal({
             className="flex items-start gap-2 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200"
           >
             <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            {error}
+            <div className="flex flex-col gap-1.5">
+              {error}
+              {suspended && !isPending(LEGAL_OWNER.email) && (
+                <span>
+                  Si crees que es un error, escríbenos a{' '}
+                  <a href={`mailto:${LEGAL_OWNER.email}`} className={linkClass}>
+                    {LEGAL_OWNER.email}
+                  </a>
+                  .
+                </span>
+              )}
+            </div>
           </div>
         )}
         {notice && (

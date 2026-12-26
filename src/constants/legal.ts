@@ -26,8 +26,8 @@ export const SITE_NAME = 'Tournament System';
  * The texts' version: the date of their last change. The backend keeps the one each account
  * accepted (src/models/legal.ts, TERMS_VERSION): change both together.
  */
-export const LEGAL_VERSION = '2026-12-18';
-export const LEGAL_UPDATED = '18 de diciembre de 2026';
+export const LEGAL_VERSION = '2026-12-26';
+export const LEGAL_UPDATED = '26 de diciembre de 2026';
 
 /** A value still to be filled in (between brackets). */
 export const isPending = (value: string) => value.startsWith('[');

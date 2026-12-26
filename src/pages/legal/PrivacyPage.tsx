@@ -100,6 +100,8 @@ const SECTIONS: LegalSection[] = [
             Tus sesiones abiertas: un código por sesión, guardado también como huella cifrada, con
             su fecha de vencimiento.
           </li>
+          <li>La fecha de tu último acceso (para las estadísticas de uso de la plataforma).</li>
+          <li>Si tu cuenta fue suspendida: desde y hasta cuándo, el motivo y quién lo decidió.</li>
         </ul>
         <h3>De seguridad</h3>
         <p>
