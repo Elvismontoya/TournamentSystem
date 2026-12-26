@@ -22,9 +22,7 @@ import { Sheet } from './PrintLayout.tsx';
 // room for day, time and table, and each winner moving to the next column with the result
 // under the name, up to the champion. A bracket of up to 16 fits on one sheet; a bigger one
 // is split in two halves ("parte alta" and "parte baja"), each up to its finalist, and a
-// third sheet with the final, the champion and the 3rd place. `drawOnly` (the public portal):
-// only the draw, as it came out: the first round's lines (and who goes on by a bye), no
-// results, winners, schedules or champion.
+// third sheet with the final, the champion and the 3rd place.
 
 /** Biggest bracket printed whole on a single sheet (8 first-round matches). */
 const ONE_SHEET_MAX = 16;
@@ -157,12 +155,6 @@ function scheduleNote(match: KnockoutMatchView | null | undefined): string {
   ].join(' · ');
 }
 
-/** Who the draw itself sent on from a match: only a player against a bye (nobody plays it). */
-function byeAdvance(match: KnockoutMatchView | null | undefined): Entrant | null {
-  if (!match?.entrants.some((entrant) => entrant.kind === 'bye')) return null;
-  return match.advances.kind === 'player' ? match.advances : null;
-}
-
 /**
  * One match of a column: its two lines joined by the bracket, both players inside it (the
  * top one under its line, `top` drawn with lineAbove; the bottom one on its line), and its
@@ -175,15 +167,12 @@ function MatchPair({
   top,
   bottom,
   rowMm = ROW_MM,
-  drawOnly = false,
 }: {
   number: number;
   match: KnockoutMatchView | null | undefined;
   top: ReactNode;
   bottom: ReactNode;
   rowMm?: number;
-  /** Only the draw: no day, time or table. */
-  drawOnly?: boolean;
 }) {
   const dense = rowMm < ROW_MM;
   return (
@@ -204,9 +193,7 @@ function MatchPair({
         >
           {number}
         </span>
-        {!drawOnly && (
-          <span className="text-[6px] whitespace-nowrap text-red-600">{scheduleNote(match)}</span>
-        )}
+        <span className="text-[6px] whitespace-nowrap text-red-600">{scheduleNote(match)}</span>
       </div>
     </div>
   );
@@ -217,13 +204,10 @@ export function BracketSheets({
   view,
   knockout,
   half = 'completa',
-  drawOnly = false,
 }: {
   view: Pick<TournamentView, 'name' | 'category'>;
   knockout: KnockoutView;
   half?: string;
-  /** Only the draw, as it came out (the public portal). */
-  drawOnly?: boolean;
 }) {
   const split = knockout.size > ONE_SHEET_MAX;
   const parts: Part[] =
@@ -240,15 +224,9 @@ export function BracketSheets({
     <>
       {parts.map((part) =>
         part === 'final' ? (
-          <FinalSheet key={part} view={view} knockout={knockout} drawOnly={drawOnly} />
+          <FinalSheet key={part} view={view} knockout={knockout} />
         ) : (
-          <BracketSheet
-            key={part}
-            view={view}
-            knockout={knockout}
-            part={part}
-            drawOnly={drawOnly}
-          />
+          <BracketSheet key={part} view={view} knockout={knockout} part={part} />
         ),
       )}
     </>
@@ -262,26 +240,19 @@ export function BracketSheets({
 function FinalSheet({
   view,
   knockout,
-  drawOnly,
 }: {
   view: Pick<TournamentView, 'name' | 'category'>;
   knockout: KnockoutView;
-  drawOnly: boolean;
 }) {
   const tone = toneOf(view.category);
   const rounds = knockout.rounds.length;
   const final = knockout.rounds.at(-1)?.at(0);
-  const champion = !drawOnly && final?.advances.kind === 'player' ? final.advances : null;
+  const champion = final?.advances.kind === 'player' ? final.advances : null;
   const third = knockout.thirdPlace;
-  const thirds = third || drawOnly ? [] : sharedThirds(knockout);
-  // Only the draw: the finalists (and the 3rd place's) come from matches not played yet.
-  const played = (entrant: Entrant | undefined) => (drawOnly ? null : (entrant ?? null));
+  const thirds = third ? [] : sharedThirds(knockout);
   return (
     <Sheet>
-      <TitleBand
-        title={`${view.category} · final${drawOnly ? ' · sorteo' : ''}`}
-        name={view.name}
-      />
+      <TitleBand title={`${view.category} · final`} name={view.name} />
 
       <div className="mx-auto mt-[30mm] flex w-[170mm] items-center gap-[6mm]">
         <div className="flex-[1.3]">
@@ -290,10 +261,9 @@ function FinalSheet({
             <MatchPair
               number={matchNumber(knockout, rounds - 1, 0)}
               match={final}
-              drawOnly={drawOnly}
               top={
                 <PlayerLine
-                  entrant={played(final?.entrants[0])}
+                  entrant={final?.entrants[0] ?? null}
                   from={entrantSource(knockout, rounds - 1, 0, 0)}
                   tone={tone}
                   lineAbove
@@ -301,7 +271,7 @@ function FinalSheet({
               }
               bottom={
                 <PlayerLine
-                  entrant={played(final?.entrants[1])}
+                  entrant={final?.entrants[1] ?? null}
                   from={entrantSource(knockout, rounds - 1, 0, 1)}
                   tone={tone}
                 />
@@ -316,7 +286,7 @@ function FinalSheet({
             from={`Ganador P${String(matchNumber(knockout, rounds - 1, 0))}`}
             tone={tone}
           />
-          {final && !drawOnly && <ResultNote text={knockoutResultText(final)} />}
+          {final && <ResultNote text={knockoutResultText(final)} />}
         </div>
       </div>
 
@@ -328,10 +298,9 @@ function FinalSheet({
               <MatchPair
                 number={matchNumber(knockout, rounds - 1, 1)}
                 match={third}
-                drawOnly={drawOnly}
                 top={
                   <PlayerLine
-                    entrant={played(third.entrants[0])}
+                    entrant={third.entrants[0]}
                     from={entrantSource(knockout, rounds - 1, 1, 0)}
                     tone={tone}
                     lineAbove
@@ -339,17 +308,15 @@ function FinalSheet({
                 }
                 bottom={
                   <PlayerLine
-                    entrant={played(third.entrants[1])}
+                    entrant={third.entrants[1]}
                     from={entrantSource(knockout, rounds - 1, 1, 1)}
                     tone={tone}
                   />
                 }
               />
-              {!drawOnly && (
-                <div className="absolute top-full left-0">
-                  <ResultNote text={knockoutResultText(third)} />
-                </div>
-              )}
+              <div className="absolute top-full left-0">
+                <ResultNote text={knockoutResultText(third)} />
+              </div>
             </div>
           ) : (
             <div className="flex w-[95mm] flex-col gap-1">
@@ -392,12 +359,10 @@ function BracketSheet({
   view,
   knockout,
   part,
-  drawOnly,
 }: {
   view: Pick<TournamentView, 'name' | 'category'>;
   knockout: KnockoutView;
   part: Part;
-  drawOnly: boolean;
 }) {
   const tone = toneOf(view.category);
   const rounds = knockout.rounds.length;
@@ -443,24 +408,16 @@ function BracketSheet({
     const index = start / 2 ** column + slot;
     const match = matchAt(column - 1, index);
     const number = matchNumber(knockout, column - 1, index);
-    // Only the draw: who goes on by a bye, in the second column (later ones are played).
-    const advanced = drawOnly
-      ? column === 1
-        ? byeAdvance(match)
-        : null
-      : match?.advances.kind === 'pending'
-        ? null
-        : (match?.advances ?? null);
     return {
       node: (
         <PlayerLine
-          entrant={advanced}
+          entrant={match?.advances.kind === 'pending' ? null : (match?.advances ?? null)}
           from={`Ganador P${String(number)}`}
           tone={tone}
           lineAbove={lineAbove}
         />
       ),
-      note: match && !drawOnly ? <ResultNote text={knockoutResultText(match)} /> : null,
+      note: match ? <ResultNote text={knockoutResultText(match)} /> : null,
     };
   };
 
@@ -470,15 +427,12 @@ function BracketSheet({
     return { column, pairs, first, name: matchAt(column, first)?.roundName ?? '' };
   });
   const last = line(depth, 0);
-  const thirds = whole && !knockout.thirdPlace && !drawOnly ? sharedThirds(knockout) : [];
+  const thirds = whole && !knockout.thirdPlace ? sharedThirds(knockout) : [];
   const third = whole ? knockout.thirdPlace : null;
 
   return (
     <Sheet>
-      <TitleBand
-        title={`${view.category}${whole ? '' : ` · parte ${part}`}${drawOnly ? ' · sorteo' : ''}`}
-        name={view.name}
-      />
+      <TitleBand title={`${view.category}${whole ? '' : ` · parte ${part}`}`} name={view.name} />
 
       <div className={`mt-3 flex ${third || thirds.length > 0 ? 'h-[218mm]' : 'h-[245mm]'}`}>
         {columns.map(({ column, pairs, first, name }) => (
@@ -497,7 +451,6 @@ function BracketSheet({
                     number={matchNumber(knockout, column, first + pair)}
                     match={matchAt(column, first + pair)}
                     rowMm={column === 0 ? firstRowMm : ROW_MM}
-                    drawOnly={drawOnly}
                     top={
                       <>
                         {top.node}
@@ -538,10 +491,9 @@ function BracketSheet({
               <MatchPair
                 number={matchNumber(knockout, rounds - 1, 1)}
                 match={third}
-                drawOnly={drawOnly}
                 top={
                   <PlayerLine
-                    entrant={drawOnly ? null : third.entrants[0]}
+                    entrant={third.entrants[0]}
                     from={entrantSource(knockout, rounds - 1, 1, 0)}
                     tone={tone}
                     lineAbove
@@ -549,17 +501,15 @@ function BracketSheet({
                 }
                 bottom={
                   <PlayerLine
-                    entrant={drawOnly ? null : third.entrants[1]}
+                    entrant={third.entrants[1]}
                     from={entrantSource(knockout, rounds - 1, 1, 1)}
                     tone={tone}
                   />
                 }
               />
-              {!drawOnly && (
-                <div className="absolute top-full left-0">
-                  <ResultNote text={knockoutResultText(third)} />
-                </div>
-              )}
+              <div className="absolute top-full left-0">
+                <ResultNote text={knockoutResultText(third)} />
+              </div>
             </div>
           ) : (
             <div className="flex flex-col gap-1">

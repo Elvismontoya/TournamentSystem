@@ -9,24 +9,24 @@ import { BracketSheets } from '../print/BracketHalfPage.tsx';
 import { GroupsDrawSheet } from '../print/AllGroupsSheetPage.tsx';
 import { PrintPage, Sheet } from '../print/PrintLayout.tsx';
 
-// The draw of a public tournament, to print or save as a PDF (opened in a new tab from Grupos
-// or Llaves): the organizer's sheets with only how it was drawn, no results, schedules or
-// champion. «grupos»: each group's players in the order of the draw; «llaves»: the bracket's
-// first round (and who goes on by a bye). `?c=` is the competition (without it, all of them).
+// A public tournament's groups or brackets, to print or save as a PDF (opened in a new tab from
+// Grupos or Llaves), on the organizer's sheets. «grupos»: only the draw, each group's players in
+// its order (no results); «llaves»: the bracket as it goes now (winners, results and the
+// champion once there is one). `?c=` is the competition (without it, all of them).
 
-const SHEETS = { grupos: 'los grupos', llaves: 'las llaves' } as const;
+const SHEETS = { grupos: 'Sorteo de los grupos', llaves: 'Llaves' } as const;
 type SheetName = keyof typeof SHEETS;
 
 const isSheet = (value: string): value is SheetName => value in SHEETS;
 
-/** "Sorteo de las llaves U15 Femenino · Abierto": the tab's title, the PDF's name. */
+/** "Llaves U15 Femenino · Abierto": the tab's title, the PDF's name. */
 function titleOf(sheet: SheetName, competition: CategoryView | null, name: string): string {
   const what = competition ? `${SHEETS[sheet]} ${competitionLabel(competition)}` : SHEETS[sheet];
-  return `Sorteo de ${what} · ${name}`;
+  return `${what} · ${name}`;
 }
 
-/** The drawn brackets (the competition's, or every one's), only as they were drawn. */
-function BracketDraw({
+/** The drawn brackets (the competition's, or every one's), as they go now. */
+function Brackets({
   data,
   competition,
 }: {
@@ -49,7 +49,6 @@ function BracketDraw({
       key={entry.name}
       view={{ name: data.name, category: entry.name }}
       knockout={knockout}
-      drawOnly
     />
   ));
 }
@@ -70,7 +69,7 @@ export function PortalPrintPage() {
   }, [title]);
 
   if (state.status === 'loading') {
-    return <p className="py-24 text-center text-neutral-600">Preparando el sorteo…</p>;
+    return <p className="py-24 text-center text-neutral-600">Preparando la hoja…</p>;
   }
   if (state.status !== 'ready') {
     return <p className="py-24 text-center text-red-600">{state.message}</p>;
@@ -83,7 +82,7 @@ export function PortalPrintPage() {
       {sheet === 'grupos' ? (
         <GroupsDrawSheet data={data} only={competition ? competition.name : null} />
       ) : (
-        <BracketDraw data={data} competition={competition} />
+        <Brackets data={data} competition={competition} />
       )}
     </PrintPage>
   );
