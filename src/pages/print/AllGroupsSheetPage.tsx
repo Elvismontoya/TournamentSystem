@@ -6,6 +6,7 @@ import {
   type CategoryView,
   type Division,
   type GroupView,
+  type TournamentData,
 } from '../../api/types.ts';
 import { programEvents } from '../../features/program/events.ts';
 import type { Tournament } from '../../features/tournament/useTournament.ts';
@@ -52,9 +53,25 @@ function groupTitle(competition: CategoryView, group: GroupView): string {
 
 export function AllGroupsSheetPage() {
   const { data } = useOutletContext<Tournament>();
+  return <GroupsDrawSheet data={data} />;
+}
+
+/**
+ * The drawn groups on landscape pages: every competition's, or only `only`'s (the public
+ * portal prints the one shown). Each group's players in the order of the draw, no results.
+ */
+export function GroupsDrawSheet({
+  data,
+  only = null,
+}: {
+  data: Pick<TournamentData, 'name' | 'settings' | 'categories' | 'eventCodes'>;
+  /** A competition's key: only its groups (its colour is still the one it has among all). */
+  only?: string | null;
+}) {
   const colors = new Map(programEvents(data).map((event) => [event.key, event.color]));
   const modalities = [...new Set(data.categories.map((competition) => competition.modality))];
   const drawn = data.categories
+    .filter((competition) => only === null || competition.name === only)
     .filter((competition) => (competition.groupStage?.groups.length ?? 0) > 0)
     .toSorted(
       (a, b) =>
@@ -73,7 +90,12 @@ export function AllGroupsSheetPage() {
         <p className="mt-6 text-center text-[12px]">Todavía no hay grupos sorteados.</p>
       ) : (
         <>
-          <p className="mt-1 mb-3 text-center text-[11px]">{qualifyText(qualifiers)}</p>
+          {/* «Todos contra todos»: one group, its table is the result (nobody goes on). */}
+          {drawn.every((competition) => competition.singleGroup) ? (
+            <div className="mb-3" />
+          ) : (
+            <p className="mt-1 mb-3 text-center text-[11px]">{qualifyText(qualifiers)}</p>
+          )}
           <div className="flex flex-col gap-[3mm]">
             {drawn.map((competition) => (
               <section

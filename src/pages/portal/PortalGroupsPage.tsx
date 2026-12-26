@@ -14,6 +14,7 @@ import { scheduleText, setsText, sideOf } from '../../features/portal/format.ts'
 import { growInto, MATCH_HERO } from '../../features/portal/heroTransition.ts';
 import { matchPath, scrollToSpot } from '../../features/portal/links.ts';
 import { CardMarks, LiveMark, PortalEmpty, SideName } from '../../features/portal/PortalParts.tsx';
+import { PrintDrawLinks } from '../../features/portal/PrintDrawLinks.tsx';
 import { useCompetition, usePortal } from '../../features/portal/usePortal.ts';
 
 /**
@@ -551,6 +552,17 @@ export function PortalGroupsPage() {
   return (
     <div className="flex flex-col gap-5">
       <CompetitionBar competitions={competitions} current={competition} onChoose={choose} />
+      {stage && (
+        <PrintDrawLinks
+          code={portal.code}
+          sheet="grupos"
+          competition={competition.name}
+          drawn={
+            portal.data.categories.filter((entry) => (entry.groupStage?.groups.length ?? 0) > 0)
+              .length
+          }
+        />
+      )}
       {body}
     </div>
   );

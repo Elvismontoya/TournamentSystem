@@ -442,7 +442,9 @@ function eventPrefix(competition: CategoryView): string {
 }
 
 /** Every competition of the tournament as an event of the program. */
-export function programEvents(data: TournamentData): ProgramEvent[] {
+export function programEvents(
+  data: Pick<TournamentData, 'settings' | 'categories' | 'eventCodes'>,
+): ProgramEvent[] {
   const several = data.settings.categories.length > 1;
   const used: Partial<Record<Division, number>> = {};
   return data.categories.map((competition) => {

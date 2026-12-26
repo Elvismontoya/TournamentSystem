@@ -1,7 +1,7 @@
 import { Printer } from 'lucide-react';
-import { useEffect, useRef } from 'react';
 import { Outlet, useParams, useSearchParams } from 'react-router-dom';
 import { Loader } from '../../components/ui/Loader.tsx';
+import { useAutoPrint } from '../../features/print/useAutoPrint.ts';
 import { useTournament } from '../../features/tournament/useTournament.ts';
 
 // Print pages (opened in a new tab): a white sheet with only what goes on paper. The bar
@@ -11,19 +11,7 @@ export function PrintLayout() {
   const { slug = '' } = useParams();
   const [search] = useSearchParams();
   const state = useTournament(slug, search.get('competencia'));
-  const printed = useRef(false);
-
-  useEffect(() => {
-    if (state.status !== 'ready' || printed.current) return;
-    printed.current = true;
-    // Let the sheet lay out first.
-    const timer = setTimeout(() => {
-      window.print();
-    }, 400);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [state.status]);
+  useAutoPrint(state.status === 'ready');
 
   if (state.status === 'loading') {
     return <Loader label="Preparando la planilla…" className="py-24" />;
@@ -33,12 +21,22 @@ export function PrintLayout() {
   }
 
   return (
+    <PrintPage label={`${state.tournament.view.name} · ${state.tournament.view.category}`}>
+      <Outlet context={state.tournament} />
+    </PrintPage>
+  );
+}
+
+/**
+ * The grey page around the sheets, with a bar on top (what is printed, «Cerrar» and «Imprimir»)
+ * that doesn't go on paper. Also the public portal's (its draw).
+ */
+export function PrintPage({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
     <div className="print-page min-h-svh bg-neutral-200 pb-10 text-black print:bg-white print:pb-0">
       <div className="no-print sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-neutral-300 bg-white px-6 py-3">
-        <p className="text-sm text-neutral-600">
-          {state.tournament.view.name} · {state.tournament.view.category}
-        </p>
-        <div className="flex gap-2">
+        <p className="min-w-0 truncate text-sm text-neutral-600">{label}</p>
+        <div className="flex shrink-0 gap-2">
           <button
             type="button"
             onClick={() => {
@@ -60,7 +58,7 @@ export function PrintLayout() {
           </button>
         </div>
       </div>
-      <Outlet context={state.tournament} />
+      {children}
     </div>
   );
 }

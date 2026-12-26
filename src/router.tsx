@@ -228,6 +228,16 @@ export const router = createBrowserRouter([
     hydrateFallbackElement: <div className="min-h-svh bg-court-bg" />,
   },
   {
+    // The draw of a public tournament's groups or brackets, to print (a new tab, its own white
+    // page: outside the portal's layout).
+    path: '/resultados/:code/imprimir/:sheet',
+    lazy: page(
+      () => import('./pages/portal/PortalPrintPage.tsx'),
+      (module) => module.PortalPrintPage,
+    ),
+    hydrateFallbackElement: <div className="min-h-svh bg-neutral-200" />,
+  },
+  {
     path: '/resultados/:code',
     lazy: page(
       () => import('./pages/portal/PortalLayout.tsx'),

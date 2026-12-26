@@ -21,6 +21,7 @@ import {
   SideName,
 } from '../../features/portal/PortalParts.tsx';
 import { PortalTrophy } from '../../features/portal/PortalTrophy.tsx';
+import { PrintDrawLinks } from '../../features/portal/PrintDrawLinks.tsx';
 import { filterChip } from '../../features/portal/filterChip.ts';
 import { useCenterChosen } from '../../features/portal/useCenterChosen.ts';
 import { useCompetition, usePortal } from '../../features/portal/usePortal.ts';
@@ -470,6 +471,14 @@ export function PortalBracketPage() {
   return (
     <div className="flex flex-col gap-5">
       <CompetitionBar competitions={competitions} current={competition} onChoose={choose} />
+      {competition.knockout && (
+        <PrintDrawLinks
+          code={portal.code}
+          sheet="llaves"
+          competition={competition.name}
+          drawn={portal.data.categories.filter((entry) => entry.knockout).length}
+        />
+      )}
       {champion && (
         <div className="relative isolate flex items-center gap-3 overflow-hidden rounded-2xl bg-court-deep py-2 pr-5 pl-2 text-white sm:gap-4">
           {/* A warm light behind the trophy. */}
