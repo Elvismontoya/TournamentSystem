@@ -1,43 +1,23 @@
 import { Printer } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import { publicPath } from '../../api/public.ts';
+import { SplitButton } from '../../components/ui/SplitButton.tsx';
 
 type Sheet = 'grupos' | 'llaves';
 
 /**
- * A link to print the draw: the competition's groups or bracket (`competition`), or every
+ * Opens the draw to print: the competition's groups or bracket (`competition`), or every
  * competition's (null), only as they were drawn (no results), on a white sheet in a new tab
  * that opens the print dialog by itself (save it as a PDF too). A new tab, not a hidden frame:
  * on a phone a frame would print the page around it.
  */
-function DrawLink({
-  code,
-  sheet,
-  competition,
-  label,
-}: {
-  code: string;
-  sheet: Sheet;
-  competition: string | null;
-  label: string;
-}) {
+function openDraw(code: string, sheet: Sheet, competition: string | null): void {
   const search = competition === null ? '' : `?c=${encodeURIComponent(competition)}`;
-  return (
-    <Link
-      to={`${publicPath(code)}/imprimir/${sheet}${search}`}
-      target="_blank"
-      rel="noopener"
-      className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold text-court-ink ring-1 ring-court-line transition hover:bg-court-blue/15 hover:ring-court-accent/40 active:scale-[0.97]"
-    >
-      <Printer className="size-4" aria-hidden="true" />
-      {label}
-    </Link>
-  );
+  window.open(`${publicPath(code)}/imprimir/${sheet}${search}`, '_blank', 'noopener');
 }
 
 /**
- * «Imprimir sorteo» (the competition shown) and, when more than one competition has its draw,
- * «Imprimir todas» (every one's, one after the other).
+ * «Imprimir grupos» / «Imprimir llaves» (the organizer's split button): the competition shown;
+ * its arrow, when more than one competition has its draw, prints every one's.
  */
 export function PrintDrawLinks({
   code,
@@ -52,12 +32,32 @@ export function PrintDrawLinks({
   /** How many competitions have their groups (or bracket) drawn. */
   drawn: number;
 }) {
+  // "los grupos", "las llaves".
+  const what = sheet === 'grupos' ? 'los grupos' : 'las llaves';
   return (
-    <div className="flex flex-wrap justify-end gap-2">
-      <DrawLink code={code} sheet={sheet} competition={competition} label="Imprimir sorteo" />
-      {drawn > 1 && (
-        <DrawLink code={code} sheet={sheet} competition={null} label="Imprimir todas" />
-      )}
+    <div className="flex justify-end">
+      <SplitButton
+        icon={Printer}
+        label={`Imprimir ${sheet}`}
+        title={`Imprimir el sorteo de ${what} de esta categoría (sin resultados)`}
+        menuLabel="Más opciones de impresión"
+        onClick={() => {
+          openDraw(code, sheet, competition);
+        }}
+        options={
+          drawn > 1
+            ? [
+                {
+                  label: 'Todas las categorías',
+                  description: `El sorteo de ${what} de cada categoría, una tras otra.`,
+                  onSelect: () => {
+                    openDraw(code, sheet, null);
+                  },
+                },
+              ]
+            : []
+        }
+      />
     </div>
   );
 }

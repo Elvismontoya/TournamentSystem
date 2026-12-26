@@ -16,7 +16,8 @@ const part =
 /**
  * A toolbar button (as the toolbar's other ones) in one pill: its main action, and at its end
  * an arrow, past a thin line, that opens a menu with the other choices. The menu closes on
- * Escape, on a click outside, or after choosing.
+ * Escape, on a click outside, or after choosing. Without options, only the main action (the
+ * same pill, no arrow).
  */
 export function SplitButton({
   icon: Icon,
@@ -69,29 +70,33 @@ export function SplitButton({
           type="button"
           title={title ?? label}
           onClick={onClick}
-          className={`${part} gap-2 pr-3 pl-4`}
+          className={`${part} gap-2 pl-4 ${options.length > 0 ? 'pr-3' : 'pr-4'}`}
         >
           <Icon className="size-4" aria-hidden="true" />
           {label}
         </button>
-        <span className="my-2.5 w-px bg-white/15" aria-hidden="true" />
-        <button
-          ref={trigger}
-          type="button"
-          aria-haspopup="menu"
-          aria-expanded={open}
-          title={menuLabel}
-          onClick={() => {
-            setOpen((value) => !value);
-          }}
-          className={`${part} pr-3 pl-2 ${open ? 'bg-primary-500/10 text-white' : ''}`}
-        >
-          <ChevronDown
-            className={`size-4 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
-            aria-hidden="true"
-          />
-          <span className="sr-only">{menuLabel}</span>
-        </button>
+        {options.length > 0 && (
+          <>
+            <span className="my-2.5 w-px bg-white/15" aria-hidden="true" />
+            <button
+              ref={trigger}
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={open}
+              title={menuLabel}
+              onClick={() => {
+                setOpen((value) => !value);
+              }}
+              className={`${part} pr-3 pl-2 ${open ? 'bg-primary-500/10 text-white' : ''}`}
+            >
+              <ChevronDown
+                className={`size-4 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+                aria-hidden="true"
+              />
+              <span className="sr-only">{menuLabel}</span>
+            </button>
+          </>
+        )}
       </div>
 
       {/* Always here, hidden when closed: it grows from the arrow and goes back into it. */}
