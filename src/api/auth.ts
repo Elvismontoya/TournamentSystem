@@ -88,9 +88,42 @@ export interface Profile {
   summary: ProfileSummary;
 }
 
+/** The account's own statistics (Mi perfil). */
+export interface AccountStats {
+  /** When it signed up (ISO). */
+  since: string;
+  /** The tournaments it created. */
+  organized: {
+    total: number;
+    /** Not finished, with some match played. */
+    inProgress: number;
+    finished: number;
+    /** With a public link. */
+    published: number;
+    /** Created per month, the last six (the current one last). */
+    created: { month: string; count: number }[];
+    bySport: { sport: string; count: number }[];
+    byFormat: { format: string; count: number }[];
+    players: number;
+    delegations: number;
+    teams: number;
+    matches: number;
+  };
+  /** Live scoreboards, in its tournaments and the ones shared with it. */
+  live: {
+    /** Tournaments of others whose broadcast it runs. */
+    broadcasts: number;
+    tables: number;
+    /** Matches with some point scored live. */
+    matches: number;
+    points: number;
+  };
+}
+
 /** The logged-in organizer's own account (Mi perfil). Throws ApiError. */
 export const profileApi = {
   get: () => request<Profile>('GET', '/cuenta'),
+  stats: () => request<AccountStats>('GET', '/cuenta/estadisticas'),
   rename: (name: string) => request<User>('PATCH', '/cuenta', { name }),
   /** Closes the session on every other device: how many were closed. */
   changePassword: (current: string, password: string) =>

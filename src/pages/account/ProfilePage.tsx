@@ -13,13 +13,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
-import {
-  accountApi,
-  profileApi,
-  type Profile,
-  type ProfileSummary,
-  type User,
-} from '../../api/auth.ts';
+import { accountApi, profileApi, type Profile, type User } from '../../api/auth.ts';
 import { ApiError } from '../../api/client.ts';
 import { useToast } from '../../components/toast/toastContext.ts';
 import { Button } from '../../components/ui/Button.tsx';
@@ -37,9 +31,10 @@ import { Badge } from '../../components/ui/Badge.tsx';
 import { useFormProblem } from '../../features/tournament/useFormProblem.ts';
 import type { AppLayoutContext } from '../../layouts/AppLayout.tsx';
 import { ContactEmail } from '../legal/LegalDocument.tsx';
+import { ProfileStats } from './ProfileStats.tsx';
 
-// Mi perfil: the logged-in organizer's own account. A summary of its tournaments, its name, its
-// password (the current one is asked; the other devices are logged out) and its open sessions.
+// Mi perfil: the logged-in account. Its statistics (ProfileStats.tsx), its subscription, its name,
+// its password (the current one is asked; the other devices are logged out) and its open sessions.
 
 const failureText = (failure: unknown, fallback: string) =>
   failure instanceof ApiError ? failure.message : fallback;
@@ -72,37 +67,6 @@ function CardTitle({ title, text }: { title: string; text: string }) {
       <h2 className="title-card">{title}</h2>
       <p className="mt-1.5 text-sm leading-relaxed text-neutral-400">{text}</p>
     </div>
-  );
-}
-
-/** The account's activity: tournaments, finished ones, players and matches played. */
-function Summary({ summary }: { summary: ProfileSummary }) {
-  const stats = [
-    { value: summary.tournaments, label: summary.tournaments === 1 ? 'torneo' : 'torneos' },
-    {
-      value: summary.finished,
-      label: summary.finished === 1 ? 'finalizado' : 'finalizados',
-    },
-    {
-      value: summary.players,
-      label: summary.players === 1 ? 'jugador inscrito' : 'jugadores inscritos',
-    },
-    {
-      value: summary.matches,
-      label: summary.matches === 1 ? 'partido jugado' : 'partidos jugados',
-    },
-  ];
-  return (
-    <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-      {stats.map((stat) => (
-        <li key={stat.label} className="surface rounded-3xl border px-5 py-4">
-          <p className="font-display text-3xl leading-none font-semibold tracking-[-0.03em] text-white tabular-nums">
-            {stat.value.toLocaleString('es')}
-          </p>
-          <p className="mt-2 text-xs text-neutral-400">{stat.label}</p>
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -541,17 +505,9 @@ function ProfileContent() {
         {state.status === 'error' && <Problem>{state.message}</Problem>}
         {state.status === 'ready' && (
           <>
-            <div className="flex flex-col gap-3">
-              <Summary summary={state.profile.summary} />
-              <Link
-                to="/mis-torneos"
-                className="self-end text-xs font-medium text-primary-300 hover:text-primary-200"
-              >
-                Ver mis torneos →
-              </Link>
-            </div>
             {!state.profile.user.verified && <ConfirmEmailCard email={state.profile.user.email} />}
             <SubscriptionCard account={state.profile.user} onSubscribe={openPlans} />
+            <ProfileStats />
             <div className="grid items-start gap-6 lg:grid-cols-2 lg:gap-8">
               <AccountCard profile={state.profile} />
               <PasswordCard onChanged={reload} />
