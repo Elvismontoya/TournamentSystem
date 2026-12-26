@@ -2,6 +2,8 @@ import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { publicPath } from '../../api/public.ts';
 import { groupsOnly, type CategoryView } from '../../api/types.ts';
+import { PodiumGlow } from '../knockout/Podium.tsx';
+import { PODIUM_TONES } from '../knockout/podiumTones.ts';
 import { competitionLabel, sideOf } from './format.ts';
 import { PortalTrophy } from './PortalTrophy.tsx';
 import { PortalSection } from './PortalParts.tsx';
@@ -21,26 +23,35 @@ function StepNames({ names, big = false }: { names: Named[]; big?: boolean }) {
           >
             {name}
           </span>
-          {code && <span className="text-xs text-white/80 sm:text-sm">{code}</span>}
+          {code && <span className="text-xs text-neutral-400 sm:text-sm">{code}</span>}
         </span>
       ))}
     </span>
   );
 }
 
-/** A step of the podium: who is on it, and the block with its place. */
+/** «Campeón» under the trophy, in the podium's gold. */
+function ChampionLabel() {
+  return (
+    <span className="font-display text-xs font-medium text-yellow-300 sm:text-sm">Campeón</span>
+  );
+}
+
+/**
+ * A step of the podium: who is on it, and the block with its place, in the gold, silver or
+ * bronze of the organizer's podium (Clasificación).
+ */
 function Step({
   place,
   names,
-  block,
-  champion = false,
+  height,
 }: {
-  place: number;
+  place: 1 | 2 | 3;
   names: Named[];
-  /** The block's height and colour. */
-  block: string;
-  champion?: boolean;
+  /** The block's height. */
+  height: string;
 }) {
+  const champion = place === 1;
   return (
     <div className="flex min-w-0 flex-col items-center justify-end">
       {champion && (
@@ -48,10 +59,11 @@ function Step({
           <PortalTrophy className="absolute inset-0 size-full" />
         </span>
       )}
+      {champion && <ChampionLabel />}
       {names.length > 0 && <StepNames names={names} big={champion} />}
       <span
         aria-label={`Puesto ${String(place)}`}
-        className={`grid w-full place-items-start justify-center rounded-t-lg pt-2 font-poster text-4xl leading-none text-court-bg sm:pt-3 sm:text-6xl ${block}`}
+        className={`grid w-full place-items-start justify-center rounded-t-lg border border-b-0 bg-linear-to-b pt-2 font-poster text-4xl leading-none sm:pt-3 sm:text-6xl ${height} ${PODIUM_TONES[place]}`}
       >
         {place}
       </span>
@@ -61,7 +73,8 @@ function Step({
 
 /**
  * The finished tournament's podium: the given competition's 1st, 2nd and 3rd places (the 3rd
- * can be two players), the 3D trophy over the champion, on the blue of the table. Without a
+ * can be two players), the 3D trophy over the champion, with the organizer's podium colours
+ * (dark card, warm glow, gold, silver and bronze steps). Without a
  * final ranking, only its champion. With a way to its bracket (or its final group).
  */
 export function HomePodium({ code, competition }: { code: string; competition: CategoryView }) {
@@ -90,20 +103,21 @@ export function HomePodium({ code, competition }: { code: string; competition: C
         </Link>
       }
     >
-      <div className="overflow-hidden rounded-2xl bg-linear-to-b from-court-blue to-court-deep px-4 pt-6 sm:px-10 sm:pt-8">
+      <div className="grain relative isolate overflow-hidden surface rounded-2xl border px-4 pt-6 sm:px-10 sm:pt-8">
+        <PodiumGlow />
         {second.length === 0 && third.length === 0 ? (
           <div className="mx-auto flex max-w-sm flex-col items-center pb-8">
             <span className="relative mb-2 block size-28 sm:size-36">
               <PortalTrophy className="absolute inset-0 size-full" />
             </span>
-            <span className="text-sm text-white/80">Campeón</span>
+            <ChampionLabel />
             <StepNames names={first} big />
           </div>
         ) : (
           <div className="mx-auto grid max-w-3xl grid-cols-3 items-end">
-            <Step place={2} names={second} block="h-20 bg-court-silver sm:h-28" />
-            <Step place={1} names={first} block="h-28 bg-court-ink sm:h-40" champion />
-            <Step place={3} names={third} block="h-14 bg-court-bronze sm:h-20" />
+            <Step place={2} names={second} height="h-20 sm:h-28" />
+            <Step place={1} names={first} height="h-28 sm:h-40" />
+            <Step place={3} names={third} height="h-14 sm:h-20" />
           </div>
         )}
       </div>

@@ -6,6 +6,7 @@ import {
   type RankingEntry,
 } from '../../api/types.ts';
 import { PlayerBib } from '../groupStage/PlayerBadges.tsx';
+import { PODIUM_TONES } from './podiumTones.ts';
 
 // The podium of the final ranking (Clasificación): the 2nd on the left, the champion in the
 // middle on the highest step with the 3D trophy over it, and the 3rd (or the two who share
@@ -15,18 +16,9 @@ import { PlayerBib } from '../groupStage/PlayerBadges.tsx';
 const TrophyScene = lazy(() => import('./TrophyScene.tsx'));
 
 const STEPS: Partial<Record<number, { height: string; tone: string }>> = {
-  1: {
-    height: 'h-14',
-    tone: 'from-yellow-300/55 to-amber-500/10 border-yellow-300/60 text-yellow-50',
-  },
-  2: {
-    height: 'h-10',
-    tone: 'from-neutral-300/30 to-neutral-400/5 border-neutral-300/40 text-neutral-100',
-  },
-  3: {
-    height: 'h-7',
-    tone: 'from-orange-400/35 to-orange-500/5 border-orange-400/40 text-orange-200',
-  },
+  1: { height: 'h-14', tone: PODIUM_TONES[1] },
+  2: { height: 'h-10', tone: PODIUM_TONES[2] },
+  3: { height: 'h-7', tone: PODIUM_TONES[3] },
 };
 
 /**
